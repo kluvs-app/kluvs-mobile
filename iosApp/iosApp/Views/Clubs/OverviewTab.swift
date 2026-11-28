@@ -156,7 +156,8 @@ struct OverviewTab: View {
     private var noActiveSessionState: some View {
         EmptyState(
             heading: "No active session yet.",
-            body: "Start a session to begin reading together."
+            body: "Start a session to begin reading together.",
+            illustration: .noSession
         ) {
             if isAdminOrAbove {
                 // Primary, not Secondary like other EmptyState actions — starting a session
@@ -190,6 +191,23 @@ struct OverviewTab: View {
     }
 }
 
-#Preview {
-    OverviewTab(clubDetails: nil, sessionDetails: nil)
+#Preview("No session — admin") {
+    OverviewTab(clubDetails: previewClubWithoutSession, sessionDetails: nil, userRole: .owner)
+        .background(KluvsTheme.colors.background)
 }
+
+#Preview("No session — member") {
+    OverviewTab(clubDetails: previewClubWithoutSession, sessionDetails: nil, userRole: .member)
+        .background(KluvsTheme.colors.background)
+}
+
+private let previewClubWithoutSession = Shared.ClubDetails(
+    clubId: "club1",
+    clubName: "Test Club Name",
+    memberCount: 6,
+    foundedYear: "2026",
+    currentBook: nil,
+    nextDiscussion: nil,
+    joinPolicy: nil,
+    inviteToken: nil
+)

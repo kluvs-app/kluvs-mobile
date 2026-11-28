@@ -9,7 +9,7 @@ import Shared
 
 enum ClubScreenState {
     case loading
-    case error(String)
+    case error(Shared.DisplayError)
     case empty
     case content
 }
@@ -18,6 +18,8 @@ enum ClubScreenState {
 class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var screenState: ClubScreenState = .loading
     @Published var isLoading: Bool = false
+    /// A load failure, for the club list (via `screenState`) or the selected club's own data.
+    @Published var error: Shared.DisplayError? = nil
     @Published var availableClubs: [Shared.ClubListItem] = []
     @Published var selectedClubId: String? = nil
     @Published var clubDetails: Shared.ClubDetails? = nil
@@ -68,6 +70,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                     return .empty
                 }()
                 self.isLoading = state.isLoading
+                self.error = state.error
                 self.availableClubs = state.availableClubs
                 self.selectedClubId = state.selectedClubId
                 self.clubDetails = state.currentClubDetails

@@ -37,19 +37,19 @@ struct MeView: View {
                     MeScreenSkeleton()
                         .transition(.opacity)
                 } else if let error = viewModel.error {
-                    ErrorView(message: error, onRetry: {
+                    ErrorView(error: error, onRetry: {
                         viewModel.loadUserData(userId: userId)
                     })
                     .transition(.opacity)
                 }
-                // statistics.clubsCount (already the source of the "4 CLUBS" stat above) is the
-                // real "no clubs" signal — nil means stats haven't loaded or failed to load,
-                // not that the count is zero, so it deliberately does NOT count as empty here.
-                // Mirrors Android's MeScreenContent. The empty case skips ScrollView entirely
-                // (rather than just adding a frame inside it) — a ScrollView also proposes
-                // unbounded height to its content, so the EmptyState could never actually fill
-                // the remaining space if it stayed nested in one.
-                else if viewModel.statistics?.clubsCount == 0 {
+                // Empty is about what this screen would list: no Up Next and nothing on the
+                // shelf, whether or not the member is in a club (a club with no session has
+                // nothing to track either); clubsCount only picks the copy. Mirrors Android's
+                // MeScreenContent. The empty case skips ScrollView entirely (rather than just
+                // adding a frame inside it) — a ScrollView also proposes unbounded height to its
+                // content, so the EmptyState could never actually fill the remaining space if it
+                // stayed nested in one.
+                else if viewModel.upNext == nil && viewModel.shelf.isEmpty {
                     VStack(spacing: 0) {
                         if let profile = viewModel.profile {
                             ProfileSection(profile: profile)
@@ -67,7 +67,10 @@ struct MeView: View {
 
                         EmptyState(
                             heading: "Nothing to track yet.",
-                            body: "Join or start a club and your next read will show up here."
+                            body: (viewModel.statistics?.clubsCount ?? 0) > 0
+                                ? "Once one of your clubs starts a session, your next read will show up here."
+                                : "Join or start a club and your next read will show up here.",
+                            illustration: .emptyTracking
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

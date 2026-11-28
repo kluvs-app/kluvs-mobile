@@ -18,6 +18,7 @@ let package = Package(
             path: "Sources/DesignSystem",
             resources: [
                 .process("Resources/Icons.xcassets"),
+                .process("Resources/Illustrations.xcassets"),
                 .process("Resources/Loading.xcassets")
             ]
         )

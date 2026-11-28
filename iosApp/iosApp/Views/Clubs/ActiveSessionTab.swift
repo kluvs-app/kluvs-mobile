@@ -26,7 +26,8 @@ struct ActiveSessionTab: View {
                 if session.discussions.isEmpty {
                     EmptyState(
                         heading: "No discussions scheduled.",
-                        body: "Once a discussion is set, it'll show up here."
+                        body: "Once a discussion is set, it'll show up here.",
+                        illustration: .emptyDiscussions
                     ) {
                         if isAdminOrAbove {
                             SecondaryButton(text: "Add Discussion", action: onCreateDiscussion)
@@ -66,15 +67,14 @@ struct ActiveSessionTab: View {
                     }
                 }
             } else {
-                if isOwner {
-                    EmptyState(
-                        heading: "Nothing to discuss yet.",
-                        body: "Once a session starts, you can schedule discussions and track RSVPs here."
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    NoTabData(text: String(localized: "empty_no_session_details"))
-                }
+                EmptyState(
+                    heading: "Nothing to discuss yet.",
+                    body: isOwner
+                        ? "Once a session starts, you can schedule discussions and track RSVPs here."
+                        : "Once a session starts, its discussions will show up here.",
+                    illustration: .emptyDiscussions
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
@@ -227,9 +227,35 @@ struct DiscussionTimelineItem: View {
     }
 }
 
-#Preview {
-    ActiveSessionTab(sessionDetails: nil)
+#Preview("No session — owner") {
+    ActiveSessionTab(sessionDetails: nil, userRole: .owner)
+        .background(KluvsTheme.colors.background)
 }
+
+#Preview("No session — member") {
+    ActiveSessionTab(sessionDetails: nil, userRole: .member)
+        .background(KluvsTheme.colors.background)
+}
+
+#Preview("No discussions — admin") {
+    ActiveSessionTab(sessionDetails: previewSessionWithoutDiscussions, userRole: .admin)
+        .background(KluvsTheme.colors.background)
+}
+
+#Preview("No discussions — member") {
+    ActiveSessionTab(sessionDetails: previewSessionWithoutDiscussions, userRole: .member)
+        .background(KluvsTheme.colors.background)
+}
+
+private let previewSessionWithoutDiscussions = Shared.ActiveSessionDetails(
+    sessionId: "0",
+    book: Shared.BookInfo(title: "1984", author: "George Orwell", year: "1948", pageCount: nil, imageUrl: nil),
+    dueDate: "January 1st, 2030",
+    rawDueDate: nil,
+    discussions: [],
+    bookId: "b0",
+    participants: []
+)
 
 // MARK: - Domain <-> DesignSystem.AttendanceOption translation
 
