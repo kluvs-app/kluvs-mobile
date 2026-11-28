@@ -1,10 +1,11 @@
 package com.ivangarzab.kluvs.member.presentation
 
 import com.ivangarzab.kluvs.model.ReadingLog
+import com.ivangarzab.kluvs.presentation.error.DisplayError
 
 data class MeState(
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val error: DisplayError? = null,
     val profile: UserProfile? = null,
     val statistics: UserStatistics? = null,
     val shelf: List<ShelfItem> = emptyList(),

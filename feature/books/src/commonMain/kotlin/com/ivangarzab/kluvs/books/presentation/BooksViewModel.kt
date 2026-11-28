@@ -9,6 +9,7 @@ import com.ivangarzab.kluvs.books.domain.RemoveFromShelfUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.books.domain.ToggleLikeUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.model.ShelfStatus
@@ -40,7 +41,7 @@ class BooksViewModel(
                     updateState {
                         it.copy(
                             isLoadingShelf = false,
-                            shelfError = error.toDisplayMessage()
+                            shelfError = error.toDisplayError()
                         )
                     }
                 }
@@ -79,7 +80,7 @@ class BooksViewModel(
                             isSearching = false,
                             searchResults = emptyList(),
                             searchTotal = 0,
-                            searchError = error.toDisplayMessage()
+                            searchError = error.toDisplayError()
                         )
                     }
                 }

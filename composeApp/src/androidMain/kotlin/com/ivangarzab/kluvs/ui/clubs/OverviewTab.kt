@@ -46,6 +46,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.NoTabData
 import com.ivangarzab.kluvs.designsystem.components.progress.OwnProgressRow
 import kotlinx.datetime.LocalDateTime
@@ -267,6 +268,7 @@ private fun NoActiveSessionState(
     EmptyState(
         modifier = modifier.fillMaxSize(),
         heading = "No active session yet.",
+        illustration = IllustrationType.NO_SESSION,
         body = "Start a session to begin reading together.",
         action = if (isAdminOrAbove) {
             // Primary, not Secondary like other EmptyState actions — starting a session is
@@ -375,3 +377,35 @@ fun Preview_OverviewTab() = KluvsTheme {
         userRole = Role.OWNER
     )
 }
+
+@PreviewLightDark
+@Composable
+fun Preview_OverviewTab_NoSession_Admin() = KluvsTheme {
+    OverviewTab(
+        modifier = Modifier.background(color = KluvsTheme.colors.background).fillMaxSize(),
+        clubDetails = previewClubWithoutSession(),
+        sessionDetails = null,
+        userRole = Role.OWNER,
+        onCreateSession = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_OverviewTab_NoSession_Member() = KluvsTheme {
+    OverviewTab(
+        modifier = Modifier.background(color = KluvsTheme.colors.background).fillMaxSize(),
+        clubDetails = previewClubWithoutSession(),
+        sessionDetails = null,
+        userRole = Role.MEMBER,
+    )
+}
+
+private fun previewClubWithoutSession() = ClubDetails(
+    clubId = "club1",
+    clubName = "Test Club Name",
+    memberCount = 6,
+    foundedYear = "2026",
+    currentBook = null,
+    nextDiscussion = null,
+)

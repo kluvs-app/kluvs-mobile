@@ -350,7 +350,7 @@ class ClubDetailsViewModelTest {
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong. Please try again.", state.error)
+        assertEquals("Something went wrong. Please try again.", state.error?.message)
         assertNull(state.currentClubDetails)
         assertNull(state.activeSession)
         assertTrue(state.members.isEmpty())
@@ -428,7 +428,7 @@ class ClubDetailsViewModelTest {
         everySuspend { clubRepository.getClub(clubId) } returns Result.failure(Exception("Error"))
 
         viewModel.loadClubData(clubId)
-        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error)
+        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
 
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,

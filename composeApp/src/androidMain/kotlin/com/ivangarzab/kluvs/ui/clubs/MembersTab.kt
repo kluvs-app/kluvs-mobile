@@ -34,6 +34,7 @@ import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.NoTabData
 import com.ivangarzab.kluvs.ui.components.RoleEyebrow
 
@@ -115,6 +116,7 @@ fun MembersTab(
             EmptyState(
                 modifier = Modifier.fillMaxWidth().weight(1f),
                 heading = "Just you, for now.",
+                illustration = IllustrationType.EMPTY_MEMBERS,
                 body = "Invite a few people and this club starts to feel like one.",
                 action = { SecondaryButton(text = stringResource(R.string.invite_members), onClick = onInviteMember) },
             )
@@ -144,5 +146,21 @@ fun Preview_MembersTab() = KluvsTheme {
         ),
         currentUserId = "u0",
         userRole = Role.OWNER
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_MembersTab_JustYou() = KluvsTheme {
+    MembersTab(
+        modifier = Modifier
+            .background(color = KluvsTheme.colors.background)
+            .fillMaxSize(),
+        members = listOf(
+            MemberListItemInfo("0", "Iván Garza Bermea", "ivangarzab", "", role = Role.OWNER, userId = "u0"),
+        ),
+        currentUserId = "u0",
+        userRole = Role.OWNER,
+        onInviteMember = {},
     )
 }

@@ -65,6 +65,7 @@ import com.ivangarzab.kluvs.designsystem.theme.foregroundLightTertiary
 import com.ivangarzab.kluvs.designsystem.theme.foregroundWarmTertiary
 import com.ivangarzab.kluvs.designsystem.theme.ibmPlexSans
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
@@ -239,11 +240,16 @@ private fun ShelfContent(
     ) { targetState ->
         when (targetState) {
             is ScreenState.Loading -> BooksShelfSkeleton(modifier = Modifier.fillMaxSize())
-            is ScreenState.Error -> ErrorScreen(message = targetState.message, onRetry = onRetry)
+            is ScreenState.Error -> ErrorScreen(
+                message = targetState.error.message,
+                isNoConnection = targetState.error.isNoConnection,
+                onRetry = onRetry
+            )
             is ScreenState.Empty -> {
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
                     heading = "Nothing shelved yet.",
+                    illustration = IllustrationType.EMPTY_SHELF,
                     body = "Search for a book and add it to Want to Read, Read, or Not Finished.",
                     action = { SecondaryButton(text = "Search Books", onClick = onSearchBooks) },
                 )
@@ -336,15 +342,21 @@ private fun SearchContent(
             state.query.isBlank() -> {
                 SearchEmptyState(
                     heading = stringResource(R.string.start_typing),
-                    body = stringResource(R.string.start_typing_hint)
+                    body = stringResource(R.string.start_typing_hint),
+                    illustration = IllustrationType.BOOK_SEARCH,
                 )
             }
             state.isSearching && state.searchResults.isEmpty() -> LoadingScreen()
-            searchError != null -> ErrorScreen(message = searchError, onRetry = onRetry)
+            searchError != null -> ErrorScreen(
+                message = searchError.message,
+                isNoConnection = searchError.isNoConnection,
+                onRetry = onRetry
+            )
             state.searchResults.isEmpty() -> {
+                // Text only, by design (design-system/docs/states.md)
                 SearchEmptyState(
                     heading = stringResource(R.string.no_matches),
-                    body = stringResource(R.string.no_books_found_for_x, state.query)
+                    body = stringResource(R.string.no_books_found_for_x, state.query),
                 )
             }
             else -> {
@@ -393,10 +405,10 @@ private fun SearchContent(
 }
 
 @Composable
-private fun SearchEmptyState(heading: String, body: String) {
+private fun SearchEmptyState(heading: String, body: String, illustration: IllustrationType? = null) {
     // Neither the "haven't searched yet" nor the "no matches" variant has a real destination
     // to send the user to, so this carries no action.
-    EmptyState(modifier = Modifier.fillMaxSize(), heading = heading, body = body)
+    EmptyState(modifier = Modifier.fillMaxSize(), heading = heading, body = body, illustration = illustration)
 }
 
 @Composable
@@ -452,3 +464,25 @@ private fun fakeShelfEntries(): List<ShelfEntry> = listOf(
         book = Book(id = "5", title = "Infinite Jest", author = "David Foster Wallace", year = 1996, isbn = "978-0-316-92004-9")
     )
 )
+
+@PreviewLightDark
+@Composable
+private fun Preview_BooksSearch_StartTyping() = KluvsTheme {
+    SearchContent(
+        modifier = Modifier.background(color = KluvsTheme.colors.background),
+        state = BooksState(isLoadingShelf = false),
+        onRetry = {},
+        onBookClick = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun Preview_BooksSearch_NoMatches() = KluvsTheme {
+    SearchContent(
+        modifier = Modifier.background(color = KluvsTheme.colors.background),
+        state = BooksState(isLoadingShelf = false, query = "hobbbit"),
+        onRetry = {},
+        onBookClick = {},
+    )
+}

@@ -44,6 +44,7 @@ import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
@@ -173,11 +174,11 @@ fun MeScreenContent(
     onRefresh: () -> Unit = onRetry,
     onUpdateProgress: (sessionId: String) -> Unit = {},
 ) {
-    // state.statistics.clubsCount (from GetUserStatisticsUseCase, already the source of the
-    // "4 CLUBS" stat shown above) is the real "no clubs" signal — null means stats haven't
-    // loaded or failed to load, not that the count is zero, so it deliberately does NOT count
-    // as empty here.
-    val hasNothingToShow = state.statistics?.clubsCount == 0
+    // Empty is about what this screen would list: no Up Next and nothing on the shelf, whether
+    // or not the member is in a club (a club with no session has nothing to track either).
+    // clubsCount only picks the copy.
+    val hasNothingToShow = state.upNext == null && state.shelf.isEmpty()
+    val isInAClub = (state.statistics?.clubsCount ?: 0) > 0
 
     val screenState = when {
         state.profile != null -> ScreenState.Content
@@ -196,7 +197,8 @@ fun MeScreenContent(
         when (targetState) {
             is ScreenState.Loading -> MeScreenSkeleton(modifier = modifier.fillMaxSize())
             is ScreenState.Error -> ErrorScreen(
-                message = targetState.message,
+                message = targetState.error.message,
+                isNoConnection = targetState.error.isNoConnection,
                 onRetry = onRetry
             )
             is ScreenState.Empty,
@@ -237,7 +239,12 @@ fun MeScreenContent(
                             EmptyState(
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                                 heading = "Nothing to track yet.",
-                                body = "Join or start a club and your next read will show up here."
+                                illustration = IllustrationType.EMPTY_TRACKING,
+                                body = if (isInAClub) {
+                                    "Once one of your clubs starts a session, your next read will show up here."
+                                } else {
+                                    "Join or start a club and your next read will show up here."
+                                }
                             )
                         }
                     } else {
@@ -372,6 +379,52 @@ fun Preview_MeScreen() = KluvsTheme {
                 )
             ),
             onRetry = { },
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_MeScreen_NothingToTrack_NoClubs() = KluvsTheme {
+    Column(modifier = Modifier.background(color = KluvsTheme.colors.background)) {
+        TopAppBar(header = stringResource(R.string.me))
+
+        MeScreenContent(
+            state = MeState(
+                isLoading = false,
+                profile = UserProfile(
+                    memberId = "0",
+                    name = "Quill",
+                    handle = "quill-bot",
+                    joinDate = "2025",
+                    avatarUrl = null
+                ),
+                statistics = UserStatistics(clubsCount = 0, booksRead = 0),
+            ),
+            onRetry = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_MeScreen_NothingToTrack_InAClub() = KluvsTheme {
+    Column(modifier = Modifier.background(color = KluvsTheme.colors.background)) {
+        TopAppBar(header = stringResource(R.string.me))
+
+        MeScreenContent(
+            state = MeState(
+                isLoading = false,
+                profile = UserProfile(
+                    memberId = "0",
+                    name = "Quill",
+                    handle = "quill-bot",
+                    joinDate = "2025",
+                    avatarUrl = null
+                ),
+                statistics = UserStatistics(clubsCount = 1, booksRead = 0),
+            ),
+            onRetry = {},
         )
     }
 }

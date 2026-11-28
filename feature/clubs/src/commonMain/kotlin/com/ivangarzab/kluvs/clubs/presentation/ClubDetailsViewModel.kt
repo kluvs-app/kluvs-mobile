@@ -2,6 +2,8 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.presentation.error.DisplayError
+import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
@@ -145,7 +147,7 @@ class ClubDetailsViewModel(
                         it.copy(
                             isLoading = false,
                             // Don't replace a club that's already on screen with an error page
-                            error = if (hadSelection) it.error else error.toDisplayMessage()
+                            error = if (hadSelection) it.error else error.toDisplayError()
                         )
                     }
                 }
@@ -226,17 +228,17 @@ class ClubDetailsViewModel(
 
             // Aggregate errors
             val errors = listOfNotNull(
-                detailsResult.exceptionOrNull()?.toDisplayMessage(),
-                sessionResult.exceptionOrNull()?.toDisplayMessage(),
-                membersResult.exceptionOrNull()?.toDisplayMessage()
+                detailsResult.exceptionOrNull()?.toDisplayError(),
+                sessionResult.exceptionOrNull()?.toDisplayError(),
+                membersResult.exceptionOrNull()?.toDisplayError()
             )
             val error = when {
                 errors.isEmpty() -> null
                 errors.distinct().size == 1 -> errors.first() // All errors are identical
-                else -> "Multiple things went wrong. Please try again."
+                else -> DisplayError("Multiple things went wrong. Please try again.")
             }
             error?.let { e ->
-                Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", Exception(e))
+                Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
             } ?: Bark.i("Successfully loaded club details (ID: $clubId)")
             Bark.d("Club load took ${loadStart.elapsedNow().inWholeMilliseconds} ms (ID: $clubId, forceRefresh=$forceRefresh)")
 
@@ -268,7 +270,7 @@ class ClubDetailsViewModel(
                     } ?: it.availableClubs
                 )
             }
-            if (keepContent && error != null) send(ScreenEffect.ShowSnackbar.error(error))
+            if (keepContent && error != null) send(ScreenEffect.ShowSnackbar.error(error.message))
         }
     }
 
