@@ -288,7 +288,8 @@ fun ClubsScreenContent(
         when (targetState) {
             is ScreenState.Loading -> LoadingScreen()
             is ScreenState.Error -> ErrorScreen(
-                message = targetState.message,
+                message = targetState.error.message,
+                isNoConnection = targetState.error.isNoConnection,
                 onRetry = onRetry
             )
             is ScreenState.Empty -> {
@@ -373,8 +374,17 @@ fun ClubsScreenContent(
                         },
                     )
 
+                    // A club's own data can fail to load while the club list loaded fine; that
+                    // failure takes over the club's content area instead of empty-looking tabs.
+                    val clubError = state.error
                     if (state.isLoading && state.currentClubDetails == null) {
                         ClubDetailsSkeleton(modifier = Modifier.fillMaxSize())
+                    } else if (state.currentClubDetails == null && clubError != null) {
+                        ErrorScreen(
+                            message = clubError.message,
+                            isNoConnection = clubError.isNoConnection,
+                            onRetry = onRetry
+                        )
                     } else {
                         state.currentClubDetails?.let { clubDetails ->
                             ClubMetaRow(

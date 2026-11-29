@@ -77,15 +77,16 @@ struct ClubsView: View {
                     switch viewModel.screenState {
                     case .loading:
                         ClubsListSkeleton()
-                    case .error(let message):
-                        ErrorView(message: message, onRetry: {
+                    case .error(let error):
+                        ErrorView(error: error, onRetry: {
                             viewModel.loadUserClubs(userId: userId)
                         })
                     case .empty:
                         ZStack(alignment: .bottomTrailing) {
                             EmptyState(
                                 heading: "No clubs yet.",
-                                body: "Join a club or start your own to get things going."
+                                body: "Join a club or start your own to get things going.",
+                                illustration: .emptyClubs
                             ) {
                                 SecondaryButton(text: "Join with a code", action: { viewModel.onOpenSheet(ClubDetailsSheet.JoinClub.shared) })
                             }
@@ -289,8 +290,14 @@ private struct ClubDetailView: View {
             // after navigating in where isLoading can still read false with stale/nil data;
             // "do we have this club's data yet" is the more robust question to ask.
             if viewModel.clubDetails == nil {
-                ClubDetailsSkeleton()
-                    .padding(.top, 16)
+                // A club's own data can fail to load while the club list loaded fine; that
+                // failure takes over the content area instead of an endless skeleton.
+                if !viewModel.isLoading, let error = viewModel.error {
+                    ErrorView(error: error, onRetry: { viewModel.refresh() })
+                } else {
+                    ClubDetailsSkeleton()
+                        .padding(.top, 16)
+                }
             } else {
                 if let clubDetails = viewModel.clubDetails {
                     ClubMetaRow(

@@ -4,6 +4,8 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.error.DisplayError
+import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
@@ -54,20 +56,20 @@ class MeViewModel(
 
             // Aggregate errors
             val errors = listOfNotNull(
-                profileResult.exceptionOrNull()?.toDisplayMessage(),
-                statsResult.exceptionOrNull()?.toDisplayMessage(),
-                shelfResult.exceptionOrNull()?.toDisplayMessage()
+                profileResult.exceptionOrNull()?.toDisplayError(),
+                statsResult.exceptionOrNull()?.toDisplayError(),
+                shelfResult.exceptionOrNull()?.toDisplayError()
             )
             val error = when {
                 errors.isEmpty() -> null
                 errors.distinct().size == 1 -> errors.first() // All errors are identical
-                else -> "Multiple things went wrong. Please try again."
+                else -> DisplayError("Multiple things went wrong. Please try again.")
             }
             // A profile that's already on screen is never replaced by an error page: a failed
             // (re)load keeps the existing content and reports the failure through the snackbar.
             val hadContent = currentState.profile != null
             error?.let { e ->
-                Bark.e("Failed to fetch member details (ID: $userId). ${if (hadContent) "Keeping what's on screen." else "Showing error."}", Exception(e))
+                Bark.e("Failed to fetch member details (ID: $userId). ${if (hadContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
             } ?: Bark.i("Successfully loaded member details (ID: $userId)")
             Bark.d("Me load took ${loadStart.elapsedNow().inWholeMilliseconds} ms (ID: $userId, forceRefresh=$forceRefresh)")
 
@@ -84,7 +86,7 @@ class MeViewModel(
                     upNext = if (onYourShelf != null) onYourShelf.upNext else if (hadContent) it.upNext else null
                 )
             }
-            if (hadContent && error != null) send(ScreenEffect.ShowSnackbar.error(error))
+            if (hadContent && error != null) send(ScreenEffect.ShowSnackbar.error(error.message))
         }
     }
 

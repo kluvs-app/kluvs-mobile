@@ -48,7 +48,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
-import com.ivangarzab.kluvs.designsystem.components.NoTabData
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import kotlinx.datetime.LocalDateTime
@@ -84,18 +84,16 @@ fun ActiveSessionTab(
     val isAdminOrAbove = userRole == Role.OWNER || userRole == Role.ADMIN
 
     if (sessionDetails == null) {
-        if (isOwner) {
-            EmptyState(
-                modifier = modifier.fillMaxSize(),
-                heading = "Nothing to discuss yet.",
-                body = "Once a session starts, you can schedule discussions and track RSVPs here.",
-            )
-        } else {
-            NoTabData(
-                modifier = modifier,
-                text = R.string.no_session_details
-            )
-        }
+        EmptyState(
+            modifier = modifier.fillMaxSize(),
+            heading = "Nothing to discuss yet.",
+            illustration = IllustrationType.EMPTY_DISCUSSIONS,
+            body = if (isOwner) {
+                "Once a session starts, you can schedule discussions and track RSVPs here."
+            } else {
+                "Once a session starts, its discussions will show up here."
+            },
+        )
         return
     }
 
@@ -127,6 +125,7 @@ fun ActiveSessionTab(
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
                     heading = "No discussions scheduled.",
+                    illustration = IllustrationType.EMPTY_DISCUSSIONS,
                     body = "Once a discussion is set, it'll show up here.",
                     action = if (isAdminOrAbove) {
                         { SecondaryButton(text = "Add Discussion", onClick = onCreateDiscussion) }
@@ -377,3 +376,60 @@ fun Preview_ActiveSessionTab() = KluvsTheme {
         userRole = Role.OWNER
     )
 }
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoSession_Owner() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier.background(color = KluvsTheme.colors.background).fillMaxSize(),
+        sessionDetails = null,
+        userRole = Role.OWNER,
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoSession_Member() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier.background(color = KluvsTheme.colors.background).fillMaxSize(),
+        sessionDetails = null,
+        userRole = Role.MEMBER,
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoDiscussions_Admin() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier
+            .background(color = KluvsTheme.colors.background)
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        sessionDetails = previewSessionWithoutDiscussions(),
+        userRole = Role.ADMIN,
+        onCreateDiscussion = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoDiscussions_Member() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier
+            .background(color = KluvsTheme.colors.background)
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        sessionDetails = previewSessionWithoutDiscussions(),
+        userRole = Role.MEMBER,
+    )
+}
+
+private fun previewSessionWithoutDiscussions() = ActiveSessionDetails(
+    sessionId = "0",
+    book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = null),
+    bookId = "b0",
+    participants = emptyList(),
+    dueDate = "January 1st, 2030",
+    rawDueDate = null,
+    discussions = emptyList(),
+)

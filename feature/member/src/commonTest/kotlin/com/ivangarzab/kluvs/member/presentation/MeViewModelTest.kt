@@ -252,7 +252,7 @@ class MeViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong. Please try again.", state.error)
+        assertEquals("Something went wrong. Please try again.", state.error?.message)
         assertNull(state.profile)
         assertNull(state.statistics)
         assertTrue(state.shelf.isEmpty())
@@ -332,7 +332,7 @@ class MeViewModelTest {
 
         // Load data with error
         viewModel.loadUserData(userId)
-        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error)
+        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
 
         // Given - Now succeed
         val member = Member(

@@ -1,18 +1,19 @@
 import SwiftUI
 import DesignSystem
+import Shared
 
-/// Full-screen "couldn't load this" state — reuses `EmptyState`'s Fragmented Hex Grid shell with
-/// `danger` line color so a load failure reads as a distinct signal from an empty-but-healthy
-/// screen, rather than a floating text+button popup. Mirrors Android's `ErrorScreen` composable.
+/// Full-screen "couldn't load this" state — `EmptyState` with the error illustration and a Retry
+/// action. A failure with no connection gets its own illustration. Mirrors Android's
+/// `ErrorScreen` composable.
 struct ErrorView: View {
-    let message: String
+    let error: Shared.DisplayError
     let onRetry: () -> Void
 
     var body: some View {
         EmptyState(
             heading: String(localized: "error_something_went_wrong"),
-            body: message,
-            lineColor: KluvsTheme.colors.danger
+            body: error.message,
+            illustration: error.isNoConnection ? .connectionError : .error
         ) {
             PrimaryButton(text: String(localized: "button_retry"), action: onRetry)
         }
@@ -20,6 +21,16 @@ struct ErrorView: View {
     }
 }
 
-#Preview {
-    ErrorView(message: "This is an error message", onRetry: {})
+#Preview("Error") {
+    ErrorView(
+        error: Shared.DisplayError(message: "Something went wrong. Please try again.", isNoConnection: false),
+        onRetry: {}
+    )
+}
+
+#Preview("Error — no connection") {
+    ErrorView(
+        error: Shared.DisplayError(message: "Check your connection and try again.", isNoConnection: true),
+        onRetry: {}
+    )
 }

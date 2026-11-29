@@ -97,7 +97,16 @@ class BooksViewModelTest {
 
         val state = viewModel.state.value
         assertTrue(!state.isLoadingShelf)
-        assertEquals("Something went wrong. Please try again.", state.shelfError)
+        assertEquals("Something went wrong. Please try again.", state.shelfError?.message)
+    }
+
+    @Test
+    fun `loadShelf flags a connection failure`() = runTest {
+        everySuspend { shelfRepository.getShelf() } returns Result.failure(AppError.NoConnection)
+
+        viewModel.loadShelf()
+
+        assertTrue(viewModel.state.value.shelfError!!.isNoConnection)
     }
 
     // ---- search ----
@@ -124,7 +133,7 @@ class BooksViewModelTest {
 
         val state = viewModel.state.value
         assertTrue(!state.isSearching)
-        assertEquals("Something went wrong. Please try again.", state.searchError)
+        assertEquals("Something went wrong. Please try again.", state.searchError?.message)
         assertTrue(state.searchResults.isEmpty())
     }
 

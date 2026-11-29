@@ -113,12 +113,13 @@ private struct ShelfContent: View {
         switch viewModel.shelfScreenState {
         case .loading:
             BooksShelfSkeleton()
-        case .error(let message):
-            ErrorView(message: message, onRetry: { viewModel.loadShelf() })
+        case .error(let error):
+            ErrorView(error: error, onRetry: { viewModel.loadShelf() })
         case .empty:
             EmptyState(
                 heading: "Nothing shelved yet.",
-                body: "Search for a book and add it to Want to Read, Read, or Not Finished."
+                body: "Search for a book and add it to Want to Read, Read, or Not Finished.",
+                illustration: .emptyShelf
             ) {
                 SecondaryButton(text: "Search Books", action: onSearchBooks)
             }
@@ -207,13 +208,15 @@ private struct SearchContent: View {
             if viewModel.query.trimmingCharacters(in: .whitespaces).isEmpty {
                 SearchEmptyState(
                     heading: String(localized: "start_typing"),
-                    bodyText: String(localized: "start_typing_hint")
+                    bodyText: String(localized: "start_typing_hint"),
+                    illustration: .bookSearch
                 )
             } else if viewModel.isSearching && viewModel.searchResults.isEmpty {
                 LoadingView()
             } else if let error = viewModel.searchError {
-                ErrorView(message: error, onRetry: { viewModel.search(viewModel.query) })
+                ErrorView(error: error, onRetry: { viewModel.search(viewModel.query) })
             } else if viewModel.searchResults.isEmpty {
+                // Text only, by design (design-system/docs/states.md)
                 SearchEmptyState(
                     heading: String(localized: "no_matches"),
                     bodyText: String(format: String(localized: "no_books_found_for_x"), viewModel.query)
@@ -254,9 +257,10 @@ private struct SearchContent: View {
 private struct SearchEmptyState: View {
     let heading: String
     let bodyText: String
+    var illustration: IllustrationType? = nil
 
     var body: some View {
-        EmptyState(heading: heading, body: bodyText)
+        EmptyState(heading: heading, body: bodyText, illustration: illustration)
     }
 }
 

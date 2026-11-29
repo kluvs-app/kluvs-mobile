@@ -10,7 +10,7 @@ import Shared
 @MainActor
 class MeViewModelWrapper: ObservableObject {
     @Published var isLoading: Bool = false
-    @Published var error: String? = nil
+    @Published var error: Shared.DisplayError? = nil
     @Published var profile: Shared.UserProfile? = nil
     @Published var statistics: Shared.UserStatistics? = nil
     @Published var shelf: [Shared.ShelfItem] = []
