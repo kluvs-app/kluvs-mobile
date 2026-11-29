@@ -15,7 +15,22 @@
       "Bash(gh pr list:*)",
       "Bash(gh run list:*)",
       "Bash(gh run view:*)",
-      "Bash(./gradlew --status:*)"
+      "Bash(./gradlew:*)",
+      "Bash(xcodebuild:*)",
+      "Bash(xcrun simctl list:*)",
+      "Bash(xcrun simctl boot:*)",
+      "Bash(xcrun simctl bootstatus:*)",
+      "Bash(xcrun simctl install:*)",
+      "Bash(xcrun simctl launch:*)",
+      "Bash(xcrun simctl terminate:*)",
+      "Bash(xcrun simctl io:*)",
+      "Bash(adb:*)"
+    ],
+    "ask": [
+      "Bash(./gradlew *appDistribution*)",
+      "Bash(./gradlew *publish*)",
+      "Bash(./gradlew *--scan*)",
+      "Bash(xcodebuild *-exportArchive*)"
     ],
     "deny": [
       "Bash(gh pr merge:*)",

@@ -5,14 +5,13 @@
 ## ⚠️ Absolute rules
 - **Never hand-edit generated codegen output** (`core/api/.../api/models/`, `core/api/openapi.json`). Fix the spec in `kluvs-api` instead. Details and the one exception: `.claude/rules/codegen-and-data.md`.
 - **Before saying a spec PR (in `kluvs-api`) is correct, generate the real DTOs.** Reading the JSON isn't enough. Use the `tryApiSpec` task: `.claude/rules/codegen-and-data.md`.
-- **Don't run Gradle or `xcodebuild` unless asked.** The user is usually building in the IDE. See `.claude/rules/build-and-run.md`.
 - **Architecture is data → domain → UI**: repositories handle data access, UseCases hold business logic, ViewModels hold state. See `.claude/rules/architecture.md`.
 - **Log with barK only** (`Bark.*`), never `println`/`Log.*`. See the `bark-logging` skill.
 - Never run `supabase db reset` (or any Supabase CLI command) against `kluvs-backend`; the user does that.
 - Implementation plans go in `.claude/plans/` (gitignored).
 
 ## Commands
-Run Gradle only when builds are wanted, and always with `--quiet --console=plain`.
+Build and run without asking (see `.claude/rules/build-and-run.md`). Always run Gradle with `--quiet --console=plain`.
 
 ```bash
 ./gradlew :composeApp:installDebug                       # build + install Android debug

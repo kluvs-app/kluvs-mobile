@@ -1,9 +1,10 @@
 # Building, running, and CI
 
-## Who builds
-- Don't run Gradle after making edits — not `installDebug`, not even a compile-only check — unless the user asks. They usually have Android Studio building at the same time, and a parallel CLI build fights over the same daemon and slows their machine down.
-- If you can't tell whether the user is building right now, ask before you start a build.
-- When a build *is* wanted to verify Android changes, run `./gradlew :composeApp:installDebug --quiet --console=plain` directly. It already compiles, so a standalone `compileDebugKotlinAndroid` first is a wasted run. Use compile-only tasks only for modules with no APK (e.g. `:core:data`, `:feature:clubs`).
+## When to build
+- Build, test and run with Gradle, `xcodebuild`, the iOS Simulator and `adb` without asking first.
+- Ask before anything that publishes: Firebase App Distribution tasks, Gradle `publish*` tasks or `--scan`, and `xcodebuild -exportArchive`. Write task names in full, because the `ask` rules in `.claude/settings.json` don't match Gradle's abbreviations.
+- The user often has Android Studio building at the same time, and a parallel build slows their machine down, so run the narrowest task that proves the change.
+- To verify Android changes, run `./gradlew :composeApp:installDebug --quiet --console=plain` directly. It already compiles, so a standalone `compileDebugKotlinAndroid` first is a wasted run. Use compile-only tasks only for modules with no APK (e.g. `:core:data`, `:feature:clubs`).
 - iOS: a one-off `xcodebuild` correctness check right after Swift edits is fine. Once the user is iterating on device themselves (reporting screenshots, "let's try again"), stop starting builds, because concurrent builds in the same DerivedData lock each other. Make the edits and wait for their report.
 
 - Every Gradle invocation uses `--quiet --console=plain` (or redirects output) to keep token use down.
