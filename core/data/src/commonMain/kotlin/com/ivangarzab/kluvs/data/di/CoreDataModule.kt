@@ -261,8 +261,7 @@ val coreDataModule = module {
     single<DiscussionNoteRepository> {
         DiscussionNoteRepositoryImpl(
             get<DiscussionNoteRemoteDataSource>(),
-            get<DiscussionNoteLocalDataSource>(),
-            get<CachePolicy>()
+            get<DiscussionNoteLocalDataSource>()
         )
     }
     single<DiscussionAttendanceRepository> {

@@ -11,11 +11,12 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAttendanceRosterUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetDiscussionNoteUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
@@ -30,6 +31,7 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsViewModel
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
@@ -40,8 +42,9 @@ val clubsFeatureModule = module {
     factoryOf(::GetClubMembersUseCase)
     factoryOf(::GetCurrentMemberIdUseCase)
     factoryOf(::GetMemberClubsUseCase)
-    factoryOf(::GetAttendanceRosterUseCase)
-    factoryOf(::GetDiscussionNoteUseCase)
+    factoryOf(::GetDiscussionDetailUseCase)
+    factoryOf(::GetCachedDiscussionUseCase)
+    factoryOf(::GetSignedInUserIdUseCase)
 
     // Use Cases — write (self-serve)
     factoryOf(::SetAttendanceUseCase)
@@ -99,14 +102,10 @@ val clubsFeatureModule = module {
             getSessionProgressUseCase = get(),
             saveProgressUseCase = get(),
             finishSessionUseCase = get(),
-            toggleSessionParticipationUseCase = get(),
-            getAttendanceRosterUseCase = get(),
-            setAttendanceUseCase = get(),
-            clearAttendanceUseCase = get(),
-            getDiscussionNoteUseCase = get(),
-            createDiscussionNoteUseCase = get(),
-            updateDiscussionNoteUseCase = get(),
-            deleteDiscussionNoteUseCase = get()
+            toggleSessionParticipationUseCase = get()
         )
     }
+    // appScope is the app-wide CoroutineScope (shared/di/KoinHelper.kt), so My Notes' close-time
+    // save outlives the ViewModel.
+    factoryOf(::DiscussionDetailsViewModel)
 }

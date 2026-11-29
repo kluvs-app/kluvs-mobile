@@ -3,18 +3,36 @@ package com.ivangarzab.kluvs.data.repositories
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
+import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.data.local.source.DiscussionLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionRemoteDataSource
+import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Discussion
+import com.ivangarzab.kluvs.model.DiscussionDetail
 import kotlinx.datetime.LocalDateTime
 
 /**
  * Repository for managing Discussion data.
  *
- * Discussions are read through their parent session (see [SessionRepository.getSession]);
- * this repository covers standalone create/update/delete operations on them.
+ * Lists of discussions are read through their parent session (see [SessionRepository.getSession]);
+ * this repository reads one discussion for its own screen and covers create/update/delete.
  */
 interface DiscussionRepository {
+
+    /**
+     * Fetches one discussion with everything its screen shows. Always remote: the caller's
+     * attendance and note aren't cached as part of it.
+     *
+     * @param discussionId The ID of the discussion
+     * @return Result containing the [DiscussionDetail] if successful
+     */
+    suspend fun getDiscussionDetail(discussionId: String): Result<DiscussionDetail>
+
+    /**
+     * Returns the discussion from the club cache, or null if it isn't cached. Lets a screen
+     * show the discussion's title, date and location while [getDiscussionDetail] runs.
+     */
+    suspend fun getCachedDiscussion(discussionId: String): Discussion?
 
     /**
      * Creates a new discussion on a session.
@@ -63,6 +81,33 @@ internal class DiscussionRepositoryImpl(
     private val discussionRemoteDataSource: DiscussionRemoteDataSource,
     private val discussionLocalDataSource: DiscussionLocalDataSource
 ) : DiscussionRepository {
+
+    override suspend fun getDiscussionDetail(discussionId: String): Result<DiscussionDetail> {
+        Bark.d("Fetching discussion detail (ID: $discussionId)")
+        return discussionRemoteDataSource.getDiscussion(discussionId)
+            .onSuccess { detail ->
+                writeThrough(detail.discussion) {
+                    discussionLocalDataSource.markClubStaleForDiscussion(discussionId)
+                }
+            }
+            .onFailure { error ->
+                // Gone on the server: drop it from the cached club so lists stop showing it.
+                if (error.toAppError() is AppError.NotFound) {
+                    invalidate("discussion (ID: $discussionId) not found remotely") {
+                        discussionLocalDataSource.deleteDiscussion(discussionId)
+                    }
+                }
+            }
+    }
+
+    override suspend fun getCachedDiscussion(discussionId: String): Discussion? {
+        return try {
+            discussionLocalDataSource.getDiscussion(discussionId)
+        } catch (e: Exception) {
+            Bark.e("Failed to read cached discussion (ID: $discussionId). Showing the loading state instead.", e)
+            null
+        }
+    }
 
     override suspend fun createDiscussion(
         sessionId: String,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -29,12 +31,15 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
  *
  * @param error non-null shows a red border/label and this text below the field (no "Error:"
  * prefix added here — callers supply the full message, matching real usage).
+ * @param label null for a field whose screen already names it (e.g. under a "My Notes" eyebrow).
  * @param helperText muted hint text below the field, distinct from [error] — ignored if
  * [error] is also set.
+ * @param autosaveStatus for a field with no Save button that saves itself: shows the
+ * [AutosaveStatusLine] under the field.
  */
 @Composable
 fun InputField(
-    label: String,
+    label: String?,
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -48,13 +53,54 @@ fun InputField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    textStyle: TextStyle = LocalTextStyle.current,
+    autosaveStatus: AutosaveStatus? = null,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        InputFieldBox(
+            label = label,
+            value = value,
+            onValueChange = onValueChange,
+            prefix = prefix,
+            suffix = suffix,
+            error = error,
+            helperText = helperText,
+            singleLine = singleLine,
+            minLines = minLines,
+            maxLines = maxLines,
+            enabled = enabled,
+            keyboardOptions = keyboardOptions,
+            keyboardActions = keyboardActions,
+            textStyle = textStyle,
+        )
+        autosaveStatus?.let { AutosaveStatusLine(it) }
+    }
+}
+
+@Composable
+private fun InputFieldBox(
+    label: String?,
+    value: String,
+    onValueChange: (String) -> Unit,
+    prefix: String?,
+    suffix: String?,
+    error: String?,
+    helperText: String?,
+    singleLine: Boolean,
+    minLines: Int,
+    maxLines: Int,
+    enabled: Boolean,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+    textStyle: TextStyle,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
-        label = { Text(label) },
+        textStyle = textStyle,
+        label = label?.let { { Text(it) } },
         prefix = prefix?.let { { Text(it) } },
         suffix = suffix?.let { { Text(it) } },
         isError = error != null,
@@ -94,6 +140,16 @@ private fun Preview_InputField() = KluvsTheme {
         InputField(label = "Page", value = "42", onValueChange = {}, prefix = "#", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         InputField(label = "Progress", value = "70", onValueChange = {}, suffix = "%", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         InputField(label = "Note", value = "", onValueChange = {}, singleLine = false, minLines = 3)
+        var notes by remember { mutableStateOf("Paul's dreams") }
+        InputField(
+            label = null,
+            value = notes,
+            onValueChange = { notes = it },
+            singleLine = false,
+            minLines = 3,
+            textStyle = KluvsTheme.typography.body.large,
+            autosaveStatus = AutosaveStatus.Saved("just now"),
+        )
         InputField(label = "Email", value = "not-an-email", onValueChange = {}, error = "Enter a valid email address.")
         InputField(label = "Email", value = "disabled@kluvs.app", onValueChange = {}, enabled = false)
     }

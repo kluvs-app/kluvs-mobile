@@ -44,10 +44,11 @@ data class ShelfItem(
 
 /**
  * UI model for the nearest upcoming discussion across all of the member's
- * clubs, shown in MeScreen's "Up Next" card. Mirrors web's ProfilePage
- * "Up Next" band (read-only here — attendance/RSVP is a separate ticket).
+ * clubs, shown in MeScreen's "Up Next" section. Tapping it opens the
+ * discussion's own screen by [discussionId].
  */
 data class UpNextItem(
+    val discussionId: String,
     val title: String,
     val clubName: String,
     val location: String?,

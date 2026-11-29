@@ -18,6 +18,7 @@ struct OverviewTab: View {
     var onUpdateProgress: () -> Void = {}
     var onCreateSession: () -> Void = {}
     var onToggleParticipation: (Bool) -> Void = { _ in }
+    var onOpenDiscussion: (String) -> Void = { _ in }
 
     private var isAdminOrAbove: Bool { userRole == .owner || userRole == .admin }
 
@@ -36,6 +37,8 @@ struct OverviewTab: View {
                         if let next = session.discussions.first(where: { $0.isNext }) {
                             Divider()
                             upNextTeaser(discussion: next)
+                                .contentShape(Rectangle())
+                                .onTapGesture { onOpenDiscussion(next.id) }
                             Divider()
                         }
                     }

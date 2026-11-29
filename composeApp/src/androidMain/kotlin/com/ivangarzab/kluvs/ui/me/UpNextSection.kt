@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.ui.me
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,17 +19,18 @@ import com.ivangarzab.kluvs.designsystem.theme.feature
 /**
  * "Up Next" section: the nearest upcoming discussion across all of the
  * member's clubs. Flat section matching the rest of the Me screen — no card
- * fill/border. Read-only; attendance/RSVP is a separate ticket. Renders
+ * fill/border. Tapping it opens the discussion's own screen. Renders
  * nothing when there's no upcoming discussion.
  */
 @Composable
 fun UpNextSection(
     modifier: Modifier = Modifier,
     upNext: UpNextItem?,
+    onClick: () -> Unit = {},
 ) {
     if (upNext == null) return
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.clickable(onClick = onClick)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
@@ -65,6 +67,7 @@ private fun Preview_UpNextSection() = KluvsTheme {
     UpNextSection(
         modifier = Modifier.background(color = KluvsTheme.colors.background),
         upNext = UpNextItem(
+            discussionId = "d1",
             title = "End-of-Year Check-in",
             clubName = "Showcase Kluv",
             location = "Online",

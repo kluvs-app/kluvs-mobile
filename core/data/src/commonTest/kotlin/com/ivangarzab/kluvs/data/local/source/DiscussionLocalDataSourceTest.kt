@@ -13,7 +13,9 @@ import dev.mokkery.verifySuspend
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DiscussionLocalDataSourceTest {
@@ -24,6 +26,25 @@ class DiscussionLocalDataSourceTest {
     private fun setup() {
         fixture = DatabaseMockFixture()
         dataSource = DiscussionLocalDataSourceImpl(fixture.database)
+    }
+
+    @Test
+    fun `getDiscussion maps the cached row to domain`() = runTest {
+        setup()
+        everySuspend { fixture.discussionDao.getDiscussion("disc-1") } returns DiscussionEntity("disc-1", "session-1", "Ch. 1", "2026-08-01T18:00", "Library", 0)
+
+        val discussion = dataSource.getDiscussion("disc-1")
+
+        assertEquals("Ch. 1", discussion?.title)
+        assertEquals(LocalDateTime(2026, 8, 1, 18, 0), discussion?.date)
+        assertEquals("Library", discussion?.location)
+    }
+
+    @Test
+    fun `getDiscussion returns null when the discussion isn't cached`() = runTest {
+        setup()
+
+        assertNull(dataSource.getDiscussion("disc-1"))
     }
 
     @Test

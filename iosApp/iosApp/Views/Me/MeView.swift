@@ -12,6 +12,7 @@ struct MeView: View {
     @State private var progressMarkFinished = false
     @State private var progressLastAutoTriggerValue: String? = nil
     @State private var progressSheetHeader = "Track Progress"
+    @State private var path = NavigationPath()
 
     /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeSheet`.
     private var editingShelfItem: Binding<Shared.ShelfItem?> {
@@ -25,6 +26,17 @@ struct MeView: View {
     }
 
     var body: some View {
+        // Hosts the Discussion screen pushed from Up Next; back returns here.
+        NavigationStack(path: $path) {
+            content
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: DiscussionRoute.self) { route in
+                    DiscussionView(discussionId: route.discussionId)
+                }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             MeTopBar(
                 onReadingLogClick: { viewModel.onOpenSheet(MeSheet.ReadingLog.shared) },
@@ -94,7 +106,9 @@ struct MeView: View {
                             }
 
                             if viewModel.upNext != nil {
-                                UpNextSection(upNext: viewModel.upNext)
+                                UpNextSection(upNext: viewModel.upNext, onOpen: { discussionId in
+                                    path.append(DiscussionRoute(discussionId: discussionId))
+                                })
 
                                 Divider()
                                     .padding(.vertical, 8)

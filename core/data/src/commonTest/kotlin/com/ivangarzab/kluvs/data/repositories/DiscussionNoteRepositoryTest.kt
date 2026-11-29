@@ -2,7 +2,6 @@ package com.ivangarzab.kluvs.data.repositories
 
 import com.ivangarzab.kluvs.api.models.DiscussionNoteCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionNoteUpdateRequestDto
-import com.ivangarzab.kluvs.data.local.cache.CachePolicy
 import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionNoteRemoteDataSource
 import com.ivangarzab.kluvs.model.DiscussionNote
@@ -23,7 +22,6 @@ class DiscussionNoteRepositoryTest {
 
     private lateinit var remoteDataSource: DiscussionNoteRemoteDataSource
     private lateinit var localDataSource: DiscussionNoteLocalDataSource
-    private lateinit var cachePolicy: CachePolicy
     private lateinit var repository: DiscussionNoteRepository
 
     private val testNote = DiscussionNote(
@@ -37,39 +35,10 @@ class DiscussionNoteRepositoryTest {
     fun setup() {
         remoteDataSource = mock<DiscussionNoteRemoteDataSource>()
         localDataSource = mock<DiscussionNoteLocalDataSource>()
-        cachePolicy = CachePolicy()
-        repository = DiscussionNoteRepositoryImpl(remoteDataSource, localDataSource, cachePolicy)
+        repository = DiscussionNoteRepositoryImpl(remoteDataSource, localDataSource)
 
-        // Default behavior: cache miss (return null)
-        everySuspend { localDataSource.getNote(any()) } returns null
-        everySuspend { localDataSource.getLastFetchedAt(any()) } returns null
         everySuspend { localDataSource.insertNote(any()) } returns Unit
         everySuspend { localDataSource.deleteNote(any()) } returns Unit
-    }
-
-    @Test
-    fun `getNote cache miss delegates to remote and caches result`() = runTest {
-        everySuspend { remoteDataSource.getNote("discussion-1") } returns Result.success(testNote)
-
-        val result = repository.getNote("discussion-1")
-
-        assertTrue(result.isSuccess)
-        assertEquals(testNote, result.getOrNull())
-        verifySuspend { remoteDataSource.getNote("discussion-1") }
-        verifySuspend { localDataSource.insertNote(testNote) }
-    }
-
-    @Test
-    fun `getNote cache hit returns cached data without hitting remote`() = runTest {
-        // remoteDataSource.getNote() intentionally left unstubbed: a strict mock
-        // throws if it's invoked, so a passing test proves the cache path was used.
-        everySuspend { localDataSource.getNote("discussion-1") } returns testNote
-        everySuspend { localDataSource.getLastFetchedAt("discussion-1") } returns Long.MAX_VALUE
-
-        val result = repository.getNote("discussion-1")
-
-        assertTrue(result.isSuccess)
-        assertEquals(testNote, result.getOrNull())
     }
 
     @Test
@@ -119,24 +88,5 @@ class DiscussionNoteRepositoryTest {
         assertTrue(result.isSuccess)
         verifySuspend { remoteDataSource.deleteNote("note-1") }
         verifySuspend { localDataSource.deleteNote("note-1") }
-    }
-
-    // ========================================
-    // KT-323: OFFLINE FALLBACK
-    // ========================================
-
-    @Test
-    fun `getNote serves the cached note when the remote fetch fails`() = runTest {
-        everySuspend { remoteDataSource.getNote("discussion-1") } returns Result.failure(Exception("offline"))
-        everySuspend { localDataSource.getNote("discussion-1") } returns testNote
-
-        assertEquals(testNote, repository.getNote("discussion-1").getOrNull())
-    }
-
-    @Test
-    fun `getNote with nothing cached returns the remote failure`() = runTest {
-        everySuspend { remoteDataSource.getNote("discussion-1") } returns Result.failure(Exception("offline"))
-
-        assertTrue(repository.getNote("discussion-1").isFailure)
     }
 }

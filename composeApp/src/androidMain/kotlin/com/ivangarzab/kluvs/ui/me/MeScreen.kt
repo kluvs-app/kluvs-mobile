@@ -73,6 +73,7 @@ fun MeScreen(
     modifier: Modifier = Modifier,
     userId: String,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -113,6 +114,7 @@ fun MeScreen(
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
                 onUpdateProgress = { sessionId -> viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId)) },
+                onOpenDiscussion = onNavigateToDiscussion,
             )
 
             SnackbarHost(
@@ -173,6 +175,7 @@ fun MeScreenContent(
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onUpdateProgress: (sessionId: String) -> Unit = {},
+    onOpenDiscussion: (discussionId: String) -> Unit = {},
 ) {
     // Empty is about what this screen would list: no Up Next and nothing on the shelf, whether
     // or not the member is in a club (a club with no session has nothing to track either).
@@ -277,7 +280,8 @@ fun MeScreenContent(
                                     modifier = Modifier
                                         .padding(vertical = 8.dp)
                                         .fillMaxWidth(),
-                                    upNext = state.upNext
+                                    upNext = state.upNext,
+                                    onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } }
                                 )
                                 Divider()
                             }
@@ -358,6 +362,7 @@ fun Preview_MeScreen() = KluvsTheme {
                 ),
                 statistics = UserStatistics(clubsCount = 6, booksRead = 2),
                 upNext = UpNextItem(
+                    discussionId = "d1",
                     title = "End-of-Year Check-in",
                     clubName = "Showcase Kluv",
                     location = "Online",

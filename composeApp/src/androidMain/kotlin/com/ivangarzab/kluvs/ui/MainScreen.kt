@@ -55,6 +55,7 @@ fun MainScreen(
     initialClubId: String? = null,
     isOffline: Boolean = false,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
 ) {
     MainScreenContent(
         modifier = modifier,
@@ -62,6 +63,7 @@ fun MainScreen(
         initialClubId = initialClubId,
         isOffline = isOffline,
         onNavigateToSettings = onNavigateToSettings,
+        onNavigateToDiscussion = onNavigateToDiscussion,
     )
 }
 
@@ -73,6 +75,7 @@ fun MainScreenContent(
     initialClubId: String? = null,
     isOffline: Boolean = false,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
 
@@ -233,11 +236,13 @@ fun MainScreenContent(
                         modifier = contentModifier,
                         userId = userId,
                         onNavigateToSettings = onNavigateToSettings,
+                        onNavigateToDiscussion = onNavigateToDiscussion,
                     )
                     1 -> ClubsScreen(
                         modifier = contentModifier,
                         userId = userId,
                         initialClubId = initialClubId,
+                        onNavigateToDiscussion = onNavigateToDiscussion,
                     )
                     2 -> BooksScreen(
                         modifier = contentModifier,

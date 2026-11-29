@@ -1,7 +1,14 @@
 package com.ivangarzab.kluvs.data.remote.mappers
 
+import com.ivangarzab.kluvs.api.models.BookSummaryDto
+import com.ivangarzab.kluvs.api.models.DiscussionAttendanceRosterEntryDto
+import com.ivangarzab.kluvs.api.models.DiscussionAttendanceRosterResponseDto
+import com.ivangarzab.kluvs.api.models.DiscussionDetailDto
 import com.ivangarzab.kluvs.api.models.DiscussionDto
+import com.ivangarzab.kluvs.api.models.DiscussionNoteDto
+import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Discussion
+import com.ivangarzab.kluvs.model.Role
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -163,5 +170,62 @@ class DiscussionMappersTest {
         // Then: Dates are converted correctly
         assertEquals("2024-03-15T09:30:45", dto1.scheduledAt)
         assertEquals("2024-11-25T23:59:59", dto2.scheduledAt)
+    }
+
+    // ========================================
+    // DiscussionDetailDto.toDomain() TESTS
+    // ========================================
+
+    private fun detailDto(myRole: DiscussionDetailDto.MyRole, myNote: DiscussionNoteDto? = null) = DiscussionDetailDto(
+        id = "disc-1",
+        sessionId = "session-1",
+        title = "Part One",
+        scheduledAt = "2026-08-01T18:00:00+00:00",
+        location = null,
+        clubId = "club-1",
+        book = BookSummaryDto(id = 7, title = "Dune", pageCount = 412, imageUrl = null),
+        myRole = myRole,
+        attendance = DiscussionAttendanceRosterResponseDto(
+            responses = listOf(
+                DiscussionAttendanceRosterEntryDto(memberId = 3, name = "Ana", status = DiscussionAttendanceRosterEntryDto.Status.yes)
+            ),
+            myStatus = DiscussionAttendanceRosterResponseDto.MyStatus.yes,
+            totalMembers = 5
+        ),
+        myNote = myNote
+    )
+
+    @Test
+    fun `detail toDomain maps discussion book role attendance and note`() {
+        val note = DiscussionNoteDto(
+            id = "note-1",
+            discussionId = "disc-1",
+            memberId = 3,
+            content = "Thoughts",
+            createdAt = "2026-07-01T10:00:00Z",
+            updatedAt = "2026-07-01T10:00:00Z"
+        )
+
+        val detail = detailDto(DiscussionDetailDto.MyRole.admin, note).toDomain()
+
+        assertEquals("disc-1", detail.discussion.id)
+        assertEquals("session-1", detail.discussion.sessionId)
+        assertEquals(LocalDateTime(2026, 8, 1, 18, 0), detail.discussion.date)
+        assertNull(detail.discussion.location)
+        assertEquals("club-1", detail.clubId)
+        assertEquals("7", detail.book.id)
+        assertEquals("Dune", detail.book.title)
+        assertEquals(Role.ADMIN, detail.myRole)
+        assertEquals(AttendanceStatus.YES, detail.attendance.myStatus)
+        assertEquals("3", detail.attendance.responses.single().memberId)
+        assertEquals("Thoughts", detail.myNote?.content)
+    }
+
+    @Test
+    fun `detail toDomain falls back to member for an unknown role`() {
+        val detail = detailDto(DiscussionDetailDto.MyRole.unknown_default_open_api).toDomain()
+
+        assertEquals(Role.MEMBER, detail.myRole)
+        assertNull(detail.myNote)
     }
 }

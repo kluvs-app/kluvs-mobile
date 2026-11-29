@@ -94,6 +94,7 @@ class GetOnYourShelfUseCase(
                 .minByOrNull { (discussion, _) -> discussion.date }
                 ?.let { (discussion, clubName) ->
                     UpNextItem(
+                        discussionId = discussion.id,
                         title = discussion.title,
                         clubName = clubName,
                         location = discussion.location,

@@ -46,7 +46,6 @@ import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsDialog
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsSheet
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsViewModel
-import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.ProgressType
@@ -88,6 +87,7 @@ fun ClubsScreen(
     modifier: Modifier = Modifier,
     userId: String,
     initialClubId: String? = null,
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
     viewModel: ClubDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -204,11 +204,7 @@ fun ClubsScreen(
                     onCreateDiscussion = viewModel::onCreateDiscussion,
                     onUpdateDiscussion = viewModel::onUpdateDiscussion,
                     onDeleteDiscussion = viewModel::onDeleteDiscussion,
-                    onLoadAttendanceRoster = viewModel::onLoadAttendanceRoster,
-                    onSetAttendance = viewModel::onSetAttendance,
-                    onLoadDiscussionNote = viewModel::onLoadDiscussionNote,
-                    onSaveDiscussionNote = viewModel::onSaveDiscussionNote,
-                    onDeleteDiscussionNote = viewModel::onDeleteDiscussionNote,
+                    onOpenDiscussion = onNavigateToDiscussion,
                     onUpdateMemberRole = { memberId, newRole ->
                         val currentMemberId = state.currentMemberId ?: return@ClubsScreenContent
                         viewModel.onUpdateMemberRole(memberId, currentMemberId, newRole)
@@ -262,11 +258,7 @@ fun ClubsScreenContent(
     onCreateDiscussion: (String, String, LocalDateTime) -> Unit = { _, _, _ -> },
     onUpdateDiscussion: (String, String?, String?, LocalDateTime?) -> Unit = { _, _, _, _ -> },
     onDeleteDiscussion: (String) -> Unit = {},
-    onLoadAttendanceRoster: (discussionId: String) -> Unit = {},
-    onSetAttendance: (discussionId: String, status: AttendanceStatus) -> Unit = { _, _ -> },
-    onLoadDiscussionNote: (discussionId: String) -> Unit = {},
-    onSaveDiscussionNote: (discussionId: String, content: String) -> Unit = { _, _ -> },
-    onDeleteDiscussionNote: (discussionId: String) -> Unit = {},
+    onOpenDiscussion: (discussionId: String) -> Unit = {},
     onUpdateMemberRole: (memberId: String, newRole: Role) -> Unit = { _, _ -> },
     onRemoveMember: (memberId: String) -> Unit = {},
     onLeaveClub: () -> Unit = {},
@@ -473,7 +465,8 @@ fun ClubsScreenContent(
                                         onToggleParticipation = { isReading ->
                                             val currentMemberId = state.currentMemberId ?: return@OverviewTab
                                             onToggleParticipation(currentMemberId, isReading)
-                                        }
+                                        },
+                                        onOpenDiscussion = onOpenDiscussion
                                     )
                                     1 -> ActiveSessionTab(
                                         modifier = discussionsTabModifier,
@@ -483,10 +476,7 @@ fun ClubsScreenContent(
                                         onCreateDiscussion = { onOpenSheet(ClubDetailsSheet.CreateDiscussion) },
                                         onEditDiscussion = { id -> onOpenSheet(ClubDetailsSheet.EditDiscussion(id)) },
                                         onDeleteDiscussion = { id -> onOpenDialog(ClubDetailsDialog.DeleteDiscussion(id)) },
-                                        onOpenNote = { id -> onOpenSheet(ClubDetailsSheet.DiscussionNote(id)) },
-                                        discussionRosters = state.discussionRosters,
-                                        onLoadAttendanceRoster = onLoadAttendanceRoster,
-                                        onSetAttendance = onSetAttendance
+                                        onOpenDiscussion = onOpenDiscussion
                                     )
                                     2 -> MembersTab(
                                         modifier = tabModifier,
@@ -523,12 +513,10 @@ fun ClubsScreenContent(
                     onSaveProgress = onSaveProgress,
                     onCreateDiscussion = onCreateDiscussion,
                     onUpdateDiscussion = onUpdateDiscussion,
-                    onLoadDiscussionNote = onLoadDiscussionNote,
-                    onSaveDiscussionNote = onSaveDiscussionNote,
                     onUpdateMemberRole = onUpdateMemberRole,
                 )
 
-                // Drawn after the sheet so a dialog opened over a sheet (delete note) lands on top
+                // Drawn after the sheet so a dialog opened over a sheet (delete club) lands on top
                 ClubDetailsDialogHost(
                     state = state,
                     onDismissDialog = onDismissDialog,
@@ -536,7 +524,6 @@ fun ClubsScreenContent(
                     onLeaveClub = onLeaveClub,
                     onEndSession = onEndSession,
                     onDeleteDiscussion = onDeleteDiscussion,
-                    onDeleteDiscussionNote = onDeleteDiscussionNote,
                     onRemoveMember = onRemoveMember,
                     onTransferOwnership = onTransferOwnership,
                 )
@@ -565,8 +552,6 @@ private fun ClubDetailsSheetHost(
     onSaveProgress: (ProgressType, Int?, Float?, Boolean) -> Unit,
     onCreateDiscussion: (String, String, LocalDateTime) -> Unit,
     onUpdateDiscussion: (String, String?, String?, LocalDateTime?) -> Unit,
-    onLoadDiscussionNote: (discussionId: String) -> Unit,
-    onSaveDiscussionNote: (discussionId: String, content: String) -> Unit,
     onUpdateMemberRole: (memberId: String, newRole: Role) -> Unit,
 ) {
     when (val sheet = state.activeSheet) {
@@ -650,18 +635,6 @@ private fun ClubDetailsSheetHost(
             )
         }
 
-        is ClubDetailsSheet.DiscussionNote -> {
-            LaunchedEffect(sheet.discussionId) { onLoadDiscussionNote(sheet.discussionId) }
-            DiscussionNoteSheet(
-                discussionTitle = state.activeSession?.discussions
-                    ?.firstOrNull { it.id == sheet.discussionId }?.title,
-                note = state.discussionNotes[sheet.discussionId],
-                onSave = { content -> onSaveDiscussionNote(sheet.discussionId, content) },
-                onDelete = { onOpenDialog(ClubDetailsDialog.DeleteDiscussionNote(sheet.discussionId)) },
-                onDismiss = onDismissSheet
-            )
-        }
-
         is ClubDetailsSheet.ChangeRole -> {
             val member = state.members.find { it.memberId == sheet.memberId }
             ChangeRoleBottomSheet(
@@ -686,7 +659,6 @@ private fun ClubDetailsDialogHost(
     onLeaveClub: () -> Unit,
     onEndSession: () -> Unit,
     onDeleteDiscussion: (String) -> Unit,
-    onDeleteDiscussionNote: (discussionId: String) -> Unit,
     onRemoveMember: (memberId: String) -> Unit,
     onTransferOwnership: (memberId: String) -> Unit,
 ) {
@@ -733,15 +705,6 @@ private fun ClubDetailsDialogHost(
             confirmLabel = "Delete",
             isDestructive = true,
             onConfirm = { onDeleteDiscussion(dialog.discussionId) },
-            onDismiss = onDismissDialog
-        )
-
-        is ClubDetailsDialog.DeleteDiscussionNote -> ConfirmationDialog(
-            title = "Delete Note",
-            message = "Are you sure you want to delete this note?",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = { onDeleteDiscussionNote(dialog.discussionId) },
             onDismiss = onDismissDialog
         )
 

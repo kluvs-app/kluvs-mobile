@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.ProgressType
@@ -71,17 +70,6 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     fun onUpdateDiscussion(discussionId: String, title: String?, location: String?, dateIso: String?) =
         viewModel.onUpdateDiscussion(discussionId, title, location, dateIso?.toLocalDateTime())
     fun onDeleteDiscussion(discussionId: String) = viewModel.onDeleteDiscussion(discussionId)
-
-    // Attendance operations
-    fun onLoadAttendanceRoster(discussionId: String) = viewModel.onLoadAttendanceRoster(discussionId)
-    fun onSetAttendance(discussionId: String, status: AttendanceStatus) =
-        viewModel.onSetAttendance(discussionId, status)
-
-    // Discussion note operations
-    fun onLoadDiscussionNote(discussionId: String) = viewModel.onLoadDiscussionNote(discussionId)
-    fun onSaveDiscussionNote(discussionId: String, content: String) =
-        viewModel.onSaveDiscussionNote(discussionId, content)
-    fun onDeleteDiscussionNote(discussionId: String) = viewModel.onDeleteDiscussionNote(discussionId)
 
     // Member operations
     fun onUpdateMemberRole(memberId: String, currentMemberId: String, newRole: Role) =

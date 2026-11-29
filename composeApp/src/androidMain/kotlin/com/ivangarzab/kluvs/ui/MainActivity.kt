@@ -40,6 +40,7 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.ui.auth.ForgotPasswordScreen
 import com.ivangarzab.kluvs.ui.auth.LoginScreen
 import com.ivangarzab.kluvs.ui.auth.SignupScreen
+import com.ivangarzab.kluvs.ui.clubs.DiscussionScreen
 import com.ivangarzab.kluvs.ui.join.JoinScreen
 import com.ivangarzab.kluvs.ui.settings.SettingsScreen
 import com.ivangarzab.kluvs.ui.update.ForceUpdateScreen
@@ -229,6 +230,9 @@ fun MainNavHost(
                         onNavigateToSettings = {
                             navController.navigate("${NavDestinations.SETTINGS}/$userId")
                         },
+                        onNavigateToDiscussion = { discussionId ->
+                            navController.navigate(NavDestinations.discussionRoute(discussionId))
+                        },
                     )
                 }
             }
@@ -236,6 +240,17 @@ fun MainNavHost(
                 val userId = backStackEntry.arguments?.getString("userId") ?: return@composable
                 SettingsScreen(
                     userId = userId,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+            // A full destination, not a tab's inner screen: it needs only a discussion ID, so the
+            // Clubs and Me tabs both open it, and back returns to whichever tab opened it.
+            composable(NavDestinations.DISCUSSION_ROUTE) { backStackEntry ->
+                val discussionId = backStackEntry.arguments
+                    ?.getString(NavDestinations.DISCUSSION_ID_ARG) ?: return@composable
+                DiscussionScreen(
+                    modifier = Modifier.fillMaxSize(),
+                    discussionId = discussionId,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
@@ -290,12 +305,18 @@ object NavDestinations {
     const val UPDATE = "update"
     const val JOIN_TOKEN_ARG = "token"
     const val JOIN_ROUTE = "$JOIN?$JOIN_TOKEN_ARG={$JOIN_TOKEN_ARG}"
+    const val DISCUSSION = "discussion"
+    const val DISCUSSION_ID_ARG = "discussionId"
+    const val DISCUSSION_ROUTE = "$DISCUSSION/{$DISCUSSION_ID_ARG}"
 
     /** Route to the Join screen with [token] pre-filled from an invite deep link. */
     fun joinRoute(token: String): String = "$JOIN?$JOIN_TOKEN_ARG=$token"
 
+    /** Route to one discussion's screen. */
+    fun discussionRoute(discussionId: String): String = "$DISCUSSION/$discussionId"
+
     /** Routes reachable while [NavigationState.Authenticated] — not just [MAIN] itself. */
-    val AUTHENTICATED_ROUTES = setOf(MAIN, SETTINGS_ROUTE, JOIN_ROUTE)
+    val AUTHENTICATED_ROUTES = setOf(MAIN, SETTINGS_ROUTE, JOIN_ROUTE, DISCUSSION_ROUTE)
 
     /**
      * Routes reachable while [NavigationState.Unauthenticated]. [JOIN_ROUTE] is here because an

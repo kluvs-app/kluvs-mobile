@@ -5,22 +5,17 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
-import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAttendanceRosterUseCase
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
@@ -29,16 +24,13 @@ import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
-import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
-import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
@@ -81,14 +73,7 @@ class ClubDetailsViewModel(
     private val getSessionProgressUseCase: GetSessionProgressUseCase,
     private val saveProgressUseCase: SaveProgressUseCase,
     private val finishSessionUseCase: FinishSessionUseCase,
-    private val toggleSessionParticipationUseCase: ToggleSessionParticipationUseCase,
-    private val getAttendanceRosterUseCase: GetAttendanceRosterUseCase,
-    private val setAttendanceUseCase: SetAttendanceUseCase,
-    private val clearAttendanceUseCase: ClearAttendanceUseCase,
-    private val getDiscussionNoteUseCase: GetDiscussionNoteUseCase,
-    private val createDiscussionNoteUseCase: CreateDiscussionNoteUseCase,
-    private val updateDiscussionNoteUseCase: UpdateDiscussionNoteUseCase,
-    private val deleteDiscussionNoteUseCase: DeleteDiscussionNoteUseCase
+    private val toggleSessionParticipationUseCase: ToggleSessionParticipationUseCase
 ) : BaseViewModel<ClubDetailsState>(ClubDetailsState()) {
 
     private var currentClubId: String? = null
@@ -664,182 +649,6 @@ class ClubDetailsViewModel(
         currentState.activeSession ?: return
         launchMutation("Discussion deleted", refreshFromCache = true) {
             deleteDiscussionUseCase(DeleteDiscussionUseCase.Params(discussionId), role)
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Attendance operations
-    // -------------------------------------------------------------------------
-
-    /**
-     * Loads the attendance roster for a discussion, if not already cached.
-     *
-     * Called lazily as timeline rows are shown (one roster per discussion),
-     * mirroring the web app's per-row fetch-on-mount. Does not set
-     * [ClubDetailsState.isOperationInProgress] — this fires for every visible
-     * row and would spam the global progress indicator.
-     */
-    fun onLoadAttendanceRoster(discussionId: String) {
-        if (currentState.discussionRosters.containsKey(discussionId)) return
-        viewModelScope.launch {
-            getAttendanceRosterUseCase(discussionId)
-                .onSuccess { roster ->
-                    updateState {
-                        it.copy(discussionRosters = it.discussionRosters + (discussionId to roster))
-                    }
-                }
-        }
-    }
-
-    /**
-     * Sets or clears the signed-in member's RSVP for a discussion. Tapping the
-     * already-selected status clears it, mirroring web's [AttendanceControl].
-     *
-     * The roster's [com.ivangarzab.kluvs.model.AttendanceRoster.myStatus] is
-     * patched optimistically for instant pill feedback, then the roster is
-     * re-fetched on success so response counts stay authoritative — unlike
-     * `myStatus`, the full response list is never cached client-side (see
-     * [com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository]),
-     * so it can't be patched locally. On failure, `myStatus` is rolled back.
-     *
-     * Self-serve — does not use [launchMutation]/full refresh, same reasoning
-     * as [onToggleParticipation].
-     */
-    fun onSetAttendance(discussionId: String, status: AttendanceStatus) {
-        val roster = currentState.discussionRosters[discussionId] ?: return
-        val previousStatus = roster.myStatus
-        val isClearing = previousStatus == status
-
-        updateState {
-            it.copy(
-                discussionRosters = it.discussionRosters + (discussionId to roster.copy(
-                    myStatus = if (isClearing) null else status
-                ))
-            )
-        }
-
-        viewModelScope.launch {
-            val result = if (isClearing) {
-                clearAttendanceUseCase(discussionId).map { }
-            } else {
-                setAttendanceUseCase(SetAttendanceUseCase.Params(discussionId, status)).map { }
-            }
-
-            result
-                .onSuccess {
-                    getAttendanceRosterUseCase(discussionId).onSuccess { refreshedRoster ->
-                        updateState {
-                            it.copy(discussionRosters = it.discussionRosters + (discussionId to refreshedRoster))
-                        }
-                    }
-                }
-                .onFailure { error ->
-                    Bark.e("Operation failed: Set attendance. ${error.message}", error)
-                    updateState { it.copy(discussionRosters = it.discussionRosters + (discussionId to roster.copy(myStatus = previousStatus))) }
-                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
-                }
-        }
-    }
-
-    // -------------------------------------------------------------------------
-    // Discussion note operations
-    // -------------------------------------------------------------------------
-
-    /**
-     * Loads the signed-in member's note for a discussion, if not already loaded.
-     *
-     * Lazy-once, same as [onLoadAttendanceRoster] — called when a note sheet opens.
-     * A null [DiscussionNoteInfo.noteId] in the resulting entry means no note
-     * exists yet, so the sheet should open straight into create/edit mode.
-     */
-    fun onLoadDiscussionNote(discussionId: String) {
-        if (currentState.discussionNotes.containsKey(discussionId)) return
-        viewModelScope.launch {
-            getDiscussionNoteUseCase(discussionId)
-                .onSuccess { note ->
-                    val info = DiscussionNoteInfo(noteId = note?.id, content = note?.content ?: "")
-                    updateState {
-                        it.copy(discussionNotes = it.discussionNotes + (discussionId to info))
-                    }
-                }
-                .onFailure { error ->
-                    Bark.e("Operation failed: Load discussion note. ${error.message}", error)
-                    updateState {
-                        it.copy(
-                            discussionNotes = it.discussionNotes + (discussionId to DiscussionNoteInfo(
-                                error = error.toDisplayMessage()
-                            ))
-                        )
-                    }
-                }
-        }
-    }
-
-    /**
-     * Creates or updates the signed-in member's note for a discussion, depending on
-     * whether a note already exists for it. Patches only that discussion's map
-     * entry — mirrors [onSetAttendance]'s reasoning for not using [launchMutation].
-     */
-    fun onSaveDiscussionNote(discussionId: String, content: String) {
-        val current = currentState.discussionNotes[discussionId] ?: DiscussionNoteInfo()
-        updateState {
-            it.copy(discussionNotes = it.discussionNotes + (discussionId to current.copy(isSaving = true, error = null)))
-        }
-
-        viewModelScope.launch {
-            val result = if (current.noteId == null) {
-                createDiscussionNoteUseCase(CreateDiscussionNoteUseCase.Params(discussionId, content))
-            } else {
-                updateDiscussionNoteUseCase(UpdateDiscussionNoteUseCase.Params(current.noteId, content))
-            }
-
-            result
-                .onSuccess { note ->
-                    updateState {
-                        it.copy(
-                            discussionNotes = it.discussionNotes + (discussionId to DiscussionNoteInfo(
-                                noteId = note.id,
-                                content = note.content
-                            ))
-                        )
-                    }
-                }
-                .onFailure { error ->
-                    Bark.e("Operation failed: Save discussion note. ${error.message}", error)
-                    updateState {
-                        it.copy(
-                            discussionNotes = it.discussionNotes + (discussionId to current.copy(
-                                isSaving = false,
-                                error = error.toDisplayMessage()
-                            ))
-                        )
-                    }
-                }
-        }
-    }
-
-    /** Deletes the signed-in member's note for a discussion and resets its map entry to empty. */
-    fun onDeleteDiscussionNote(discussionId: String) {
-        onDismissDialog()
-        val noteId = currentState.discussionNotes[discussionId]?.noteId ?: return
-        viewModelScope.launch {
-            deleteDiscussionNoteUseCase(DeleteDiscussionNoteUseCase.Params(noteId))
-                .onSuccess {
-                    updateState {
-                        it.copy(discussionNotes = it.discussionNotes + (discussionId to DiscussionNoteInfo()))
-                    }
-                    closeSheet(ifShowing = ClubDetailsSheet.DiscussionNote(discussionId))
-                }
-                .onFailure { error ->
-                    Bark.e("Operation failed: Delete discussion note. ${error.message}", error)
-                    updateState {
-                        it.copy(
-                            discussionNotes = it.discussionNotes + (discussionId to it.discussionNotes.getValue(discussionId).copy(
-                                error = error.toDisplayMessage()
-                            ))
-                        )
-                    }
-                }
         }
     }
 
