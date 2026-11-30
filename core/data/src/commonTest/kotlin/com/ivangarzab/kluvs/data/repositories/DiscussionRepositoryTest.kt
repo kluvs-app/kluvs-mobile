@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.data.repositories
 import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
 import com.ivangarzab.kluvs.data.local.source.DiscussionLocalDataSource
+import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionRemoteDataSource
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceRoster
@@ -17,18 +18,19 @@ import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 
 class DiscussionRepositoryTest {
 
     private lateinit var remoteDataSource: DiscussionRemoteDataSource
     private lateinit var localDataSource: DiscussionLocalDataSource
+    private lateinit var noteLocalDataSource: DiscussionNoteLocalDataSource
     private lateinit var repository: DiscussionRepository
 
     private val testDiscussion = Discussion(
@@ -42,7 +44,10 @@ class DiscussionRepositoryTest {
     fun setup() {
         remoteDataSource = mock<DiscussionRemoteDataSource>()
         localDataSource = mock<DiscussionLocalDataSource>()
-        repository = DiscussionRepositoryImpl(remoteDataSource, localDataSource)
+        noteLocalDataSource = mock<DiscussionNoteLocalDataSource>()
+        repository = DiscussionRepositoryImpl(remoteDataSource, localDataSource, noteLocalDataSource)
+
+        everySuspend { noteLocalDataSource.replaceNote(any(), any()) } returns Unit
 
         everySuspend { localDataSource.deleteDiscussion(any()) } returns Unit
         everySuspend { localDataSource.upsertDiscussion(any()) } returns true
@@ -67,6 +72,15 @@ class DiscussionRepositoryTest {
 
         assertEquals(testDetail, result.getOrNull())
         verifySuspend { localDataSource.upsertDiscussion(testDiscussion) }
+    }
+
+    @Test
+    fun `getDiscussionDetail success caches the member's note as the server has it`() = runTest {
+        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.success(testDetail)
+
+        repository.getDiscussionDetail("discussion-1")
+
+        verifySuspend { noteLocalDataSource.replaceNote("discussion-1", testDetail.myNote) }
     }
 
     @Test

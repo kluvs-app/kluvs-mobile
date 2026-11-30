@@ -6,16 +6,18 @@ import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionNoteRemoteDataSource
 import com.ivangarzab.kluvs.model.DiscussionNote
 import dev.mokkery.answering.returns
+import dev.mokkery.answering.throws
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verifySuspend
-import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalTime::class)
 class DiscussionNoteRepositoryTest {
@@ -39,6 +41,21 @@ class DiscussionNoteRepositoryTest {
 
         everySuspend { localDataSource.insertNote(any()) } returns Unit
         everySuspend { localDataSource.deleteNote(any()) } returns Unit
+    }
+
+    @Test
+    fun `getSavedNote reads the cached note`() = runTest {
+        val note = testNote
+        everySuspend { localDataSource.getNote("discussion-1") } returns note
+
+        assertEquals(note, repository.getSavedNote("discussion-1"))
+    }
+
+    @Test
+    fun `getSavedNote treats an unreadable cache as no note`() = runTest {
+        everySuspend { localDataSource.getNote("discussion-1") } throws IllegalStateException("db closed")
+
+        assertNull(repository.getSavedNote("discussion-1"))
     }
 
     @Test

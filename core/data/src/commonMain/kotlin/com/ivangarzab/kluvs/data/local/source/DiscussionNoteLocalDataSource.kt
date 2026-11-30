@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.data.local.source
 
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.model.DiscussionNote
@@ -10,6 +11,10 @@ import com.ivangarzab.kluvs.model.DiscussionNote
  * Handles CRUD operations with the local Room database.
  */
 interface DiscussionNoteLocalDataSource {
+    /** The member's note on [discussionId] as last saved or loaded, or null when there's none. */
+    suspend fun getNote(discussionId: String): DiscussionNote?
+    /** Replaces the cached note on [discussionId] with [note]; null clears it. */
+    suspend fun replaceNote(discussionId: String, note: DiscussionNote?)
     suspend fun insertNote(note: DiscussionNote)
     suspend fun deleteNote(noteId: String)
     suspend fun deleteAll()
@@ -23,6 +28,19 @@ class DiscussionNoteLocalDataSourceImpl(
 ) : DiscussionNoteLocalDataSource {
 
     private val discussionNoteDao = database.discussionNoteDao()
+
+    override suspend fun getNote(discussionId: String): DiscussionNote? {
+        return discussionNoteDao.getNote(discussionId)?.toDomain()
+    }
+
+    override suspend fun replaceNote(discussionId: String, note: DiscussionNote?) {
+        if (note != null) {
+            insertNote(note)
+        } else {
+            Bark.v("Clearing cached note for discussion (ID: $discussionId)")
+            discussionNoteDao.deleteNoteForDiscussion(discussionId)
+        }
+    }
 
     override suspend fun insertNote(note: DiscussionNote) {
         Bark.v("Inserting discussion note (ID: ${note.id}) into database")

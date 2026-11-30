@@ -165,7 +165,9 @@ class DatabaseMockFixture {
         everySuspend { progressDao.getProgress(any()) } returns null
         everySuspend { progressDao.getProgressEntries(any(), any(), any()) } returns emptyList()
         everySuspend { progressDao.getLastFetchedAt(any()) } returns null
+        everySuspend { discussionNoteDao.getNote(any()) } returns null
         everySuspend { discussionNoteDao.getNoteById(any()) } returns null
+        everySuspend { discussionNoteDao.deleteNoteForDiscussion(any()) } returns Unit
         everySuspend { discussionAttendanceDao.getAttendance(any()) } returns null
     }
 }

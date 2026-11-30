@@ -4,11 +4,11 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.DiscussionNoteAutosaver
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
+import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
@@ -18,6 +18,7 @@ import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
+import com.ivangarzab.kluvs.model.DiscussionNote
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
@@ -25,20 +26,32 @@ import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+
+/** `component.input-field.autosave-delay`: the pause in typing before My Notes saves itself. */
+internal const val AUTOSAVE_DELAY_MS = 1_000L
+
+/** How long a failed My Notes save waits before it tries again. */
+internal const val AUTOSAVE_RETRY_DELAY_MS = 5_000L
 
 /**
  * The purpose of this ViewModel is to serve the Discussion screen: one discussion's header,
  * attendance and the member's private notes, loaded with a single `GET /discussion`.
  *
- * It needs only a discussion ID, so the screen opens from any list of discussions. My Notes saves
- * itself through [noteAutosaver]; this ViewModel only feeds it the text and shows its status.
+ * It needs only a discussion ID, so the screen opens from any list of discussions. For My Notes it
+ * decides only when to save (a pause in typing, focus lost, the screen closing, a retry) and shows
+ * the status; [saveDiscussionNote] decides what a save does.
+ *
+ * @param appScope outlives this ViewModel. Saves run in it, so the one made when the screen closes
+ *        still finishes after [viewModelScope] is cancelled.
  */
 @OptIn(ExperimentalTime::class)
 class DiscussionDetailsViewModel(
@@ -50,13 +63,15 @@ class DiscussionDetailsViewModel(
     private val clearAttendanceUseCase: ClearAttendanceUseCase,
     private val updateDiscussionUseCase: UpdateDiscussionUseCase,
     private val deleteDiscussionUseCase: DeleteDiscussionUseCase,
+    private val saveDiscussionNote: SaveDiscussionNoteUseCase,
     private val formatDateTime: FormatDateTimeUseCase,
-    private val noteAutosaver: DiscussionNoteAutosaver,
+    private val appScope: CoroutineScope,
 ) : BaseViewModel<DiscussionDetailsState>(DiscussionDetailsState()) {
 
     /**
      * What the last `GET /discussion` returned that the screen doesn't show as is: the inputs for
-     * role checks, header rebuilds and patching attendance in place.
+     * role checks, header rebuilds, patching attendance in place, and telling typed-but-unsaved
+     * My Notes text apart from the [savedNote].
      */
     private data class LoadedDiscussion(
         val role: Role,
@@ -64,24 +79,24 @@ class DiscussionDetailsViewModel(
         val roster: AttendanceRoster,
         val members: Map<String, MemberListItemInfo>,
         val myMemberId: String?,
+        val savedNote: DiscussionNote?,
     )
 
     private var discussionId: String? = null
     private var loaded: LoadedDiscussion? = null
     private var isSettingAttendance = false
+    /** Deleted here or gone on the server: My Notes never saves again. */
+    private var isGone = false
     private var loadJob: Job? = null
 
-    init {
-        viewModelScope.launch {
-            noteAutosaver.status.collect { status -> updateState { it.copy(noteStatus = status) } }
-        }
-    }
+    // When My Notes saves; what a save does is [saveDiscussionNote]'s job.
+    private var debounceJob: Job? = null
+    private var retryJob: Job? = null
 
     /** Loads the discussion. Calling it again for the same discussion does nothing; refresh with [onRefresh]. */
     fun load(discussionId: String) {
         if (this.discussionId == discussionId) return
         this.discussionId = discussionId
-        noteAutosaver.start(discussionId)
         fetch(discussionId, isRefresh = false)
     }
 
@@ -111,7 +126,7 @@ class DiscussionDetailsViewModel(
                     Bark.e("Failed to load discussion (ID: $id).", error)
                     when {
                         error.toAppError() is AppError.NotFound -> {
-                            noteAutosaver.stop()
+                            stopSaving()
                             updateState { it.copy(isLoading = false, isRefreshing = false, isNotFound = true) }
                         }
                         isRefresh -> {
@@ -137,11 +152,11 @@ class DiscussionDetailsViewModel(
             members = clubMembers.associateBy { it.memberId },
             myMemberId = clubMembers.find { userId != null && it.userId == userId }?.memberId
                 ?: detail.myNote?.memberId,
+            savedNote = detail.myNote,
         )
-        this.loaded = loaded
-
         // Never replace what the member is typing with the server's copy
-        val keepsTypedText = noteAutosaver.sync(detail.myNote)
+        val keepsTypedText = isNoteUnsaved(currentState.note, this.loaded?.savedNote)
+        this.loaded = loaded
         updateState {
             it.copy(
                 isLoading = false,
@@ -217,19 +232,82 @@ class DiscussionDetailsViewModel(
     /** The member typed in My Notes: it saves after a pause in typing. */
     fun onNoteChange(text: String) {
         updateState { it.copy(note = text) }
-        noteAutosaver.onTextChange(text)
+        retryJob?.cancel()
+        debounceJob?.cancel()
+        debounceJob = viewModelScope.launch {
+            delay(AUTOSAVE_DELAY_MS)
+            launchSave()
+        }
     }
 
     /** My Notes lost focus: save now instead of waiting for the pause. */
     fun onNoteFocusLost() {
-        noteAutosaver.saveNow()
+        debounceJob?.cancel()
+        launchSave()
     }
 
     /** Leaving the screen saves whatever is unsaved; the save outlives this ViewModel. */
     override fun onCleared() {
-        noteAutosaver.flush()
+        debounceJob?.cancel()
+        retryJob?.cancel()
+        launchSave()
         super.onCleared()
     }
+
+    /**
+     * Saves the field's current text in [appScope]. A failure shows [NoteSaveStatus.Failed] and
+     * retries while the screen is open; the retry timer runs in [viewModelScope], so a save that
+     * fails after the screen closed isn't retried.
+     */
+    private fun launchSave() {
+        val id = discussionId ?: return
+        if (isGone) return
+        appScope.launch {
+            val content = currentState.note
+            val before = currentState.noteStatus
+            if (isNoteUnsaved(content, loaded?.savedNote)) {
+                updateState { it.copy(noteStatus = NoteSaveStatus.Saving) }
+            }
+            saveDiscussionNote(SaveDiscussionNoteUseCase.Params(id, content))
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        is SaveDiscussionNoteUseCase.Outcome.Saved -> {
+                            loaded = loaded?.copy(savedNote = outcome.note)
+                            updateState {
+                                it.copy(noteStatus = NoteSaveStatus.Saved(Clock.System.now().toEpochMilliseconds()))
+                            }
+                        }
+                        // Nothing to save: a Failed status is resolved, anything else stays as it was
+                        SaveDiscussionNoteUseCase.Outcome.Unchanged -> updateState {
+                            it.copy(noteStatus = if (before == NoteSaveStatus.Failed) NoteSaveStatus.Idle else before)
+                        }
+                    }
+                }
+                .onFailure { error ->
+                    Bark.e("Failed to save discussion note (Discussion ID: $id). Retrying.", error)
+                    updateState { it.copy(noteStatus = NoteSaveStatus.Failed) }
+                    scheduleRetry()
+                }
+        }
+    }
+
+    private fun scheduleRetry() {
+        retryJob?.cancel()
+        retryJob = viewModelScope.launch {
+            delay(AUTOSAVE_RETRY_DELAY_MS)
+            launchSave()
+        }
+    }
+
+    private fun stopSaving() {
+        isGone = true
+        debounceJob?.cancel()
+        retryJob?.cancel()
+    }
+
+    /** Whether [text] differs from what's saved. Blank text with no note saved is nothing to save. */
+    private fun isNoteUnsaved(text: String, saved: DiscussionNote?): Boolean =
+        if (text.isBlank()) saved != null else text != saved?.content
 
     // -------------------------------------------------------------------------
     // Admin actions
@@ -273,7 +351,7 @@ class DiscussionDetailsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             deleteDiscussionUseCase(DeleteDiscussionUseCase.Params(id), role)
                 .onSuccess {
-                    noteAutosaver.stop()
+                    stopSaving()
                     updateState { it.copy(isOperationInProgress = false, deletedDiscussionId = id) }
                 }
                 .onFailure { error ->

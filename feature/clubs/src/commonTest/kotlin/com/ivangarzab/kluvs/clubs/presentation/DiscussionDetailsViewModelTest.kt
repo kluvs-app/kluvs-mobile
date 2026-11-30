@@ -5,20 +5,14 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
-import com.ivangarzab.kluvs.clubs.domain.AUTOSAVE_DELAY_MS
-import com.ivangarzab.kluvs.clubs.domain.AUTOSAVE_RETRY_DELAY_MS
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
-import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
-import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.DiscussionNoteAutosaver
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.NoteSaveStatus
+import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
-import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -86,6 +80,8 @@ class DiscussionDetailsViewModelTest {
     private lateinit var discussionRepository: DiscussionRepository
     private lateinit var attendanceRepository: DiscussionAttendanceRepository
     private lateinit var noteRepository: DiscussionNoteRepository
+    /** The note as the repository's cache has it: seeded by loads, kept current by saves. */
+    private var savedNote: DiscussionNote? = null
     private lateinit var clubRepository: ClubRepository
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var authRepository: AuthRepository
@@ -140,6 +136,8 @@ class DiscussionDetailsViewModelTest {
         appScope = CoroutineScope(SupervisorJob() + testDispatcher)
 
         everySuspend { discussionRepository.getCachedDiscussion(DISCUSSION_ID) } returns null
+        savedNote = null
+        everySuspend { noteRepository.getSavedNote(DISCUSSION_ID) } calls { savedNote }
         everySuspend { clubRepository.getClub("club-1", any(), any()) } returns Result.success(club)
         every { avatarRepository.getAvatarUrl(any()) } returns null
         every { authRepository.currentUser } returns MutableStateFlow(
@@ -156,14 +154,7 @@ class DiscussionDetailsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createAutosaver() = DiscussionNoteAutosaver(
-        createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(noteRepository),
-        updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(noteRepository),
-        deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(noteRepository),
-        appScope = appScope,
-    )
-
-    private fun createViewModel(noteAutosaver: DiscussionNoteAutosaver = createAutosaver()) = DiscussionDetailsViewModel(
+    private fun createViewModel() = DiscussionDetailsViewModel(
         getDiscussionDetail = GetDiscussionDetailUseCase(discussionRepository),
         getCachedDiscussion = GetCachedDiscussionUseCase(discussionRepository),
         getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository),
@@ -172,13 +163,22 @@ class DiscussionDetailsViewModelTest {
         clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
         updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
         deleteDiscussionUseCase = DeleteDiscussionUseCase(discussionRepository),
+        saveDiscussionNote = SaveDiscussionNoteUseCase(noteRepository),
         formatDateTime = FormatDateTimeUseCase(),
-        noteAutosaver = noteAutosaver,
+        appScope = appScope,
     )
 
     private fun loadWith(detail: DiscussionDetail) {
+        // Loading the discussion caches the member's note, as the repository does
+        savedNote = detail.myNote
         everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail)
         viewModel.load(DISCUSSION_ID)
+    }
+
+    /** A successful note write, which the repository's cache then holds. */
+    private fun savesAs(note: DiscussionNote): Result<DiscussionNote> {
+        savedNote = note
+        return Result.success(note)
     }
 
     // -------------------------------------------------------------------------
@@ -370,8 +370,8 @@ class DiscussionDetailsViewModelTest {
     @Test
     fun `later saves update the note that was created`() = runTest {
         loadWith(detail())
-        everySuspend { noteRepository.createNote(DISCUSSION_ID, "First") } returns Result.success(note("First"))
-        everySuspend { noteRepository.updateNote("note-1", "First, then more") } returns Result.success(note("First, then more"))
+        everySuspend { noteRepository.createNote(DISCUSSION_ID, "First") } calls { savesAs(note("First")) }
+        everySuspend { noteRepository.updateNote("note-1", "First, then more") } calls { savesAs(note("First, then more")) }
 
         viewModel.onNoteChange("First")
         advanceTimeBy(AUTOSAVE_DELAY_MS + 1)
@@ -459,8 +459,7 @@ class DiscussionDetailsViewModelTest {
     @Test
     fun `closing the screen saves unsaved text even after the ViewModel is cleared`() = runTest {
         val store = ViewModelStore()
-        val autosaver = createAutosaver()
-        val factory = viewModelFactory { initializer { createViewModel(autosaver) } }
+        val factory = viewModelFactory { initializer { createViewModel() } }
         val scoped = ViewModelProvider.create(store, factory)[DiscussionDetailsViewModel::class]
         everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail())
         scoped.load(DISCUSSION_ID)
@@ -472,15 +471,13 @@ class DiscussionDetailsViewModelTest {
         response.complete(Result.success(note("Last words")))
 
         verifySuspend(VerifyMode.exactly(1)) { noteRepository.createNote(DISCUSSION_ID, "Last words") }
-        // The cleared ViewModel no longer mirrors the status; the saver itself finished the save
-        assertIs<NoteSaveStatus.Saved>(autosaver.status.value)
+        assertIs<NoteSaveStatus.Saved>(scoped.state.value.noteStatus)
     }
 
     @Test
     fun `a failed save made on close is not retried after the screen is gone`() = runTest {
         val store = ViewModelStore()
-        val autosaver = createAutosaver()
-        val factory = viewModelFactory { initializer { createViewModel(autosaver) } }
+        val factory = viewModelFactory { initializer { createViewModel() } }
         val scoped = ViewModelProvider.create(store, factory)[DiscussionDetailsViewModel::class]
         everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail())
         scoped.load(DISCUSSION_ID)
@@ -491,7 +488,7 @@ class DiscussionDetailsViewModelTest {
         advanceTimeBy(AUTOSAVE_RETRY_DELAY_MS * 3)
 
         verifySuspend(VerifyMode.exactly(1)) { noteRepository.createNote(DISCUSSION_ID, "Last words") }
-        assertEquals(NoteSaveStatus.Failed, autosaver.status.value)
+        assertEquals(NoteSaveStatus.Failed, scoped.state.value.noteStatus)
     }
 
     @Test

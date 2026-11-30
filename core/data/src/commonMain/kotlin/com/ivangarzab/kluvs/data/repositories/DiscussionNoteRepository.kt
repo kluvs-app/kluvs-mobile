@@ -16,6 +16,14 @@ import com.ivangarzab.kluvs.model.DiscussionNote
 interface DiscussionNoteRepository {
 
     /**
+     * The member's note on a discussion as last saved or loaded, read from the cache. Loading the
+     * discussion ([DiscussionRepository.getDiscussionDetail]) and every write below keep it current.
+     *
+     * @return the note, or null when the member has none (or it couldn't be read)
+     */
+    suspend fun getSavedNote(discussionId: String): DiscussionNote?
+
+    /**
      * Creates the member's note on a discussion.
      *
      * @param discussionId The ID of the discussion to note
@@ -51,6 +59,14 @@ internal class DiscussionNoteRepositoryImpl(
     private val discussionNoteRemoteDataSource: DiscussionNoteRemoteDataSource,
     private val discussionNoteLocalDataSource: DiscussionNoteLocalDataSource
 ) : DiscussionNoteRepository {
+
+    override suspend fun getSavedNote(discussionId: String): DiscussionNote? =
+        try {
+            discussionNoteLocalDataSource.getNote(discussionId)
+        } catch (e: Exception) {
+            Bark.e("Failed to read the cached note for discussion (ID: $discussionId). Treating it as none.", e)
+            null
+        }
 
     override suspend fun createNote(discussionId: String, content: String): Result<DiscussionNote> {
         Bark.d("Creating note for discussion (ID: $discussionId)")

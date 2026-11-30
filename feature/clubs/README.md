@@ -17,7 +17,7 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
   - `GetClubDetailsUseCase`, `GetActiveSessionUseCase`, `GetMemberClubsUseCase`
   - `GetClubMembersUseCase`: members sorted by role (owners, then admins, then members)
   - `CreateClubUseCase`, `CreateSessionUseCase`, `FinishSessionUseCase`, `UpdateJoinPolicyUseCase`
-  - `SetAttendanceUseCase`, `CreateDiscussionNoteUseCase`, `UpdateMemberRoleUseCase`
+  - `SetAttendanceUseCase`, `SaveDiscussionNoteUseCase`, `UpdateMemberRoleUseCase`
 - **`BaseAdminUseCase`**: role-gated base class; fails with `UnauthorizedException` when the
   caller's `Role` isn't allowed.
 - **UI models** (`ClubModels.kt`): `ClubListItem`, `ClubDetails`, `ActiveSessionDetails`,

@@ -34,7 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.ivangarzab.kluvs.clubs.domain.NoteSaveStatus
 import com.ivangarzab.kluvs.clubs.presentation.AttendeeInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionAttendanceInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsDialog
@@ -42,6 +41,7 @@ import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsSheet
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionHeaderInfo
+import com.ivangarzab.kluvs.clubs.presentation.NoteSaveStatus
 import com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar

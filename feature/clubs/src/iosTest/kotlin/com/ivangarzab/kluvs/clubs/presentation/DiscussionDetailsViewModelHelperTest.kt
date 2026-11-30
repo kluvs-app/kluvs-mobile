@@ -2,16 +2,13 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
-import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
-import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.DiscussionNoteAutosaver
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
+import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
-import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -94,13 +91,9 @@ class DiscussionDetailsViewModelHelperTest {
             clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
             updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
             deleteDiscussionUseCase = DeleteDiscussionUseCase(discussionRepository),
+            saveDiscussionNote = SaveDiscussionNoteUseCase(noteRepository),
             formatDateTime = FormatDateTimeUseCase(),
-            noteAutosaver = DiscussionNoteAutosaver(
-                createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(noteRepository),
-                updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(noteRepository),
-                deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(noteRepository),
-                appScope = testScope,
-            ),
+            appScope = testScope,
         )
 
         startKoin {

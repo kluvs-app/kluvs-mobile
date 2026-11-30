@@ -12,6 +12,9 @@ import com.ivangarzab.kluvs.database.entities.DiscussionNoteEntity
  */
 @Dao
 interface DiscussionNoteDao {
+    @Query("SELECT * FROM discussion_notes WHERE discussionId = :discussionId")
+    suspend fun getNote(discussionId: String): DiscussionNoteEntity?
+
     @Query("SELECT * FROM discussion_notes WHERE id = :noteId")
     suspend fun getNoteById(noteId: String): DiscussionNoteEntity?
 
@@ -20,6 +23,9 @@ interface DiscussionNoteDao {
 
     @Delete
     suspend fun deleteNote(note: DiscussionNoteEntity)
+
+    @Query("DELETE FROM discussion_notes WHERE discussionId = :discussionId")
+    suspend fun deleteNoteForDiscussion(discussionId: String)
 
     @Query("DELETE FROM discussion_notes")
     suspend fun deleteAll()

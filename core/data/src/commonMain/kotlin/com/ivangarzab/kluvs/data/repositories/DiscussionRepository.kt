@@ -5,6 +5,7 @@ import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.data.local.source.DiscussionLocalDataSource
+import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionRemoteDataSource
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Discussion
@@ -79,7 +80,8 @@ interface DiscussionRepository {
 
 internal class DiscussionRepositoryImpl(
     private val discussionRemoteDataSource: DiscussionRemoteDataSource,
-    private val discussionLocalDataSource: DiscussionLocalDataSource
+    private val discussionLocalDataSource: DiscussionLocalDataSource,
+    private val discussionNoteLocalDataSource: DiscussionNoteLocalDataSource,
 ) : DiscussionRepository {
 
     override suspend fun getDiscussionDetail(discussionId: String): Result<DiscussionDetail> {
@@ -88,6 +90,12 @@ internal class DiscussionRepositoryImpl(
             .onSuccess { detail ->
                 writeThrough(detail.discussion) {
                     discussionLocalDataSource.markClubStaleForDiscussion(discussionId)
+                }
+                // The member's note as the server has it: saving My Notes builds on this copy
+                try {
+                    discussionNoteLocalDataSource.replaceNote(discussionId, detail.myNote)
+                } catch (e: Exception) {
+                    Bark.e("Failed to cache the note for discussion (ID: $discussionId). The next save may fail and retry.", e)
                 }
             }
             .onFailure { error ->
