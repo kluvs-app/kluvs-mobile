@@ -5,8 +5,8 @@ import com.ivangarzab.kluvs.designsystem.components.attendance.Attendee
 import com.ivangarzab.kluvs.designsystem.components.controls.AttendanceOption
 import com.ivangarzab.kluvs.model.AttendanceStatus
 
-// Translation at the boundary into the hollow attendance components (:designsystem has no domain
-// types).
+// UI mappers: presentation and domain types into the hollow attendance components (:designsystem
+// sees no domain types). Not the data layer's mappers, which turn DTOs into domain models.
 
 internal fun AttendanceStatus.toOption(): AttendanceOption = when (this) {
     AttendanceStatus.YES -> AttendanceOption.YES

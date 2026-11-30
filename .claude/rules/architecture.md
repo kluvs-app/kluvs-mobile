@@ -54,11 +54,12 @@ paths:
   - What the user is typing inside a sheet can stay in local UI state.
 - Sheets are never navigation destinations: a sheet is a layer over its screen and uses that screen's ViewModel. Only screens can be deep linked into. If a sheet ever needs a deep link, its own ViewModel or its own data, promote it to a full screen destination instead (see `JoinBottomSheet` vs. `JoinScreen`).
 - When a refresh fails, keep the content already on screen and report the failure via a snackbar, not an error page (see `ClubDetailsViewModel`, `MeViewModel`).
-- Keep a ViewModel's private fields few. Inputs loaded together that the screen doesn't show as is go in one private data class (`DiscussionDetailsViewModel.LoadedDiscussion`). Logic with its own queue, timers or retries (an autosave) is a domain class in `feature/*/domain/` that the ViewModel feeds and observes (`DiscussionNoteAutosaver`), not a cluster of `Job`s and a `Mutex` in the ViewModel.
+- Keep a ViewModel's private fields few. Inputs loaded together that the screen doesn't show as is go in one private data class (`DiscussionDetailsViewModel.LoadedDiscussion`).
+- Split autosave-like flows along the layers, never into a class of their own. What a save does (create, update, delete, skip, one at a time) is a UseCase (`SaveDiscussionNoteUseCase`). The last saved value is the repository's (`DiscussionNoteRepository.getSavedNote`). When to save (a pause in typing, focus lost, the screen closing, a retry) and the save status stay in the ViewModel.
 
 ## Models and Composable files
 - A Composable or SwiftUI file holds views only. The models a component or screen takes (hollow component models such as `Attendee`, sealed statuses such as `AutosaveStatus`) live in a `{Family}State.kt` / `{Family}State.swift` next to it (`designsystem/.../attendance/AttendanceState.kt`), together with the pure helpers over them (sorting, grouping).
-- Translation between domain and component types lives in a `{Topic}Mappers.kt` next to the screens that use it (`composeApp/.../ui/clubs/AttendanceMappers.kt`), not in the screen file.
+- There are two kinds of mapper. Data mappers (`core/data/.../mappers/`) turn DTOs into domain models. UI mappers turn presentation and domain types into hollow component types; they live in a `{Topic}UiMappers.kt` next to the screens that use them (`composeApp/.../ui/clubs/AttendanceUiMappers.kt`), not in the screen file.
 - Screen state models stay in the feature's `{Screen}State.kt` (`feature/*/presentation/`).
 
 ## iOS bridge

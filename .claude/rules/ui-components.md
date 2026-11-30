@@ -20,7 +20,7 @@ paths:
 
 ## `:designsystem` (Android) / `DesignSystem` Swift package (iOS)
 - `:designsystem` is an Android-only Compose module at the top level, not under `core/`, and it doesn't use the `kluvs.kmp.library` convention plugin (iOS UI is SwiftUI, not Compose Multiplatform). It's a leaf module with zero `core:*`/`feature:*` dependencies.
-- Components are hollow: plain props and DS-local enums, no domain types. Translate between domain and component types with small `internal` `toX()`/`toDomain()` extensions in a `{Topic}Mappers.kt` next to the calling screens in `composeApp` (see `ui/clubs/AttendanceMappers.kt`), never inside `:designsystem`. A component's own models go in a `{Family}State.kt` next to it (see "Models and Composable files" in `architecture.md`).
+- Components are hollow: plain props and DS-local enums, no domain types. Translate between domain and component types with small `internal` `toX()`/`toDomain()` extensions in a `{Topic}UiMappers.kt` next to the calling screens in `composeApp` (see `ui/clubs/AttendanceUiMappers.kt`), never inside `:designsystem`. A component's own models go in a `{Family}State.kt` next to it (see "Models and Composable files" in `architecture.md`).
 - Read theme values through `KluvsTheme.typography` / `KluvsTheme.colors`, not `MaterialTheme.typography` / `colorScheme`. Don't pick a pixel value for a type rung that `typography.md` doesn't define. Use the closest existing family.
 - When moving a component, find its callers with a usage grep (`ComponentName(`), not an import grep. Same-package callers have no import line and break silently.
 
