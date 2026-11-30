@@ -90,14 +90,14 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     // ── Date helpers ──────────────────────────────────────────────────────────
 
     /** Converts a [LocalDateTime] to an ISO string for iOS date pickers. */
-    fun localDateTimeToIso(dateTime: LocalDateTime?): String? = dateTime?.toString()
+    fun localDateTimeToIso(dateTime: LocalDateTime?): String? = dateTime?.toSwiftIsoString()
 
     /** Returns the ISO string for a specific discussion's date, or null if not found. */
     fun getDiscussionDateIso(discussionId: String): String? =
         viewModel.state.value.activeSession?.discussions
             ?.find { it.id == discussionId }
             ?.rawDate
-            ?.toString()
+            ?.toSwiftIsoString()
 
     // ── Private helpers ───────────────────────────────────────────────────────
 

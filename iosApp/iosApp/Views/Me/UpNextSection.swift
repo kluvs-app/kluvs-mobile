@@ -33,7 +33,8 @@ struct UpNextSection: View {
             }
             // Not `.padding()` — the outer VStack in `MeView` already applies horizontal padding
             // to every section; adding it again here doubled it, same bug as `ProfileSection`.
-            .padding(.vertical, 16)
+            // 16 plus the 8 the dividers around it used to carry, now inside the tap target
+            .padding(.vertical, 24)
             .contentShape(Rectangle())
             .onTapGesture { onOpen(upNext.discussionId) }
         }

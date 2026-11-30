@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -207,7 +208,7 @@ fun MeScreenContent(
             is ScreenState.Empty,
             is ScreenState.Content -> {
                 PullToRefreshContainer(
-                    isLoading = state.isLoading,
+                    isLoading = state.isRefreshing,
                     onRefresh = onRefresh,
                     modifier = modifier.fillMaxSize(),
                 ) {
@@ -273,16 +274,20 @@ fun MeScreenContent(
                                 joinDate = state.profile?.joinDate
                             )
 
-                            Divider()
-
                             if (state.upNext != null) {
-                                UpNextSection(
-                                    modifier = Modifier
-                                        .padding(vertical = 8.dp)
-                                        .fillMaxWidth(),
-                                    upNext = state.upNext,
-                                    onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } }
-                                )
+                                // One tap target from divider to divider: the dividers sit flush
+                                // against Up Next, and its padding stands in for the column spacing.
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Divider()
+                                    UpNextSection(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        upNext = state.upNext,
+                                        onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } },
+                                        contentPadding = PaddingValues(vertical = 24.dp),
+                                    )
+                                    Divider()
+                                }
+                            } else {
                                 Divider()
                             }
 

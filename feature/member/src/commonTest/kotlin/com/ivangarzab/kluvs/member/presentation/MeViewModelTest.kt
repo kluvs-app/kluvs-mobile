@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.member.presentation
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import kotlinx.coroutines.CompletableDeferred
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
@@ -308,6 +309,46 @@ class MeViewModelTest {
         val refreshedState = viewModel.state.value
         assertEquals("member-1", refreshedState.profile?.memberId)
         assertFalse(refreshedState.isLoading)
+    }
+
+    @Test
+    fun `reloading with content on screen keeps the loader off`() = runTest {
+        // Given - a first load has put the profile on screen
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        viewModel.loadUserData(userId)
+
+        // When - the screen reappears and reloads while the request is still in flight
+        val pending = CompletableDeferred<Result<Member>>()
+        everySuspend { memberRepository.getMemberByUserId(userId) } calls { pending.await() }
+        viewModel.loadUserData(userId)
+
+        // Then - the content stays, with no loader and no pull-to-refresh indicator
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertEquals("member-1", viewModel.state.value.profile?.memberId)
+        pending.complete(Result.success(member))
+    }
+
+    @Test
+    fun `pull to refresh shows the refresh indicator until the load finishes`() = runTest {
+        // Given - a first load has put the profile on screen
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        viewModel.loadUserData(userId)
+
+        // When - the user pulls to refresh
+        val pending = CompletableDeferred<Result<Member>>()
+        everySuspend { memberRepository.getMemberByUserId(userId, forceRefresh = true) } calls { pending.await() }
+        viewModel.refresh(forceRefresh = true)
+
+        // Then - the indicator shows over the content, then clears
+        assertTrue(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.isLoading)
+        pending.complete(Result.success(member))
+        assertFalse(viewModel.state.value.isRefreshing)
     }
 
     @Test

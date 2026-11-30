@@ -101,8 +101,10 @@ struct MeView: View {
                             if let statistics = viewModel.statistics {
                                 StatisticsSection(statistics: statistics, joinDate: viewModel.profile?.joinDate)
 
+                                // Flush against Up Next when it shows, so its tap target reaches the divider
                                 Divider()
-                                    .padding(.vertical, 8)
+                                    .padding(.top, 8)
+                                    .padding(.bottom, viewModel.upNext == nil ? 8 : 0)
                             }
 
                             if viewModel.upNext != nil {
@@ -111,7 +113,7 @@ struct MeView: View {
                                 })
 
                                 Divider()
-                                    .padding(.vertical, 8)
+                                    .padding(.bottom, 8)
                             }
 
                             ShelfSection(
@@ -132,7 +134,7 @@ struct MeView: View {
                         }
                         .padding(.horizontal, 16)
                     }
-                    .kluvsPullToRefresh(isRefreshing: viewModel.isLoading) {
+                    .kluvsPullToRefresh(isRefreshing: viewModel.isRefreshing) {
                         viewModel.refresh(forceRefresh: true)
                     }
                     .transition(.opacity)

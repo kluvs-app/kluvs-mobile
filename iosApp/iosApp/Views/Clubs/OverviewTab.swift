@@ -35,11 +35,16 @@ struct OverviewTab: View {
                         sessionSummary(session: session)
 
                         if let next = session.discussions.first(where: { $0.isNext }) {
-                            Divider()
-                            upNextTeaser(discussion: next)
-                                .contentShape(Rectangle())
-                                .onTapGesture { onOpenDiscussion(next.id) }
-                            Divider()
+                            // One tap target from divider to divider: the teaser's padding
+                            // stands in for the stack spacing.
+                            VStack(spacing: 0) {
+                                Divider()
+                                upNextTeaser(discussion: next)
+                                    .padding(.vertical, 20)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onOpenDiscussion(next.id) }
+                                Divider()
+                            }
                         }
                     }
                     .padding(16)

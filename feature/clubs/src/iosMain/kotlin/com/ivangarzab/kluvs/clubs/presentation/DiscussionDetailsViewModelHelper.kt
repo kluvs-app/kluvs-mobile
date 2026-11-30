@@ -44,17 +44,13 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
      * loads. Always includes seconds ("2099-03-01T19:00:00"): [LocalDateTime.toString] drops zero
      * seconds, which the Swift side's fixed `yyyy-MM-dd'T'HH:mm:ss` parser can't read.
      */
-    fun discussionDateIso(): String? = viewModel.state.value.header?.rawDate?.let { date ->
-        "${date.date}T${date.hour.pad()}:${date.minute.pad()}:${date.second.pad()}"
-    }
+    fun discussionDateIso(): String? = viewModel.state.value.header?.rawDate?.toSwiftIsoString()
 
     /** The autosave status line's age for a save at [savedAtEpochMillis], e.g. "just now", "5m". */
     fun savedAgeLabel(savedAtEpochMillis: Long, nowEpochMillis: Long): String =
         com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel(savedAtEpochMillis, nowEpochMillis)
 
     // ── Private helpers ───────────────────────────────────────────────────────
-
-    private fun Int.pad(): String = toString().padStart(2, '0')
 
     private fun String.toLocalDateTime(): LocalDateTime? = runCatching {
         LocalDateTime.parse(this)

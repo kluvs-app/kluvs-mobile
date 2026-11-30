@@ -127,9 +127,12 @@ fun OverviewTab(
 
         val nextDiscussion = sessionDetails.discussions.firstOrNull { it.isNext }
         if (nextDiscussion != null) {
-            HorizontalDivider(color = KluvsTheme.colors.cardAlt)
-            UpNextTeaser(discussion = nextDiscussion, onClick = { onOpenDiscussion(nextDiscussion.id) })
-            HorizontalDivider(color = KluvsTheme.colors.cardAlt)
+            // One tap target from divider to divider: the teaser's padding stands in for the spacing.
+            Column {
+                HorizontalDivider(color = KluvsTheme.colors.cardAlt)
+                UpNextTeaser(discussion = nextDiscussion, onClick = { onOpenDiscussion(nextDiscussion.id) })
+                HorizontalDivider(color = KluvsTheme.colors.cardAlt)
+            }
         }
     }
 }
@@ -289,7 +292,8 @@ private fun UpNextTeaser(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(vertical = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top
     ) {

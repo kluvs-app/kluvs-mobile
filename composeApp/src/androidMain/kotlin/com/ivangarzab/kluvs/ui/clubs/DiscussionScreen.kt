@@ -68,6 +68,7 @@ import kotlinx.coroutines.delay
 import kotlinx.datetime.LocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
 
 /** How often the "Saved · 5m" age refreshes while the screen is open. */
@@ -392,7 +393,7 @@ private fun NoteSaveStatus.toAutosaveStatus(): AutosaveStatus = when (this) {
         val now by produceState(Clock.System.now().toEpochMilliseconds(), atEpochMillis) {
             while (true) {
                 value = Clock.System.now().toEpochMilliseconds()
-                delay(SAVED_AGE_TICK_MS)
+                delay(SAVED_AGE_TICK_MS.milliseconds)
             }
         }
         AutosaveStatus.Saved(savedAgeLabel(atEpochMillis, now))

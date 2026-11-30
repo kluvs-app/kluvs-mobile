@@ -41,7 +41,14 @@ class MeViewModel(
         // can't finish out of order and let an older, staler result land last.
         loadUserDataJob?.cancel()
         loadUserDataJob = viewModelScope.launch {
-            updateState { it.copy(isLoading = true, error = null) }
+            // Only the first load takes over the screen. A reload with content on screen (returning
+            // to the tab, coming back from a pushed screen) runs in the background, and shows the
+            // pull-to-refresh indicator only when the user pulled (forceRefresh).
+            if (currentState.profile == null) {
+                updateState { it.copy(isLoading = true, error = null) }
+            } else {
+                updateState { it.copy(isRefreshing = forceRefresh, error = null) }
+            }
             val loadStart = TimeSource.Monotonic.markNow()
 
             // Launch all 3 UseCase calls in parallel
@@ -79,6 +86,7 @@ class MeViewModel(
             updateState {
                 it.copy(
                     isLoading = false,
+                    isRefreshing = false,
                     error = if (hadContent) null else error,
                     profile = profileResult.getOrNull() ?: if (hadContent) it.profile else null,
                     statistics = statsResult.getOrNull() ?: if (hadContent) it.statistics else null,
