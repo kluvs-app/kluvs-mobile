@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.ui.clubs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -71,6 +72,7 @@ fun OverviewTab(
     onUpdateProgress: () -> Unit = {},
     onCreateSession: () -> Unit = {},
     onToggleParticipation: (isReading: Boolean) -> Unit = {},
+    onOpenDiscussion: (discussionId: String) -> Unit = {},
 ) {
     if (clubDetails == null) {
         NoTabData(
@@ -125,9 +127,12 @@ fun OverviewTab(
 
         val nextDiscussion = sessionDetails.discussions.firstOrNull { it.isNext }
         if (nextDiscussion != null) {
-            HorizontalDivider(color = KluvsTheme.colors.cardAlt)
-            UpNextTeaser(discussion = nextDiscussion)
-            HorizontalDivider(color = KluvsTheme.colors.cardAlt)
+            // One tap target from divider to divider: the teaser's padding stands in for the spacing.
+            Column {
+                HorizontalDivider(color = KluvsTheme.colors.cardAlt)
+                UpNextTeaser(discussion = nextDiscussion, onClick = { onOpenDiscussion(nextDiscussion.id) })
+                HorizontalDivider(color = KluvsTheme.colors.cardAlt)
+            }
         }
     }
 }
@@ -281,10 +286,14 @@ private fun NoActiveSessionState(
 @Composable
 private fun UpNextTeaser(
     discussion: DiscussionTimelineItemInfo,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top
     ) {

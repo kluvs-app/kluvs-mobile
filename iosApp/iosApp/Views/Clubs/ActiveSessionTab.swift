@@ -9,10 +9,7 @@ struct ActiveSessionTab: View {
     var onCreateDiscussion: () -> Void = {}
     var onEditDiscussion: (String) -> Void = { _ in }
     var onDeleteDiscussion: (String) -> Void = { _ in }
-    var onOpenNote: (String) -> Void = { _ in }
-    var discussionRosters: [String: Shared.AttendanceRoster] = [:]
-    var onLoadAttendanceRoster: (String) -> Void = { _ in }
-    var onSetAttendance: (String, Shared.AttendanceStatus) -> Void = { _, _ in }
+    var onOpenDiscussion: (String) -> Void = { _ in }
 
     private var isOwner: Bool { userRole == .owner }
     private var isAdminOrAbove: Bool { userRole == .owner || userRole == .admin }
@@ -56,10 +53,7 @@ struct ActiveSessionTab: View {
                                     showAdminActions: isAdminOrAbove,
                                     onEdit: { onEditDiscussion(discussion.id) },
                                     onDelete: { onDeleteDiscussion(discussion.id) },
-                                    onOpenNote: { onOpenNote(discussion.id) },
-                                    attendanceRoster: discussionRosters[discussion.id],
-                                    onLoadRoster: { onLoadAttendanceRoster(discussion.id) },
-                                    onSetAttendance: { status in onSetAttendance(discussion.id, status) }
+                                    onOpen: { onOpenDiscussion(discussion.id) }
                                 )
                             }
                         }
@@ -88,10 +82,7 @@ struct DiscussionTimelineItem: View {
     var showAdminActions: Bool = false
     var onEdit: () -> Void = {}
     var onDelete: () -> Void = {}
-    var onOpenNote: () -> Void = {}
-    var attendanceRoster: Shared.AttendanceRoster? = nil
-    var onLoadRoster: () -> Void = {}
-    var onSetAttendance: (Shared.AttendanceStatus) -> Void = { _ in }
+    var onOpen: () -> Void = {}
 
     // A dot/line is "lit" (copper) once its discussion is past or is the current
     // next one — this is what makes the rail read as a continuous copper thread
@@ -103,8 +94,7 @@ struct DiscussionTimelineItem: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             // Rail: stretches to the row's actual height (whatever the content
-            // column ends up needing, attendance pill included) so the connecting
-            // line never falls short.
+            // column ends up needing) so the connecting line never falls short.
             VStack(spacing: 0) {
                 // Fixed offset down to the dot — lit if this discussion itself is
                 // past/next (the line leading in from a completed/current dot above).
@@ -151,44 +141,21 @@ struct DiscussionTimelineItem: View {
                     Text(discussion.date)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
-
-                    if let attendanceRoster {
-                        AttendanceControl(
-                            counts: [
-                                .yes: attendanceRoster.responses.filter { $0.status == .yes }.count,
-                                .maybe: attendanceRoster.responses.filter { $0.status == .maybe }.count,
-                                .no: attendanceRoster.responses.filter { $0.status == .no }.count,
-                            ],
-                            selected: attendanceRoster.myStatus?.toOption,
-                            disabled: discussion.isPast,
-                            onSelect: { onSetAttendance($0.toDomain) }
-                        )
-                        .padding(.top, 4)
-                    }
                 }
                 .padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onOpen)
 
-                VStack(alignment: .center, spacing: 0) {
-                    if showAdminActions {
-                        ActionMenu(items: [
-                            ActionMenuItem(label: "Edit", action: onEdit),
-                            ActionMenuItem(label: "Delete", action: onDelete, isDestructive: true),
-                        ])
-                    }
-
-                    IconButton(
-                        type: .editNote,
-                        contentDescription: "Discussion note",
-                        action: onOpenNote,
-                        tint: KluvsTheme.colors.contentMuted,
-                        iconSize: 20
-                    )
+                if showAdminActions {
+                    ActionMenu(items: [
+                        ActionMenuItem(label: "Edit", action: onEdit),
+                        ActionMenuItem(label: "Delete", action: onDelete, isDestructive: true),
+                    ])
                 }
             }
         }
         .opacity(discussion.isPast ? 0.5 : 1.0)
-        .task(id: discussion.id) { onLoadRoster() }
     }
 
     @ViewBuilder
@@ -256,26 +223,3 @@ private let previewSessionWithoutDiscussions = Shared.ActiveSessionDetails(
     bookId: "b0",
     participants: []
 )
-
-// MARK: - Domain <-> DesignSystem.AttendanceOption translation
-
-private extension Shared.AttendanceStatus {
-    var toOption: AttendanceOption? {
-        switch self {
-        case .yes: .yes
-        case .maybe: .maybe
-        case .no: .no
-        default: nil
-        }
-    }
-}
-
-private extension AttendanceOption {
-    var toDomain: Shared.AttendanceStatus {
-        switch self {
-        case .yes: .yes
-        case .maybe: .maybe
-        case .no: .no
-        }
-    }
-}

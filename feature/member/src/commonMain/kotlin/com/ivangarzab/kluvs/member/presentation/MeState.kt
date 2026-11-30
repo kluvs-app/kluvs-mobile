@@ -4,7 +4,10 @@ import com.ivangarzab.kluvs.model.ReadingLog
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 
 data class MeState(
+    /** First load only: nothing to show yet. A reload with content on screen never sets it. */
     val isLoading: Boolean = true,
+    /** A pull-to-refresh is running over the content already on screen. */
+    val isRefreshing: Boolean = false,
     val error: DisplayError? = null,
     val profile: UserProfile? = null,
     val statistics: UserStatistics? = null,

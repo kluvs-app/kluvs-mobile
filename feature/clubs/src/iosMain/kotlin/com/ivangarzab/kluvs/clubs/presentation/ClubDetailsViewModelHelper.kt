@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.ProgressType
@@ -28,6 +27,7 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     fun loadClubData(clubId: String) = viewModel.loadClubData(clubId)
     fun selectClub(clubId: String) = viewModel.selectClub(clubId)
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
+    fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
 
     // Club creation
     fun onCreateClub(userId: String, name: String) = viewModel.onCreateClub(userId, name)
@@ -72,17 +72,6 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
         viewModel.onUpdateDiscussion(discussionId, title, location, dateIso?.toLocalDateTime())
     fun onDeleteDiscussion(discussionId: String) = viewModel.onDeleteDiscussion(discussionId)
 
-    // Attendance operations
-    fun onLoadAttendanceRoster(discussionId: String) = viewModel.onLoadAttendanceRoster(discussionId)
-    fun onSetAttendance(discussionId: String, status: AttendanceStatus) =
-        viewModel.onSetAttendance(discussionId, status)
-
-    // Discussion note operations
-    fun onLoadDiscussionNote(discussionId: String) = viewModel.onLoadDiscussionNote(discussionId)
-    fun onSaveDiscussionNote(discussionId: String, content: String) =
-        viewModel.onSaveDiscussionNote(discussionId, content)
-    fun onDeleteDiscussionNote(discussionId: String) = viewModel.onDeleteDiscussionNote(discussionId)
-
     // Member operations
     fun onUpdateMemberRole(memberId: String, currentMemberId: String, newRole: Role) =
         viewModel.onUpdateMemberRole(memberId, currentMemberId, newRole)
@@ -102,14 +91,14 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     // ── Date helpers ──────────────────────────────────────────────────────────
 
     /** Converts a [LocalDateTime] to an ISO string for iOS date pickers. */
-    fun localDateTimeToIso(dateTime: LocalDateTime?): String? = dateTime?.toString()
+    fun localDateTimeToIso(dateTime: LocalDateTime?): String? = dateTime?.toSwiftIsoString()
 
     /** Returns the ISO string for a specific discussion's date, or null if not found. */
     fun getDiscussionDateIso(discussionId: String): String? =
         viewModel.state.value.activeSession?.discussions
             ?.find { it.id == discussionId }
             ?.rawDate
-            ?.toString()
+            ?.toSwiftIsoString()
 
     // ── Private helpers ───────────────────────────────────────────────────────
 

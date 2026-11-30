@@ -18,6 +18,7 @@ struct OverviewTab: View {
     var onUpdateProgress: () -> Void = {}
     var onCreateSession: () -> Void = {}
     var onToggleParticipation: (Bool) -> Void = { _ in }
+    var onOpenDiscussion: (String) -> Void = { _ in }
 
     private var isAdminOrAbove: Bool { userRole == .owner || userRole == .admin }
 
@@ -34,9 +35,16 @@ struct OverviewTab: View {
                         sessionSummary(session: session)
 
                         if let next = session.discussions.first(where: { $0.isNext }) {
-                            Divider()
-                            upNextTeaser(discussion: next)
-                            Divider()
+                            // One tap target from divider to divider: the teaser's padding
+                            // stands in for the stack spacing.
+                            VStack(spacing: 0) {
+                                Divider()
+                                upNextTeaser(discussion: next)
+                                    .padding(.vertical, 20)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onOpenDiscussion(next.id) }
+                                Divider()
+                            }
                         }
                     }
                     .padding(16)

@@ -5,7 +5,6 @@ import com.ivangarzab.kluvs.api.models.DiscussionAttendanceUpsertRequestDto
 import com.ivangarzab.kluvs.data.local.source.DiscussionAttendanceLocalDataSource
 import com.ivangarzab.kluvs.data.remote.mappers.toDto
 import com.ivangarzab.kluvs.data.remote.source.DiscussionAttendanceRemoteDataSource
-import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.AttendanceStatus
 
 /**
@@ -15,14 +14,6 @@ import com.ivangarzab.kluvs.model.AttendanceStatus
  * caller's auth token, so a signed-in user session is required.
  */
 interface DiscussionAttendanceRepository {
-
-    /**
-     * Retrieves the attendance roster for a discussion.
-     *
-     * @param discussionId The ID of the discussion
-     * @return Result containing the [AttendanceRoster], including the caller's own RSVP
-     */
-    suspend fun getRoster(discussionId: String): Result<AttendanceRoster>
 
     /**
      * Sets or updates the member's RSVP for a discussion.
@@ -46,39 +37,14 @@ interface DiscussionAttendanceRepository {
  * Implementation of [DiscussionAttendanceRepository] with a local mirror of the
  * caller's own RSVP.
  *
- * The full attendance roster (every member's response + name) is never cached —
- * [getRoster] always hits remote. Only the caller's own status is cached, since
- * the API hands that back directly as [AttendanceRoster.myStatus] without
- * requiring a locally-known member ID. That cached status is kept in sync via
- * write-through on [setAttendance]/[clearAttendance], and opportunistically
- * refreshed whenever [getRoster] succeeds.
+ * The full attendance roster is never cached; it comes with the discussion itself
+ * ([DiscussionRepository.getDiscussionDetail]). Only the caller's own status is mirrored,
+ * kept in sync via write-through on [setAttendance]/[clearAttendance].
  */
 internal class DiscussionAttendanceRepositoryImpl(
     private val discussionAttendanceRemoteDataSource: DiscussionAttendanceRemoteDataSource,
     private val discussionAttendanceLocalDataSource: DiscussionAttendanceLocalDataSource
 ) : DiscussionAttendanceRepository {
-
-    override suspend fun getRoster(discussionId: String): Result<AttendanceRoster> {
-        val result = discussionAttendanceRemoteDataSource.getRoster(discussionId)
-
-        result.onSuccess { roster ->
-            Bark.v("Persisting my RSVP to cache (discussion ID: $discussionId)")
-            try {
-                val myStatus = roster.myStatus
-                if (myStatus != null) {
-                    discussionAttendanceLocalDataSource.setMyStatus(discussionId, myStatus)
-                } else {
-                    discussionAttendanceLocalDataSource.clearMyStatus(discussionId)
-                }
-            } catch (e: Exception) {
-                Bark.e("RSVP cache failed. Will use remote data on next fetch.", e)
-            }
-        }.onFailure { error ->
-            Bark.e("Failed to fetch attendance roster.", error)
-        }
-
-        return result
-    }
 
     override suspend fun setAttendance(
         discussionId: String,

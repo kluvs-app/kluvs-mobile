@@ -3,9 +3,6 @@ package com.ivangarzab.kluvs.data.repositories
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.DiscussionNoteCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionNoteUpdateRequestDto
-import com.ivangarzab.kluvs.data.local.cache.CachePolicy
-import com.ivangarzab.kluvs.data.local.cache.recoverWithCache
-import com.ivangarzab.kluvs.data.local.cache.CacheTTL
 import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionNoteRemoteDataSource
 import com.ivangarzab.kluvs.model.DiscussionNote
@@ -19,12 +16,12 @@ import com.ivangarzab.kluvs.model.DiscussionNote
 interface DiscussionNoteRepository {
 
     /**
-     * Retrieves the member's note for a discussion.
+     * The member's note on a discussion as last saved or loaded, read from the cache. Loading the
+     * discussion ([DiscussionRepository.getDiscussionDetail]) and every write below keep it current.
      *
-     * @param discussionId The ID of the discussion
-     * @return Result containing the [DiscussionNote], or null if no note exists yet
+     * @return the note, or null when the member has none (or it couldn't be read)
      */
-    suspend fun getNote(discussionId: String): Result<DiscussionNote?>
+    suspend fun getSavedNote(discussionId: String): DiscussionNote?
 
     /**
      * Creates the member's note on a discussion.
@@ -54,49 +51,22 @@ interface DiscussionNoteRepository {
 }
 
 /**
- * Implementation of [DiscussionNoteRepository] with TTL-based caching.
- *
- * Implements a cache-aside pattern:
- * - Reads check local cache first (1h TTL)
- * - Cache misses fetch from remote and populate cache
- * - Mutations write-through to cache on success
+ * Implementation of [DiscussionNoteRepository]. The member's note is read with its discussion
+ * ([DiscussionRepository.getDiscussionDetail]); mutations here write through to the local cache
+ * on success.
  */
 internal class DiscussionNoteRepositoryImpl(
     private val discussionNoteRemoteDataSource: DiscussionNoteRemoteDataSource,
-    private val discussionNoteLocalDataSource: DiscussionNoteLocalDataSource,
-    private val cachePolicy: CachePolicy
+    private val discussionNoteLocalDataSource: DiscussionNoteLocalDataSource
 ) : DiscussionNoteRepository {
 
-    override suspend fun getNote(discussionId: String): Result<DiscussionNote?> {
-        val cachedNote = discussionNoteLocalDataSource.getNote(discussionId)
-        val lastFetchedAt = discussionNoteLocalDataSource.getLastFetchedAt(discussionId)
-
-        if (cachedNote != null && !cachePolicy.isStale(lastFetchedAt, CacheTTL.DISCUSSION_NOTE)) {
-            Bark.d("Cache hit for discussion note (discussion ID: $discussionId)")
-            return Result.success(cachedNote)
+    override suspend fun getSavedNote(discussionId: String): DiscussionNote? =
+        try {
+            discussionNoteLocalDataSource.getNote(discussionId)
+        } catch (e: Exception) {
+            Bark.e("Failed to read the cached note for discussion (ID: $discussionId). Treating it as none.", e)
+            null
         }
-        Bark.d("Cache miss for discussion note (discussion ID: $discussionId)")
-
-        val result = discussionNoteRemoteDataSource.getNote(discussionId)
-
-        result.onSuccess { note ->
-            Bark.v("Persisting discussion note to cache (discussion ID: $discussionId)")
-            try {
-                if (note != null) {
-                    discussionNoteLocalDataSource.insertNote(note)
-                    Bark.d("Discussion note cached (ID: ${note.id})")
-                } else if (cachedNote != null) {
-                    discussionNoteLocalDataSource.deleteNote(cachedNote.id)
-                }
-            } catch (e: Exception) {
-                Bark.e("Discussion note cache failed. Will use remote data on next fetch.", e)
-            }
-        }
-
-        // `cachedNote` was already read above for the TTL check; a null there means "no note
-        // cached", which isn't servable, so the failure stays a failure.
-        return result.recoverWithCache("discussion note (discussion ID: $discussionId)") { cachedNote }
-    }
 
     override suspend fun createNote(discussionId: String, content: String): Result<DiscussionNote> {
         Bark.d("Creating note for discussion (ID: $discussionId)")

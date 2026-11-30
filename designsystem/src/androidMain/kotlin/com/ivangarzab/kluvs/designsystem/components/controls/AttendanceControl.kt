@@ -6,14 +6,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,50 +37,38 @@ enum class AttendanceOption { YES, MAYBE, NO }
 private val SEGMENTS = listOf(AttendanceOption.YES, AttendanceOption.MAYBE, AttendanceOption.NO)
 
 /**
- * RSVP control for a single discussion — mirrors web's `AttendanceControl`.
+ * RSVP control for a single discussion: a 3-segment icon pill (yes, maybe, no), tinted by status
+ * (design-system/docs/buttons.md § Segmented Control, status-icon variant). Mirrors web's
+ * `AttendanceControl`. No segment active means not answered.
  *
- * A 3-segment icon pill (yes, maybe, no) plus a summary line. Hollow — takes plain
- * counts/selection instead of the app's `AttendanceRoster`/`AttendanceStatus` domain types;
- * callers compute those from their own model before calling this.
+ * Hollow — takes a plain [AttendanceOption] instead of the app's `AttendanceStatus` domain type;
+ * callers translate at the call site.
  *
- * @param counts per-option response count, e.g. `mapOf(AttendanceOption.YES to 4)` — missing keys
- * render as 0.
  * @param selected the signed-in member's current RSVP, or null if they haven't responded.
  */
 @Composable
 fun AttendanceControl(
-    counts: Map<AttendanceOption, Int>,
     selected: AttendanceOption?,
     disabled: Boolean,
     onSelect: (AttendanceOption) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50))
-                .alpha(if (disabled) 0.7f else 1f),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SEGMENTS.forEachIndexed { index, option ->
-                AttendanceSegment(
-                    option = option,
-                    isSelected = selected == option,
-                    disabled = disabled,
-                    isFirst = index == 0,
-                    onClick = { onSelect(option) }
-                )
-            }
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50))
+            .alpha(if (disabled) 0.7f else 1f),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SEGMENTS.forEachIndexed { index, option ->
+            AttendanceSegment(
+                option = option,
+                isSelected = selected == option,
+                disabled = disabled,
+                isFirst = index == 0,
+                onClick = { onSelect(option) }
+            )
         }
-        Text(
-            text = "${counts[AttendanceOption.YES] ?: 0} yes · ${counts[AttendanceOption.NO] ?: 0} no · ${counts[AttendanceOption.MAYBE] ?: 0} maybe",
-            // Caption, not Eyebrow — plain metadata, matches design-system/docs/typography.md's
-            // own "1 yes · 0 no · 0 maybe" example directly.
-            style = KluvsTheme.typography.caption,
-            color = KluvsTheme.colors.contentMuted,
-            modifier = Modifier.padding(top = 4.dp)
-        )
     }
 }
 
@@ -146,10 +132,12 @@ private fun AttendanceSegment(
 @Composable
 private fun Preview_AttendanceControl() = KluvsTheme {
     var selected by remember { mutableStateOf<AttendanceOption?>(AttendanceOption.YES) }
-    AttendanceControl(
-        counts = mapOf(AttendanceOption.YES to 1, AttendanceOption.MAYBE to 1),
-        selected = selected,
-        disabled = false,
-        onSelect = { selected = it }
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AttendanceControl(
+            selected = selected,
+            disabled = false,
+            onSelect = { selected = if (selected == it) null else it }
+        )
+        AttendanceControl(selected = AttendanceOption.NO, disabled = true, onSelect = {})
+    }
 }

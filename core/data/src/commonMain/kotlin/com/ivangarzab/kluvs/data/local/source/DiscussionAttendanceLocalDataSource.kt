@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.data.local.source
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.model.AttendanceStatus
@@ -13,10 +12,8 @@ import com.ivangarzab.kluvs.model.AttendanceStatus
  * (which includes other members' responses and names).
  */
 interface DiscussionAttendanceLocalDataSource {
-    suspend fun getMyStatus(discussionId: String): AttendanceStatus?
     suspend fun setMyStatus(discussionId: String, status: AttendanceStatus)
     suspend fun clearMyStatus(discussionId: String)
-    suspend fun getLastFetchedAt(discussionId: String): Long?
     suspend fun deleteAll()
 }
 
@@ -28,10 +25,6 @@ class DiscussionAttendanceLocalDataSourceImpl(
 ) : DiscussionAttendanceLocalDataSource {
 
     private val discussionAttendanceDao = database.discussionAttendanceDao()
-
-    override suspend fun getMyStatus(discussionId: String): AttendanceStatus? {
-        return discussionAttendanceDao.getAttendance(discussionId)?.toDomain()
-    }
 
     override suspend fun setMyStatus(discussionId: String, status: AttendanceStatus) {
         Bark.v("Caching RSVP (discussion ID: $discussionId): $status")
@@ -56,10 +49,6 @@ class DiscussionAttendanceLocalDataSourceImpl(
                 throw e
             }
         }
-    }
-
-    override suspend fun getLastFetchedAt(discussionId: String): Long? {
-        return discussionAttendanceDao.getLastFetchedAt(discussionId)
     }
 
     override suspend fun deleteAll() {

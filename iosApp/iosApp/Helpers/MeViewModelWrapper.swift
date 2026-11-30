@@ -10,6 +10,7 @@ import Shared
 @MainActor
 class MeViewModelWrapper: ObservableObject {
     @Published var isLoading: Bool = false
+    @Published var isRefreshing: Bool = false
     @Published var error: Shared.DisplayError? = nil
     @Published var profile: Shared.UserProfile? = nil
     @Published var statistics: Shared.UserStatistics? = nil
@@ -36,6 +37,7 @@ class MeViewModelWrapper: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isLoading = state.isLoading
+                self.isRefreshing = state.isRefreshing
                 self.error = state.error
                 self.profile = state.profile
                 self.statistics = state.statistics
@@ -56,6 +58,10 @@ class MeViewModelWrapper: ObservableObject {
 
     func refresh(forceRefresh: Bool = false) {
         helper.refresh(forceRefresh: forceRefresh)
+    }
+
+    func onDiscussionDeleted() {
+        helper.onDiscussionDeleted()
     }
 
     func onSignOutDialogConfirmed() {

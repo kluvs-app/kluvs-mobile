@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -73,6 +74,10 @@ fun MeScreen(
     modifier: Modifier = Modifier,
     userId: String,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
+    /** A discussion was just deleted on the Discussion screen and it popped back here. */
+    discussionDeleted: Boolean = false,
+    onDiscussionDeletedHandled: () -> Unit = {},
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -83,6 +88,14 @@ fun MeScreen(
     }
 
     ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+
+    // After the screen-effect listener, so the confirmation snackbar has someone to show it
+    LaunchedEffect(discussionDeleted) {
+        if (discussionDeleted) {
+            onDiscussionDeletedHandled()
+            viewModel.onDiscussionDeleted()
+        }
+    }
 
     if (state.activeDialog == MeDialog.SignOut) {
         LogoutConfirmationDialog(
@@ -113,6 +126,7 @@ fun MeScreen(
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
                 onUpdateProgress = { sessionId -> viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId)) },
+                onOpenDiscussion = onNavigateToDiscussion,
             )
 
             SnackbarHost(
@@ -173,6 +187,7 @@ fun MeScreenContent(
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onUpdateProgress: (sessionId: String) -> Unit = {},
+    onOpenDiscussion: (discussionId: String) -> Unit = {},
 ) {
     // Empty is about what this screen would list: no Up Next and nothing on the shelf, whether
     // or not the member is in a club (a club with no session has nothing to track either).
@@ -204,7 +219,7 @@ fun MeScreenContent(
             is ScreenState.Empty,
             is ScreenState.Content -> {
                 PullToRefreshContainer(
-                    isLoading = state.isLoading,
+                    isLoading = state.isRefreshing,
                     onRefresh = onRefresh,
                     modifier = modifier.fillMaxSize(),
                 ) {
@@ -270,15 +285,20 @@ fun MeScreenContent(
                                 joinDate = state.profile?.joinDate
                             )
 
-                            Divider()
-
                             if (state.upNext != null) {
-                                UpNextSection(
-                                    modifier = Modifier
-                                        .padding(vertical = 8.dp)
-                                        .fillMaxWidth(),
-                                    upNext = state.upNext
-                                )
+                                // One tap target from divider to divider: the dividers sit flush
+                                // against Up Next, and its padding stands in for the column spacing.
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Divider()
+                                    UpNextSection(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        upNext = state.upNext,
+                                        onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } },
+                                        contentPadding = PaddingValues(vertical = 24.dp),
+                                    )
+                                    Divider()
+                                }
+                            } else {
                                 Divider()
                             }
 
@@ -358,6 +378,7 @@ fun Preview_MeScreen() = KluvsTheme {
                 ),
                 statistics = UserStatistics(clubsCount = 6, booksRead = 2),
                 upNext = UpNextItem(
+                    discussionId = "d1",
                     title = "End-of-Year Check-in",
                     clubName = "Showcase Kluv",
                     location = "Online",

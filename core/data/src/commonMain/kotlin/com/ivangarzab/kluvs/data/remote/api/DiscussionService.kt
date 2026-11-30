@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.data.remote.api
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
+import com.ivangarzab.kluvs.api.models.DiscussionDetailDto
 import com.ivangarzab.kluvs.api.models.DiscussionDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
 import com.ivangarzab.kluvs.network.utils.JsonHelper.getJsonForSupabaseService
@@ -14,11 +15,11 @@ import io.ktor.utils.io.InternalAPI
 /**
  * Service for discussion events tied to reading sessions.
  *
+ * [get] returns one discussion with everything its screen shows, for any member of its club.
  * Mutations require the caller to be an owner/admin of the discussion's club.
- * Discussions are read through their parent session ([SessionService.get]);
- * there is no standalone GET endpoint.
  */
 interface DiscussionService {
+    suspend fun get(discussionId: String): DiscussionDetailDto
     suspend fun create(request: DiscussionCreateRequestDto): DiscussionDto
     suspend fun update(request: DiscussionUpdateRequestDto): DiscussionDto
     suspend fun delete(discussionId: String)
@@ -26,6 +27,23 @@ interface DiscussionService {
 
 @OptIn(InternalAPI::class)
 internal class DiscussionServiceImpl(private val supabase: SupabaseClient) : DiscussionService {
+
+    override suspend fun get(discussionId: String): DiscussionDetailDto {
+        Bark.d("Fetching discussion (ID: $discussionId)")
+        return try {
+            val response = supabase.functions.invoke("discussion") {
+                method = HttpMethod.Get
+                url {
+                    parameters.append("id", discussionId)
+                }
+            }.body<DiscussionDetailDto>()
+            Bark.v("Discussion fetched successfully (ID: $discussionId)")
+            response
+        } catch (error: Exception) {
+            Bark.e("Failed to fetch discussion (ID: $discussionId). Check network/API status and retry.", error)
+            throw error
+        }
+    }
 
     override suspend fun create(request: DiscussionCreateRequestDto): DiscussionDto {
         Bark.d("Creating discussion for session (ID: ${request.sessionId})")

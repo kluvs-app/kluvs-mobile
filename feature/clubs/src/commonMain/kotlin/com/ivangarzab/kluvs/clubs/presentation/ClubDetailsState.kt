@@ -1,6 +1,5 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
-import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.error.DisplayError
@@ -30,10 +29,6 @@ data class ClubDetailsState(
     val deletedClubId: String? = null,
     /** ID of a club the signed-in member just left, consumed by the UI to navigate back out of its detail screen. */
     val leftClubId: String? = null,
-    /** Attendance rosters keyed by discussion ID, populated lazily as timeline rows are shown. */
-    val discussionRosters: Map<String, AttendanceRoster> = emptyMap(),
-    /** The signed-in member's notes keyed by discussion ID, populated lazily when a note sheet is opened. */
-    val discussionNotes: Map<String, DiscussionNoteInfo> = emptyMap(),
     /** Book search state for the Create Session sheet's book-selection field. */
     val bookSearchQuery: String = "",
     val bookSearchResults: List<Book> = emptyList(),
@@ -59,7 +54,6 @@ sealed class ClubDetailsSheet {
     data object UpdateProgress : ClubDetailsSheet()
     data object CreateDiscussion : ClubDetailsSheet()
     data class EditDiscussion(val discussionId: String) : ClubDetailsSheet()
-    data class DiscussionNote(val discussionId: String) : ClubDetailsSheet()
     data class ChangeRole(val memberId: String) : ClubDetailsSheet()
 }
 
@@ -69,7 +63,6 @@ sealed class ClubDetailsDialog {
     data object LeaveClub : ClubDetailsDialog()
     data object EndSession : ClubDetailsDialog()
     data class DeleteDiscussion(val discussionId: String) : ClubDetailsDialog()
-    data class DeleteDiscussionNote(val discussionId: String) : ClubDetailsDialog()
     data class RemoveMember(val memberId: String) : ClubDetailsDialog()
     data class TransferOwnership(val memberId: String) : ClubDetailsDialog()
 }

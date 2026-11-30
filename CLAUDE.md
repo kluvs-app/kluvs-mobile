@@ -51,7 +51,7 @@ Rules in `.claude/rules/` load automatically when you touch matching files.
 
 | Topic | Rule file |
 |---|---|
-| Layers, errors, ViewModel state, iOS bridge, DI | `architecture.md` |
+| Layers, errors, ViewModel state, models vs. Composable files, iOS bridge, DI | `architecture.md` |
 | Codegen, regen PRs, mappers, integration-test auth | `codegen-and-data.md` |
 | Building, running, Xcode Cloud | `build-and-run.md` |
 | Components, design system, previews, sheets | `ui-components.md` |

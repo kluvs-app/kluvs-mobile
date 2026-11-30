@@ -29,10 +29,14 @@ class DiscussionAttendanceServiceIntegrationTest {
     private suspend fun attendanceService(): DiscussionAttendanceService =
         DiscussionAttendanceServiceImpl(createUserAuthedSupabaseClient())
 
+    // The roster is read through GET /discussion, the only read clients make
+    private suspend fun discussionService(): DiscussionService =
+        DiscussionServiceImpl(createUserAuthedSupabaseClient())
+
     @Test
-    fun testGetRoster() = runTest {
+    fun testDiscussionDetailCarriesRoster() = runTest {
         // Given: disc-owner-past-1 has three seeded RSVPs
-        val roster = attendanceService().getRoster("disc-owner-past-1")
+        val roster = discussionService().get("disc-owner-past-1").attendance
 
         // Then: all three responses are present with the caller's own status
         assertEquals(3, roster.responses.size, "disc-owner-past-1 should have 3 RSVPs")
@@ -51,9 +55,10 @@ class DiscussionAttendanceServiceIntegrationTest {
     @Test
     fun testUpsertAndClearRsvp() = runTest {
         val service = attendanceService()
+        val discussions = discussionService()
         try {
             // Given: disc-owner-future is seeded with no RSVPs
-            assertNull(service.getRoster("disc-owner-future").myStatus,
+            assertNull(discussions.get("disc-owner-future").attendance.myStatus,
                 "disc-owner-future should start unanswered")
 
             // When: RSVPing maybe
@@ -69,7 +74,7 @@ class DiscussionAttendanceServiceIntegrationTest {
             assertEquals(TEST_USER_MEMBER_ID, response.memberId)
             assertEquals(DiscussionAttendanceDto.Status.maybe, response.status)
             assertEquals(DiscussionAttendanceRosterResponseDto.MyStatus.maybe,
-                service.getRoster("disc-owner-future").myStatus)
+                discussions.get("disc-owner-future").attendance.myStatus)
 
             // When: changing the answer (upsert semantics)
             val updated = service.upsert(
@@ -84,7 +89,7 @@ class DiscussionAttendanceServiceIntegrationTest {
             service.clear("disc-owner-future")
 
             // Then: the discussion is unanswered again
-            assertNull(service.getRoster("disc-owner-future").myStatus,
+            assertNull(discussions.get("disc-owner-future").attendance.myStatus,
                 "Cleared RSVP should leave the discussion unanswered")
         } finally {
             // Cleanup: restore the seeded unanswered state

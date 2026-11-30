@@ -6,6 +6,7 @@ import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
 import com.ivangarzab.kluvs.data.remote.api.DiscussionService
 import com.ivangarzab.kluvs.data.remote.mappers.toDomain
 import com.ivangarzab.kluvs.model.Discussion
+import com.ivangarzab.kluvs.model.DiscussionDetail
 
 /**
  * Remote data source for Discussion operations.
@@ -14,11 +15,13 @@ import com.ivangarzab.kluvs.model.Discussion
  * - Calls [com.ivangarzab.kluvs.data.remote.api.DiscussionService] to mutate discussion data from Supabase
  * - Maps DTOs to domain models using mappers
  * - Wraps results in [Result] for error handling
- *
- * Note: discussions are read through their parent session (see
- * [SessionRemoteDataSource.getSession]) — this data source only mutates them.
  */
 interface DiscussionRemoteDataSource {
+
+    /**
+     * Fetches one discussion with its club, book, the caller's role, attendance and note.
+     */
+    suspend fun getDiscussion(discussionId: String): Result<DiscussionDetail>
 
     /**
      * Creates a new discussion on a session.
@@ -39,6 +42,17 @@ interface DiscussionRemoteDataSource {
 class DiscussionRemoteDataSourceImpl(
     private val discussionService: DiscussionService
 ) : DiscussionRemoteDataSource {
+
+    override suspend fun getDiscussion(discussionId: String): Result<DiscussionDetail> {
+        return try {
+            val detail = discussionService.get(discussionId).toDomain()
+            Bark.d("Fetched discussion (ID: $discussionId)")
+            Result.success(detail)
+        } catch (e: Exception) {
+            Bark.e("Failed to fetch discussion (ID: $discussionId). Please retry.", e)
+            Result.failure(e)
+        }
+    }
 
     override suspend fun createDiscussion(request: DiscussionCreateRequestDto): Result<Discussion> {
         return try {

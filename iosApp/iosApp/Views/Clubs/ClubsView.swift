@@ -18,7 +18,7 @@ private extension ClubDetailsViewModelWrapper {
         )
     }
 
-    /// For sheets that carry an ID (Edit Discussion, Notes, Change Role): the ID while one of type
+    /// For sheets that carry an ID (Edit Discussion, Change Role): the ID while one of type
     /// `T` is open.
     func sheetItem<T: Shared.ClubDetailsSheet>(_ type: T.Type, id: @escaping (T) -> String) -> Binding<IDWrapper?> {
         Binding(
@@ -54,6 +54,9 @@ struct ClubsView: View {
     @StateObject private var viewModel = ClubDetailsViewModelWrapper()
     @StateObject private var joinViewModel = JoinViewModelWrapper()
     @State private var path = NavigationPath()
+    /// Set when the Discussion screen deletes its discussion; handled once the club is back on
+    /// screen, so its snackbar listener is attached again.
+    @State private var discussionWasDeleted = false
     @State private var newClubName = ""
 
     private var isEmptyScreenState: Bool {
@@ -115,7 +118,18 @@ struct ClubsView: View {
                 }
             }
             .navigationDestination(for: String.self) { _ in
-                ClubDetailView(userId: userId, viewModel: viewModel)
+                ClubDetailView(userId: userId, viewModel: viewModel, onOpenDiscussion: { discussionId in
+                    path.append(DiscussionRoute(discussionId: discussionId))
+                })
+                .onAppear {
+                    if discussionWasDeleted {
+                        discussionWasDeleted = false
+                        viewModel.onDiscussionDeleted()
+                    }
+                }
+            }
+            .navigationDestination(for: DiscussionRoute.self) { route in
+                DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
             }
         }
         .onAppear {
@@ -181,6 +195,7 @@ struct ClubsView: View {
 private struct ClubDetailView: View {
     let userId: String
     @ObservedObject var viewModel: ClubDetailsViewModelWrapper
+    let onOpenDiscussion: (String) -> Void
     @State private var selectedTab = 0
     @Environment(\.dismiss) private var dismiss
 
@@ -336,7 +351,8 @@ private struct ClubDetailView: View {
                             if let memberId = currentMemberId {
                                 viewModel.onToggleParticipation(memberId: memberId, isReading: isReading)
                             }
-                        }
+                        },
+                        onOpenDiscussion: onOpenDiscussion
                     )
                     .tag(0)
 
@@ -347,10 +363,7 @@ private struct ClubDetailView: View {
                         onCreateDiscussion: { openCreateDiscussion() },
                         onEditDiscussion: { id in openEditDiscussion(discussionId: id) },
                         onDeleteDiscussion: { id in viewModel.onOpenDialog(ClubDetailsDialog.DeleteDiscussion(discussionId: id)) },
-                        onOpenNote: { id in viewModel.onOpenSheet(ClubDetailsSheet.DiscussionNote(discussionId: id)) },
-                        discussionRosters: viewModel.discussionRosters,
-                        onLoadAttendanceRoster: { id in viewModel.onLoadAttendanceRoster(discussionId: id) },
-                        onSetAttendance: { id, status in viewModel.onSetAttendance(discussionId: id, status: status) }
+                        onOpenDiscussion: onOpenDiscussion
                     )
                     .tag(1)
 
@@ -570,20 +583,6 @@ private struct ClubDetailView: View {
                 actionEnabled: !trimmedTitle.isEmpty && hasChanges
             )
         }
-        // Discussion note
-        .kluvsBottomSheet(
-            item: viewModel.sheetItem(ClubDetailsSheet.DiscussionNote.self) { $0.discussionId },
-            header: "Notes"
-        ) { wrapper in
-            let discussionId = wrapper.id
-            DiscussionNoteFields(
-                discussionTitle: viewModel.activeSession?.discussions.first { $0.id == discussionId }?.title,
-                note: viewModel.discussionNotes[discussionId],
-                onSave: { content in viewModel.onSaveDiscussionNote(discussionId: discussionId, content: content) },
-                onDelete: { viewModel.onOpenDialog(ClubDetailsDialog.DeleteDiscussionNote(discussionId: discussionId)) }
-            )
-            .onAppear { viewModel.onLoadDiscussionNote(discussionId: discussionId) }
-        }
         // Change role
         .kluvsBottomSheet(
             item: viewModel.sheetItem(ClubDetailsSheet.ChangeRole.self) { $0.memberId },
@@ -605,7 +604,7 @@ private struct ClubDetailView: View {
                 actionEnabled: selectedRole != (member?.role ?? .member)
             )
         }
-        // ---- Dialogs: applied after every sheet so a dialog opened over a sheet (delete note) draws on top ----
+        // ---- Dialogs: applied after every sheet so a dialog opened over a sheet (delete club) draws on top ----
         // Delete club confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.DeleteClub.self),
@@ -643,20 +642,6 @@ private struct ClubDetailView: View {
             onConfirm: {
                 if let dialog = viewModel.activeDialog as? ClubDetailsDialog.DeleteDiscussion {
                     viewModel.onDeleteDiscussion(discussionId: dialog.discussionId)
-                }
-            }
-        )
-        // Delete note confirmation, over the Notes sheet
-        .kluvsConfirmationDialog(
-            isPresented: viewModel.isShowing(ClubDetailsDialog.DeleteDiscussionNote.self),
-            title: "Delete Note",
-            message: "Are you sure you want to delete this note?",
-            confirmLabel: "Delete",
-            isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
-            onConfirm: {
-                if let dialog = viewModel.activeDialog as? ClubDetailsDialog.DeleteDiscussionNote {
-                    viewModel.onDeleteDiscussionNote(discussionId: dialog.discussionId)
                 }
             }
         )
