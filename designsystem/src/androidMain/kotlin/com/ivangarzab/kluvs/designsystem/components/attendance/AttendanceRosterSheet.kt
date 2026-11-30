@@ -60,12 +60,6 @@ private fun AttendanceRoster(attendees: List<Attendee>, modifier: Modifier = Mod
     }
 }
 
-private fun AttendanceOption.groupLabel(): String = when (this) {
-    AttendanceOption.YES -> "Going"
-    AttendanceOption.MAYBE -> "Maybe"
-    AttendanceOption.NO -> "Not going"
-}
-
 /** Member Row (design-system/docs/members.md § 1) without the role eyebrow. */
 @Composable
 private fun RosterRow(attendee: Attendee) {

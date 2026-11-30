@@ -8,6 +8,7 @@ import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.DiscussionNoteAutosaver
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
@@ -105,7 +106,8 @@ val clubsFeatureModule = module {
             toggleSessionParticipationUseCase = get()
         )
     }
-    // appScope is the app-wide CoroutineScope (shared/di/KoinHelper.kt), so My Notes' close-time
-    // save outlives the ViewModel.
+    // A factory: each Discussion screen gets its own saver. It takes the app-wide CoroutineScope
+    // (shared/di/KoinHelper.kt), so My Notes' close-time save outlives the screen.
+    factoryOf(::DiscussionNoteAutosaver)
     factoryOf(::DiscussionDetailsViewModel)
 }

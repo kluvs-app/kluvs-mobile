@@ -5,6 +5,7 @@ import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.DiscussionNoteAutosaver
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
@@ -29,6 +30,12 @@ import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -43,12 +50,6 @@ import kotlinx.datetime.LocalDateTime
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiscussionDetailsViewModelHelperTest {
@@ -91,13 +92,15 @@ class DiscussionDetailsViewModelHelperTest {
             getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
             setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
             clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
-            createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(noteRepository),
-            updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(noteRepository),
-            deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(noteRepository),
             updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
             deleteDiscussionUseCase = DeleteDiscussionUseCase(discussionRepository),
             formatDateTime = FormatDateTimeUseCase(),
-            appScope = testScope
+            noteAutosaver = DiscussionNoteAutosaver(
+                createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(noteRepository),
+                updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(noteRepository),
+                deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(noteRepository),
+                appScope = testScope,
+            ),
         )
 
         startKoin {

@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
+import com.ivangarzab.kluvs.clubs.domain.NoteSaveStatus
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import kotlinx.datetime.LocalDateTime
@@ -45,16 +46,6 @@ sealed class DiscussionDetailsSheet {
 /** Confirmation dialogs on the Discussion screen. */
 sealed class DiscussionDetailsDialog {
     data object DeleteDiscussion : DiscussionDetailsDialog()
-}
-
-/** Where the My Notes autosave stands. Nothing shows before the first edit ([Idle]). */
-sealed class NoteSaveStatus {
-    data object Idle : NoteSaveStatus()
-    data object Saving : NoteSaveStatus()
-    /** Saved at [atEpochMillis]; the UI ages it with [savedAgeLabel]. */
-    data class Saved(val atEpochMillis: Long) : NoteSaveStatus()
-    /** The last save failed; it retries on its own and the text stays in the field. */
-    data object Failed : NoteSaveStatus()
 }
 
 /**

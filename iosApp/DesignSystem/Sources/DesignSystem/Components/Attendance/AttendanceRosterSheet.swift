@@ -29,16 +29,6 @@ struct AttendanceRoster: View {
     }
 }
 
-private extension AttendanceOption {
-    var groupLabel: String {
-        switch self {
-        case .yes: "Going"
-        case .maybe: "Maybe"
-        case .no: "Not going"
-        }
-    }
-}
-
 /// Member Row (design-system/docs/members.md § 1) without the role eyebrow.
 private struct RosterRow: View {
     let attendee: Attendee

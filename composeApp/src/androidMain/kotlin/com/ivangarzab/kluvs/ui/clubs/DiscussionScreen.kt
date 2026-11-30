@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.clubs.domain.NoteSaveStatus
 import com.ivangarzab.kluvs.clubs.presentation.AttendeeInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionAttendanceInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsDialog
@@ -41,15 +42,12 @@ import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsSheet
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionHeaderInfo
-import com.ivangarzab.kluvs.clubs.presentation.NoteSaveStatus
 import com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceCard
 import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceRosterSheet
-import com.ivangarzab.kluvs.designsystem.components.attendance.Attendee
-import com.ivangarzab.kluvs.designsystem.components.controls.AttendanceOption
 import com.ivangarzab.kluvs.designsystem.components.fields.AutosaveStatus
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
@@ -64,31 +62,15 @@ import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
-import kotlinx.coroutines.delay
-import kotlinx.datetime.LocalDateTime
-import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDateTime
+import org.koin.compose.viewmodel.koinViewModel
 
 /** How often the "Saved · 5m" age refreshes while the screen is open. */
 private const val SAVED_AGE_TICK_MS = 30_000L
-
-/** Translation at the boundary into the hollow attendance components. */
-private fun AttendanceStatus.toOption(): AttendanceOption = when (this) {
-    AttendanceStatus.YES -> AttendanceOption.YES
-    AttendanceStatus.NO -> AttendanceOption.NO
-    AttendanceStatus.MAYBE -> AttendanceOption.MAYBE
-}
-
-private fun AttendanceOption.toDomain(): AttendanceStatus = when (this) {
-    AttendanceOption.YES -> AttendanceStatus.YES
-    AttendanceOption.NO -> AttendanceStatus.NO
-    AttendanceOption.MAYBE -> AttendanceStatus.MAYBE
-}
-
-private fun AttendeeInfo.toAttendee(): Attendee =
-    Attendee(id = memberId, name = name, handle = handle, avatarUrl = avatarUrl, option = status.toOption(), isOwn = isMe)
 
 /**
  * One discussion's own screen (design-system/docs/screens/discussion.md § Phase 1): the header,

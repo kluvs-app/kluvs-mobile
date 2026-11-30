@@ -5,14 +5,18 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import com.ivangarzab.kluvs.clubs.domain.AUTOSAVE_DELAY_MS
+import com.ivangarzab.kluvs.clubs.domain.AUTOSAVE_RETRY_DELAY_MS
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.DiscussionNoteAutosaver
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
+import com.ivangarzab.kluvs.clubs.domain.NoteSaveStatus
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
@@ -46,6 +50,15 @@ import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -63,15 +76,6 @@ import kotlinx.datetime.LocalDateTime
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
-import kotlin.test.AfterTest
-import kotlin.test.BeforeTest
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertIs
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiscussionDetailsViewModelTest {
@@ -152,20 +156,24 @@ class DiscussionDetailsViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = DiscussionDetailsViewModel(
+    private fun createAutosaver() = DiscussionNoteAutosaver(
+        createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(noteRepository),
+        updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(noteRepository),
+        deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(noteRepository),
+        appScope = appScope,
+    )
+
+    private fun createViewModel(noteAutosaver: DiscussionNoteAutosaver = createAutosaver()) = DiscussionDetailsViewModel(
         getDiscussionDetail = GetDiscussionDetailUseCase(discussionRepository),
         getCachedDiscussion = GetCachedDiscussionUseCase(discussionRepository),
         getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository),
         getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
         setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
         clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
-        createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(noteRepository),
-        updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(noteRepository),
-        deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(noteRepository),
         updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
         deleteDiscussionUseCase = DeleteDiscussionUseCase(discussionRepository),
         formatDateTime = FormatDateTimeUseCase(),
-        appScope = appScope
+        noteAutosaver = noteAutosaver,
     )
 
     private fun loadWith(detail: DiscussionDetail) {
@@ -451,7 +459,8 @@ class DiscussionDetailsViewModelTest {
     @Test
     fun `closing the screen saves unsaved text even after the ViewModel is cleared`() = runTest {
         val store = ViewModelStore()
-        val factory = viewModelFactory { initializer { createViewModel() } }
+        val autosaver = createAutosaver()
+        val factory = viewModelFactory { initializer { createViewModel(autosaver) } }
         val scoped = ViewModelProvider.create(store, factory)[DiscussionDetailsViewModel::class]
         everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail())
         scoped.load(DISCUSSION_ID)
@@ -463,7 +472,26 @@ class DiscussionDetailsViewModelTest {
         response.complete(Result.success(note("Last words")))
 
         verifySuspend(VerifyMode.exactly(1)) { noteRepository.createNote(DISCUSSION_ID, "Last words") }
-        assertIs<NoteSaveStatus.Saved>(scoped.state.value.noteStatus)
+        // The cleared ViewModel no longer mirrors the status; the saver itself finished the save
+        assertIs<NoteSaveStatus.Saved>(autosaver.status.value)
+    }
+
+    @Test
+    fun `a failed save made on close is not retried after the screen is gone`() = runTest {
+        val store = ViewModelStore()
+        val autosaver = createAutosaver()
+        val factory = viewModelFactory { initializer { createViewModel(autosaver) } }
+        val scoped = ViewModelProvider.create(store, factory)[DiscussionDetailsViewModel::class]
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail())
+        scoped.load(DISCUSSION_ID)
+        everySuspend { noteRepository.createNote(DISCUSSION_ID, "Last words") } returns Result.failure(AppError.Timeout)
+
+        scoped.onNoteChange("Last words")
+        store.clear()
+        advanceTimeBy(AUTOSAVE_RETRY_DELAY_MS * 3)
+
+        verifySuspend(VerifyMode.exactly(1)) { noteRepository.createNote(DISCUSSION_ID, "Last words") }
+        assertEquals(NoteSaveStatus.Failed, autosaver.status.value)
     }
 
     @Test

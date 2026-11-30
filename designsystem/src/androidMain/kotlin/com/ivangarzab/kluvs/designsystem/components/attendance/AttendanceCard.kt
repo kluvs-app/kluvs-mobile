@@ -43,20 +43,6 @@ import com.ivangarzab.kluvs.designsystem.theme.statusSuccess
 import com.ivangarzab.kluvs.designsystem.theme.statusSuccessSubtle
 
 /**
- * One member's answer, for [AttendanceCard] and [AttendanceRosterSheet]. Hollow: no domain types.
- *
- * @param isOwn the signed-in member: listed first, marked "(you)" in the roster.
- */
-data class Attendee(
-    val id: String,
-    val name: String,
-    val handle: String?,
-    val avatarUrl: String?,
-    val option: AttendanceOption,
-    val isOwn: Boolean,
-)
-
-/**
  * Attendance card (design-system/docs/attendance.md § 1): a Standard card with two rows split by
  * a divider. Row 1 is the member's own answer ("Are you going?" and the [AttendanceControl]); row 2
  * is everyone else's (an Avatar Stack and the counts), and opens the roster.
@@ -138,10 +124,6 @@ fun AttendanceCard(
         }
     }
 }
-
-/** The member first when they've answered, then Going, Maybe, Not going. */
-private fun List<Attendee>.stackOrder(): List<Attendee> =
-    sortedWith(compareByDescending<Attendee> { it.isOwn }.thenBy { it.option.ordinal })
 
 /** "**5 going** · 2 maybe", or "**5 said yes** · 2 maybe" once past. Zero counts are left out. */
 @Composable
