@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class DiscussionNoteRemoteDataSourceTest {
@@ -35,26 +34,6 @@ class DiscussionNoteRemoteDataSourceTest {
     fun setup() {
         discussionNoteService = mock<DiscussionNoteService>()
         dataSource = DiscussionNoteRemoteDataSourceImpl(discussionNoteService)
-    }
-
-    @Test
-    fun `getNote maps existing note to domain`() = runTest {
-        everySuspend { discussionNoteService.get("disc-1") } returns noteDto
-
-        val result = dataSource.getNote("disc-1")
-
-        assertTrue(result.isSuccess)
-        assertEquals("note-1", result.getOrNull()?.id)
-    }
-
-    @Test
-    fun `getNote returns null when no note exists`() = runTest {
-        everySuspend { discussionNoteService.get("disc-1") } returns null
-
-        val result = dataSource.getNote("disc-1")
-
-        assertTrue(result.isSuccess)
-        assertNull(result.getOrNull())
     }
 
     @Test

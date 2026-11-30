@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.data.local.source
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.model.DiscussionNote
@@ -11,10 +10,8 @@ import com.ivangarzab.kluvs.model.DiscussionNote
  * Handles CRUD operations with the local Room database.
  */
 interface DiscussionNoteLocalDataSource {
-    suspend fun getNote(discussionId: String): DiscussionNote?
     suspend fun insertNote(note: DiscussionNote)
     suspend fun deleteNote(noteId: String)
-    suspend fun getLastFetchedAt(discussionId: String): Long?
     suspend fun deleteAll()
 }
 
@@ -26,10 +23,6 @@ class DiscussionNoteLocalDataSourceImpl(
 ) : DiscussionNoteLocalDataSource {
 
     private val discussionNoteDao = database.discussionNoteDao()
-
-    override suspend fun getNote(discussionId: String): DiscussionNote? {
-        return discussionNoteDao.getNote(discussionId)?.toDomain()
-    }
 
     override suspend fun insertNote(note: DiscussionNote) {
         Bark.v("Inserting discussion note (ID: ${note.id}) into database")
@@ -54,10 +47,6 @@ class DiscussionNoteLocalDataSourceImpl(
                 throw e
             }
         }
-    }
-
-    override suspend fun getLastFetchedAt(discussionId: String): Long? {
-        return discussionNoteDao.getLastFetchedAt(discussionId)
     }
 
     override suspend fun deleteAll() {

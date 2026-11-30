@@ -18,13 +18,6 @@ import com.ivangarzab.kluvs.model.DiscussionNote
 interface DiscussionNoteRemoteDataSource {
 
     /**
-     * Fetches the member's note for the given discussion.
-     *
-     * Returns null inside the [Result] when no note exists yet.
-     */
-    suspend fun getNote(discussionId: String): Result<DiscussionNote?>
-
-    /**
      * Creates a note on a discussion.
      */
     suspend fun createNote(request: DiscussionNoteCreateRequestDto): Result<DiscussionNote>
@@ -43,17 +36,6 @@ interface DiscussionNoteRemoteDataSource {
 class DiscussionNoteRemoteDataSourceImpl(
     private val discussionNoteService: DiscussionNoteService
 ) : DiscussionNoteRemoteDataSource {
-
-    override suspend fun getNote(discussionId: String): Result<DiscussionNote?> {
-        return try {
-            val note = discussionNoteService.get(discussionId)?.toDomain()
-            Bark.d("Fetched note for discussion (ID: $discussionId, Exists: ${note != null})")
-            Result.success(note)
-        } catch (e: Exception) {
-            Bark.e("Failed to fetch note for discussion (ID: $discussionId). Please retry.", e)
-            Result.failure(e)
-        }
-    }
 
     override suspend fun createNote(request: DiscussionNoteCreateRequestDto): Result<DiscussionNote> {
         return try {

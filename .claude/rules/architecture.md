@@ -48,12 +48,18 @@ paths:
 - **Sheets and dialogs are ViewModel state**, never `remember` / `@State` flags, so the same tap opens the same sheet on both platforms and it survives rotation.
   - Each screen's state has `activeSheet: {Screen}Sheet?` and `activeDialog: {Screen}Dialog?`. Both are sealed classes with one case per sheet or dialog; a case carries the ID it's about (`EditDiscussion(discussionId)`). See `ClubDetailsState`.
   - Intents are always `onOpenSheet(sheet)`, `onDismissSheet()`, `onOpenDialog(dialog)` and `onDismissDialog()`, with these exact names (KT-363 moves them into the base ViewModel). Every way of closing calls the dismiss intent: Cancel, the close button, swipe down, back, a tap outside.
-  - A dialog can sit on top of a sheet (delete note over the Notes sheet). Draw dialogs after sheets so they land on top.
+  - A dialog can sit on top of a sheet. Draw dialogs after sheets so they land on top.
   - A form sheet closes from the ViewModel when its save succeeds, via a private `closeSheet(ifShowing = …)` that leaves alone a sheet the user swapped to mid-save. A failed save leaves the sheet open. Because the sheet stays open while saving, ignore a repeat save while one is running.
   - Confirming a dialog closes it right away: the action intent (`onDeleteClub()`) clears `activeDialog` first.
   - What the user is typing inside a sheet can stay in local UI state.
 - Sheets are never navigation destinations: a sheet is a layer over its screen and uses that screen's ViewModel. Only screens can be deep linked into. If a sheet ever needs a deep link, its own ViewModel or its own data, promote it to a full screen destination instead (see `JoinBottomSheet` vs. `JoinScreen`).
 - When a refresh fails, keep the content already on screen and report the failure via a snackbar, not an error page (see `ClubDetailsViewModel`, `MeViewModel`).
+- Keep a ViewModel's private fields few. Inputs loaded together that the screen doesn't show as is go in one private data class (`DiscussionDetailsViewModel.LoadedDiscussion`). Logic with its own queue, timers or retries (an autosave) is a domain class in `feature/*/domain/` that the ViewModel feeds and observes (`DiscussionNoteAutosaver`), not a cluster of `Job`s and a `Mutex` in the ViewModel.
+
+## Models and Composable files
+- A Composable or SwiftUI file holds views only. The models a component or screen takes (hollow component models such as `Attendee`, sealed statuses such as `AutosaveStatus`) live in a `{Family}State.kt` / `{Family}State.swift` next to it (`designsystem/.../attendance/AttendanceState.kt`), together with the pure helpers over them (sorting, grouping).
+- Translation between domain and component types lives in a `{Topic}Mappers.kt` next to the screens that use it (`composeApp/.../ui/clubs/AttendanceMappers.kt`), not in the screen file.
+- Screen state models stay in the feature's `{Screen}State.kt` (`feature/*/presentation/`).
 
 ## iOS bridge
 - Each shared ViewModel gets a `{Name}ViewModelHelper` in `feature/{name}/src/iosMain/.../presentation/`. It extends `BaseViewModelHelper<{Screen}State>` (`core/presentation/src/iosMain/`), which provides `observeState(callback): Closeable`, and adds only 1:1 action passthroughs. Swift sees the concrete state type through the generic base.

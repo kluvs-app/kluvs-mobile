@@ -7,8 +7,6 @@ import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class DiscussionAttendanceLocalDataSourceTest {
 
@@ -18,23 +16,6 @@ class DiscussionAttendanceLocalDataSourceTest {
     private fun setup() {
         fixture = DatabaseMockFixture()
         dataSource = DiscussionAttendanceLocalDataSourceImpl(fixture.database)
-    }
-
-    @Test
-    fun `getMyStatus returns cached status`() = runTest {
-        setup()
-        everySuspend { fixture.discussionAttendanceDao.getAttendance("discussion-1") } returns
-            DiscussionAttendanceEntity("discussion-1", "YES", 0)
-
-        assertEquals(AttendanceStatus.YES, dataSource.getMyStatus("discussion-1"))
-    }
-
-    @Test
-    fun `getMyStatus returns null when not cached`() = runTest {
-        setup()
-        everySuspend { fixture.discussionAttendanceDao.getAttendance("discussion-1") } returns null
-
-        assertNull(dataSource.getMyStatus("discussion-1"))
     }
 
     @Test

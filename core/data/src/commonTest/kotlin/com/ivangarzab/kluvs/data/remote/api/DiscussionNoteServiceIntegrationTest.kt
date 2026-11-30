@@ -27,10 +27,14 @@ class DiscussionNoteServiceIntegrationTest {
     private suspend fun noteService(): DiscussionNoteService =
         DiscussionNoteServiceImpl(createUserAuthedSupabaseClient())
 
+    // The note is read through GET /discussion (`my_note`), the only read clients make
+    private suspend fun discussionService(): DiscussionService =
+        DiscussionServiceImpl(createUserAuthedSupabaseClient())
+
     @Test
-    fun testGetSeededNote() = runTest {
+    fun testDiscussionDetailCarriesSeededNote() = runTest {
         // Given: Ivan has a seeded note on disc-owner-past-1
-        val note = noteService().get("disc-owner-past-1")
+        val note = discussionService().get("disc-owner-past-1").myNote
 
         // Then: the note comes back with full data
         assertNotNull(note, "Seeded note should exist")
@@ -42,9 +46,9 @@ class DiscussionNoteServiceIntegrationTest {
     }
 
     @Test
-    fun testGetNoteWhenNoneExists() = runTest {
+    fun testDiscussionDetailHasNoNoteWhenNoneExists() = runTest {
         // Given: Ivan has no note on disc-owner-future
-        val note = noteService().get("disc-owner-future")
+        val note = discussionService().get("disc-owner-future").myNote
 
         // Then: the backend returns a JSON null, mapped to Kotlin null
         assertNull(note, "No note should exist for disc-owner-future")
@@ -53,6 +57,7 @@ class DiscussionNoteServiceIntegrationTest {
     @Test
     fun testCreateUpdateDeleteNote() = runTest {
         val service = noteService()
+        val discussions = discussionService()
         var noteId: String? = null
         try {
             // When: creating a note on the upcoming discussion
@@ -80,14 +85,14 @@ class DiscussionNoteServiceIntegrationTest {
             // Then: the update persists on re-fetch
             assertEquals("Revised thoughts after more reading", updated.content)
             assertEquals("Revised thoughts after more reading",
-                service.get("disc-owner-upcoming")?.content)
+                discussions.get("disc-owner-upcoming").myNote?.content)
 
             // When: deleting the note (backend responds 204)
             service.delete(noteId)
             noteId = null
 
             // Then: the discussion has no note again
-            assertNull(service.get("disc-owner-upcoming"), "Deleted note should be gone")
+            assertNull(discussions.get("disc-owner-upcoming").myNote, "Deleted note should be gone")
         } finally {
             noteId?.let {
                 try { service.delete(it) } catch (_: Exception) { }

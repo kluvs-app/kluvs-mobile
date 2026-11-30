@@ -5,7 +5,6 @@ import com.ivangarzab.kluvs.api.models.DiscussionAttendanceUpsertRequestDto
 import com.ivangarzab.kluvs.data.remote.api.DiscussionAttendanceService
 import com.ivangarzab.kluvs.data.remote.mappers.toDomain
 import com.ivangarzab.kluvs.data.remote.mappers.toDto
-import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.AttendanceStatus
 
 /**
@@ -17,11 +16,6 @@ import com.ivangarzab.kluvs.model.AttendanceStatus
  * - Wraps results in [Result] for error handling
  */
 interface DiscussionAttendanceRemoteDataSource {
-
-    /**
-     * Fetches the attendance roster for a discussion, including the caller's own RSVP.
-     */
-    suspend fun getRoster(discussionId: String): Result<AttendanceRoster>
 
     /**
      * Sets or updates the member's RSVP for a discussion, returning the stored status.
@@ -37,17 +31,6 @@ interface DiscussionAttendanceRemoteDataSource {
 class DiscussionAttendanceRemoteDataSourceImpl(
     private val discussionAttendanceService: DiscussionAttendanceService
 ) : DiscussionAttendanceRemoteDataSource {
-
-    override suspend fun getRoster(discussionId: String): Result<AttendanceRoster> {
-        return try {
-            val roster = discussionAttendanceService.getRoster(discussionId).toDomain()
-            Bark.d("Fetched attendance roster for discussion (ID: $discussionId, ${roster.responses.size} responses)")
-            Result.success(roster)
-        } catch (e: Exception) {
-            Bark.e("Failed to fetch attendance roster for discussion (ID: $discussionId). Please retry.", e)
-            Result.failure(e)
-        }
-    }
 
     override suspend fun upsertAttendance(
         request: DiscussionAttendanceUpsertRequestDto

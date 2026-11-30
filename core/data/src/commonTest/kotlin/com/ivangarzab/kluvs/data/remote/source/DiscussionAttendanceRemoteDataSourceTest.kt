@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.data.remote.source
 
 import com.ivangarzab.kluvs.api.models.DiscussionAttendanceDto
-import com.ivangarzab.kluvs.api.models.DiscussionAttendanceRosterResponseDto
 import com.ivangarzab.kluvs.api.models.DiscussionAttendanceUpsertRequestDto
 import com.ivangarzab.kluvs.data.remote.api.DiscussionAttendanceService
 import com.ivangarzab.kluvs.model.AttendanceStatus
@@ -25,22 +24,6 @@ class DiscussionAttendanceRemoteDataSourceTest {
     fun setup() {
         discussionAttendanceService = mock<DiscussionAttendanceService>()
         dataSource = DiscussionAttendanceRemoteDataSourceImpl(discussionAttendanceService)
-    }
-
-    @Test
-    fun `getRoster maps roster to domain`() = runTest {
-        everySuspend { discussionAttendanceService.getRoster("disc-1") } returns
-            DiscussionAttendanceRosterResponseDto(
-                responses = emptyList(),
-                myStatus = DiscussionAttendanceRosterResponseDto.MyStatus.maybe,
-                totalMembers = 4
-            )
-
-        val result = dataSource.getRoster("disc-1")
-
-        assertTrue(result.isSuccess)
-        assertEquals(AttendanceStatus.MAYBE, result.getOrNull()?.myStatus)
-        assertEquals(4, result.getOrNull()?.totalMembers)
     }
 
     @Test
@@ -73,13 +56,4 @@ class DiscussionAttendanceRemoteDataSourceTest {
         verifySuspend { discussionAttendanceService.clear("disc-1") }
     }
 
-    @Test
-    fun `getRoster returns failure when service throws`() = runTest {
-        everySuspend { discussionAttendanceService.getRoster("disc-1") } throws
-            Exception("Network error")
-
-        val result = dataSource.getRoster("disc-1")
-
-        assertTrue(result.isFailure)
-    }
 }

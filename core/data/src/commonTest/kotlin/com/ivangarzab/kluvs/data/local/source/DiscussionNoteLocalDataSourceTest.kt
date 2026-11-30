@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.data.local.source
 
 import com.ivangarzab.kluvs.data.DatabaseMockFixture
-import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.entities.DiscussionNoteEntity
 import com.ivangarzab.kluvs.model.DiscussionNote
@@ -9,8 +8,6 @@ import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 class DiscussionNoteLocalDataSourceTest {
 
@@ -32,22 +29,6 @@ class DiscussionNoteLocalDataSourceTest {
         updatedAt = null,
         lastFetchedAt = 0
     )
-
-    @Test
-    fun `getNote returns cached note`() = runTest {
-        setup()
-        everySuspend { fixture.discussionNoteDao.getNote("discussion-1") } returns noteEntity
-
-        assertEquals(noteEntity.toDomain(), dataSource.getNote("discussion-1"))
-    }
-
-    @Test
-    fun `getNote returns null when not cached`() = runTest {
-        setup()
-        everySuspend { fixture.discussionNoteDao.getNote("discussion-1") } returns null
-
-        assertNull(dataSource.getNote("discussion-1"))
-    }
 
     @Test
     fun `insertNote inserts note entity`() = runTest {
