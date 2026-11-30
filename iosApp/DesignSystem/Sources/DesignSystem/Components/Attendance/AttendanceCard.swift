@@ -93,7 +93,7 @@ public struct AttendanceCard: View {
             Rectangle().fill(KluvsTheme.colors.divider).frame(height: 1)
 
             if attendees.isEmpty {
-                Text("Be the first to answer.")
+                Text(isPast ? "Nobody answered." : "Be the first to answer.")
                     .kluvsStyle(KluvsTheme.typography.caption, feature: true)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -185,6 +185,7 @@ private struct AttendanceStatusChip: View {
             VStack(spacing: 16) {
                 AttendanceCard(selected: selected, attendees: attendees, isPast: false, onSelect: { selected = selected == $0 ? nil : $0 }, onOpenRoster: {})
                 AttendanceCard(selected: nil, attendees: [], isPast: false, onSelect: { _ in }, onOpenRoster: {})
+                AttendanceCard(selected: nil, attendees: [], isPast: true, onSelect: { _ in }, onOpenRoster: {})
                 AttendanceCard(selected: .yes, attendees: attendees, isPast: true, onSelect: { _ in }, onOpenRoster: {})
             }
             .padding(20)

@@ -108,7 +108,7 @@ fun AttendanceCard(
 
         if (attendees.isEmpty()) {
             Text(
-                text = "Be the first to answer.",
+                text = if (isPast) "Nobody answered." else "Be the first to answer.",
                 style = KluvsTheme.typography.caption.feature(),
                 color = KluvsTheme.colors.contentMuted,
                 modifier = Modifier.padding(16.dp),
@@ -223,6 +223,7 @@ private fun Preview_AttendanceCard() = KluvsTheme {
             onOpenRoster = {},
         )
         AttendanceCard(selected = null, attendees = emptyList(), isPast = false, onSelect = {}, onOpenRoster = {})
+        AttendanceCard(selected = null, attendees = emptyList(), isPast = true, onSelect = {}, onOpenRoster = {})
         AttendanceCard(selected = AttendanceOption.YES, attendees = attendees, isPast = true, onSelect = {}, onOpenRoster = {})
     }
 }
