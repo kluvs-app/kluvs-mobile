@@ -28,6 +28,9 @@ private extension DiscussionDetailsViewModelWrapper {
 /// the Attendance card, and the member's private notes. Mirrors Android's `DiscussionScreen`.
 struct DiscussionView: View {
     let discussionId: String
+    /// The discussion was deleted here. Called before this screen closes, so the screen it returns
+    /// to can confirm the delete once it's back on screen.
+    var onDeleted: () -> Void = {}
 
     @StateObject private var viewModel = DiscussionDetailsViewModelWrapper()
     @Environment(\.dismiss) private var dismiss
@@ -105,12 +108,17 @@ struct DiscussionView: View {
         .onChange(of: viewModel.note) { _, newValue in
             if !isNoteFocused { noteText = newValue }
         }
-        // Deleted here, or gone on the server: pop back out, then consume the signal
+        // Deleted here: consume the signal, report it, and pop back out
         .onChange(of: viewModel.deletedDiscussionId) { _, newValue in
             if newValue != nil {
                 viewModel.onConsumeDeletedDiscussionId()
+                onDeleted()
                 dismiss()
             }
+        }
+        // Gone on the server: just pop back out
+        .onChange(of: viewModel.isNotFound) { _, newValue in
+            if newValue { dismiss() }
         }
         .kluvsBottomSheet(isPresented: viewModel.isShowing(Shared.DiscussionDetailsSheet.EditDiscussion.shared), header: "Edit Discussion") {
             DiscussionFields(

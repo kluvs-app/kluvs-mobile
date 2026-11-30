@@ -99,6 +99,8 @@ private fun AttendeeInfo.toAttendee(): Attendee =
 fun DiscussionScreen(
     discussionId: String,
     onNavigateBack: () -> Unit,
+    /** The discussion was deleted here; the caller tells the screen it returns to, then pops. */
+    onDiscussionDeleted: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiscussionDetailsViewModel = koinViewModel()
 ) {
@@ -109,12 +111,17 @@ fun DiscussionScreen(
         viewModel.load(discussionId)
     }
 
-    // Deleted here, or gone on the server: pop back out, then consume the signal
+    // Deleted here: consume the signal and report it, so the screen we return to confirms it
     LaunchedEffect(state.deletedDiscussionId) {
         state.deletedDiscussionId?.let {
             viewModel.onConsumeDeletedDiscussionId()
-            onNavigateBack()
+            onDiscussionDeleted()
         }
+    }
+
+    // Gone on the server: just pop back out
+    LaunchedEffect(state.isNotFound) {
+        if (state.isNotFound) onNavigateBack()
     }
 
     ScreenEffectHost(viewModel.screenEffects, snackbarHostState)

@@ -243,7 +243,8 @@ class DiscussionDetailsViewModelTest {
 
         viewModel.load(DISCUSSION_ID)
 
-        assertEquals(DISCUSSION_ID, viewModel.state.value.deletedDiscussionId)
+        assertTrue(viewModel.state.value.isNotFound)
+        assertNull(viewModel.state.value.deletedDiscussionId)
         assertNull(viewModel.state.value.error)
     }
 

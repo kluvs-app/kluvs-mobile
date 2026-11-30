@@ -17,6 +17,7 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     @Published var noteStatus: Shared.NoteSaveStatus = Shared.NoteSaveStatus.Idle.shared
     @Published var isOperationInProgress: Bool = false
     @Published var deletedDiscussionId: String? = nil
+    @Published var isNotFound: Bool = false
 
     // Sheets and dialogs — owned by the shared ViewModel, see DiscussionDetailsState.activeSheet
     @Published var activeSheet: Shared.DiscussionDetailsSheet? = nil
@@ -46,6 +47,7 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
                 self.noteStatus = state.noteStatus
                 self.isOperationInProgress = state.isOperationInProgress
                 self.deletedDiscussionId = state.deletedDiscussionId
+                self.isNotFound = state.isNotFound
                 self.activeSheet = state.activeSheet
                 self.activeDialog = state.activeDialog
             }

@@ -104,6 +104,18 @@ class MeViewModel(
     }
 
     /**
+     * The Discussion screen deleted a discussion and closed, landing back here. The delete already
+     * dropped it from the cache, so reload from there, then confirm once Up Next no longer shows it.
+     */
+    fun onDiscussionDeleted() {
+        viewModelScope.launch {
+            refresh()
+            loadUserDataJob?.join()
+            send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
+        }
+    }
+
+    /**
      * Saves the signed-in member's reading progress on the given session's shelf item.
      *
      * Unlike a full refresh, only the affected shelf row is patched in state.

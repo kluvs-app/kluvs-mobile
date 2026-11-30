@@ -643,6 +643,18 @@ class ClubDetailsViewModel(
         }
     }
 
+    /**
+     * The Discussion screen deleted a discussion and closed, landing back here. The delete already
+     * dropped it from the cache, so reload from there, then confirm once the timeline shows it gone.
+     */
+    fun onDiscussionDeleted() {
+        viewModelScope.launch {
+            refresh(forceRefresh = false)
+            loadClubDataJob?.join()
+            send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
+        }
+    }
+
     fun onDeleteDiscussion(discussionId: String) {
         onDismissDialog()
         val role = currentState.userRole ?: return

@@ -54,6 +54,9 @@ struct ClubsView: View {
     @StateObject private var viewModel = ClubDetailsViewModelWrapper()
     @StateObject private var joinViewModel = JoinViewModelWrapper()
     @State private var path = NavigationPath()
+    /// Set when the Discussion screen deletes its discussion; handled once the club is back on
+    /// screen, so its snackbar listener is attached again.
+    @State private var discussionWasDeleted = false
     @State private var newClubName = ""
 
     private var isEmptyScreenState: Bool {
@@ -118,9 +121,15 @@ struct ClubsView: View {
                 ClubDetailView(userId: userId, viewModel: viewModel, onOpenDiscussion: { discussionId in
                     path.append(DiscussionRoute(discussionId: discussionId))
                 })
+                .onAppear {
+                    if discussionWasDeleted {
+                        discussionWasDeleted = false
+                        viewModel.onDiscussionDeleted()
+                    }
+                }
             }
             .navigationDestination(for: DiscussionRoute.self) { route in
-                DiscussionView(discussionId: route.discussionId)
+                DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
             }
         }
         .onAppear {

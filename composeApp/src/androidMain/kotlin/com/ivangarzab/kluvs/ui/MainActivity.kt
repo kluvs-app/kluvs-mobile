@@ -220,8 +220,12 @@ fun MainNavHost(
                     },
                 )
             }
-            composable(NavDestinations.MAIN) {
+            composable(NavDestinations.MAIN) { mainEntry ->
                 val userId = (navState as? NavigationState.Authenticated)?.userId
+                // Set by the Discussion route when it deletes its discussion and pops back here
+                val discussionDeleted by mainEntry.savedStateHandle
+                    .getStateFlow(NavDestinations.DISCUSSION_DELETED_RESULT, false)
+                    .collectAsState()
                 if (userId != null) {
                     MainScreen(
                         userId = userId,
@@ -232,6 +236,10 @@ fun MainNavHost(
                         },
                         onNavigateToDiscussion = { discussionId ->
                             navController.navigate(NavDestinations.discussionRoute(discussionId))
+                        },
+                        discussionDeleted = discussionDeleted,
+                        onDiscussionDeletedHandled = {
+                            mainEntry.savedStateHandle[NavDestinations.DISCUSSION_DELETED_RESULT] = false
                         },
                     )
                 }
@@ -251,7 +259,12 @@ fun MainNavHost(
                 DiscussionScreen(
                     modifier = Modifier.fillMaxSize(),
                     discussionId = discussionId,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onDiscussionDeleted = {
+                        navController.previousBackStackEntry?.savedStateHandle
+                            ?.set(NavDestinations.DISCUSSION_DELETED_RESULT, true)
+                        navController.popBackStack()
+                    },
                 )
             }
             // Reached only from an invite App Link (see handleDeepLinkIntent). "Join with a
@@ -308,6 +321,8 @@ object NavDestinations {
     const val DISCUSSION = "discussion"
     const val DISCUSSION_ID_ARG = "discussionId"
     const val DISCUSSION_ROUTE = "$DISCUSSION/{$DISCUSSION_ID_ARG}"
+    /** Result key the Discussion route sets on the entry it pops back to after a delete. */
+    const val DISCUSSION_DELETED_RESULT = "discussionDeleted"
 
     /** Route to the Join screen with [token] pre-filled from an invite deep link. */
     fun joinRoute(token: String): String = "$JOIN?$JOIN_TOKEN_ARG=$token"

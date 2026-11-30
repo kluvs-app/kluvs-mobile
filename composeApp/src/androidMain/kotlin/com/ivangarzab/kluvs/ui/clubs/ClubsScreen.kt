@@ -88,6 +88,9 @@ fun ClubsScreen(
     userId: String,
     initialClubId: String? = null,
     onNavigateToDiscussion: (discussionId: String) -> Unit = {},
+    /** A discussion was just deleted on the Discussion screen and it popped back here. */
+    discussionDeleted: Boolean = false,
+    onDiscussionDeletedHandled: () -> Unit = {},
     viewModel: ClubDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
@@ -106,6 +109,14 @@ fun ClubsScreen(
     }
 
     ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+
+    // After the screen-effect listener, so the confirmation snackbar has someone to show it
+    LaunchedEffect(discussionDeleted) {
+        if (discussionDeleted) {
+            onDiscussionDeletedHandled()
+            viewModel.onDiscussionDeleted()
+        }
+    }
 
     // Navigate into a just-created club, then consume the signal
     LaunchedEffect(state.createdClubId) {

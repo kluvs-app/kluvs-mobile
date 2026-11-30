@@ -123,7 +123,7 @@ class DiscussionDetailsViewModel(
                     when {
                         error.toAppError() is AppError.NotFound -> {
                             isDeleted = true
-                            updateState { it.copy(isLoading = false, isRefreshing = false, deletedDiscussionId = id) }
+                            updateState { it.copy(isLoading = false, isRefreshing = false, isNotFound = true) }
                         }
                         isRefresh -> {
                             updateState { it.copy(isRefreshing = false) }
@@ -335,7 +335,10 @@ class DiscussionDetailsViewModel(
         }
     }
 
-    /** Deletes the discussion, then sets [DiscussionDetailsState.deletedDiscussionId] so the UI pops back. */
+    /**
+     * Deletes the discussion, then sets [DiscussionDetailsState.deletedDiscussionId] so the UI pops
+     * back. The success snackbar belongs to the screen it returns to: this one is gone by then.
+     */
     fun onDeleteDiscussion() {
         onDismissDialog()
         val id = discussionId ?: return
@@ -348,7 +351,6 @@ class DiscussionDetailsViewModel(
                     debounceJob?.cancel()
                     retryJob?.cancel()
                     updateState { it.copy(isOperationInProgress = false, deletedDiscussionId = id) }
-                    send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Delete discussion. ${error.message}", error)

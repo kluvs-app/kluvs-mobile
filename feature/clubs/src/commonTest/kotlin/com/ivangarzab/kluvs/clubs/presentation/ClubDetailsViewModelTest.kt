@@ -599,6 +599,28 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
+    fun `onDiscussionDeleted reloads the club from cache then confirms the delete`() = runTest {
+        val effects = collectScreenEffects()
+        val clubId = "club-1"
+        val club = Club(
+            id = clubId, name = "Some Club", serverId = null, discordChannel = null,
+            members = emptyList(), activeSession = null, pastSessions = emptyList(),
+            shameList = emptyList(), role = Role.OWNER
+        )
+        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
+        viewModel.loadUserClubs("u1")
+        // The delete on the Discussion screen already updated the cached club
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club.copy(name = "Reloaded Club"))
+
+        viewModel.onDiscussionDeleted()
+
+        assertEquals("Reloaded Club", viewModel.state.value.currentClubDetails?.clubName)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
+    }
+
+    @Test
     fun `onLeaveClub sets leftClubId and removes the club from availableClubs on success`() = runTest {
         val effects = collectScreenEffects()
         val clubId = "club-1"

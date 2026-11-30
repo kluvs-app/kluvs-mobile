@@ -352,6 +352,21 @@ class MeViewModelTest {
     }
 
     @Test
+    fun `onDiscussionDeleted reloads the member data then confirms the delete`() = runTest {
+        val effects = collectScreenEffects()
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        viewModel.loadUserData(userId)
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member.copy(name = "Alice B"))
+
+        viewModel.onDiscussionDeleted()
+
+        assertEquals("Alice B", viewModel.state.value.profile?.name)
+        assertEquals(SnackbarTone.SUCCESS, effects.singleSnackbar().tone)
+    }
+
+    @Test
     fun `refresh does nothing when no userId has been loaded`() = runTest {
         // Given - No data loaded yet
         val initialState = viewModel.state.value

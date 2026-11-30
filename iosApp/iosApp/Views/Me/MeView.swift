@@ -13,6 +13,9 @@ struct MeView: View {
     @State private var progressLastAutoTriggerValue: String? = nil
     @State private var progressSheetHeader = "Track Progress"
     @State private var path = NavigationPath()
+    /// Set when the Discussion screen deletes its discussion; handled once Me is back on screen,
+    /// so its snackbar listener is attached again.
+    @State private var discussionWasDeleted = false
 
     /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeSheet`.
     private var editingShelfItem: Binding<Shared.ShelfItem?> {
@@ -31,7 +34,7 @@ struct MeView: View {
             content
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: DiscussionRoute.self) { route in
-                    DiscussionView(discussionId: route.discussionId)
+                    DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
                 }
         }
     }
@@ -145,7 +148,13 @@ struct MeView: View {
         }
         .screenEffects(viewModel.screenEffectSource)
         .onAppear {
-            viewModel.loadUserData(userId: userId)
+            if discussionWasDeleted {
+                // Reloads too, then confirms the delete
+                discussionWasDeleted = false
+                viewModel.onDiscussionDeleted()
+            } else {
+                viewModel.loadUserData(userId: userId)
+            }
         }
         .kluvsConfirmationDialog(
             isPresented: Binding(get: { viewModel.activeDialog == MeDialog.SignOut.shared }, set: { _ in }),

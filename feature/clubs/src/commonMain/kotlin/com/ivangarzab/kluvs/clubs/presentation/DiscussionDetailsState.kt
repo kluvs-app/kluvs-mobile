@@ -26,10 +26,12 @@ data class DiscussionDetailsState(
     val noteStatus: NoteSaveStatus = NoteSaveStatus.Idle,
     val isOperationInProgress: Boolean = false,
     /**
-     * ID of the discussion once it's gone (deleted here, or not found on the server), consumed by
-     * the UI to navigate back out of this screen.
+     * ID of the discussion once it's deleted here, consumed by the UI to navigate back out of this
+     * screen and tell the screen it returns to, which confirms the delete and refreshes its list.
      */
     val deletedDiscussionId: String? = null,
+    /** The discussion no longer exists on the server: the UI navigates back, with no confirmation. */
+    val isNotFound: Boolean = false,
     val activeSheet: DiscussionDetailsSheet? = null,
     val activeDialog: DiscussionDetailsDialog? = null
 )

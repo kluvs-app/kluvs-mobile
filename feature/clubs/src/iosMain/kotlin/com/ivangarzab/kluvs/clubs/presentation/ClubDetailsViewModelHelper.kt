@@ -27,6 +27,7 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     fun loadClubData(clubId: String) = viewModel.loadClubData(clubId)
     fun selectClub(clubId: String) = viewModel.selectClub(clubId)
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
+    fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
 
     // Club creation
     fun onCreateClub(userId: String, name: String) = viewModel.onCreateClub(userId, name)
