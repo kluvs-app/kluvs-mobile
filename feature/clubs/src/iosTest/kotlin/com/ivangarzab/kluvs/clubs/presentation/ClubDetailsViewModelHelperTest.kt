@@ -1,21 +1,16 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
-import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAttendanceRosterUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
@@ -24,11 +19,9 @@ import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
-import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
@@ -36,8 +29,6 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BookRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
-import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
-import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
@@ -76,8 +67,6 @@ class ClubDetailsViewModelHelperTest {
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var progressRepository: ProgressRepository
     private lateinit var discussionRepository: DiscussionRepository
-    private lateinit var discussionAttendanceRepository: DiscussionAttendanceRepository
-    private lateinit var discussionNoteRepository: DiscussionNoteRepository
     private lateinit var bookRepository: BookRepository
     private lateinit var viewModel: ClubDetailsViewModel
     private lateinit var testScope: CoroutineScope
@@ -95,8 +84,6 @@ class ClubDetailsViewModelHelperTest {
         avatarRepository = mock<AvatarRepository>()
         progressRepository = mock<ProgressRepository>()
         discussionRepository = mock<DiscussionRepository>()
-        discussionAttendanceRepository = mock<DiscussionAttendanceRepository>()
-        discussionNoteRepository = mock<DiscussionNoteRepository>()
         bookRepository = mock<BookRepository>()
 
         // Create test scope
@@ -133,14 +120,7 @@ class ClubDetailsViewModelHelperTest {
             updateMemberRoleUseCase = UpdateMemberRoleUseCase(memberRepository),
             removeMemberUseCase = RemoveMemberUseCase(memberRepository),
             leaveClubUseCase = LeaveClubUseCase(memberRepository),
-            transferOwnershipUseCase = TransferOwnershipUseCase(memberRepository),
-            getAttendanceRosterUseCase = GetAttendanceRosterUseCase(discussionAttendanceRepository),
-            setAttendanceUseCase = SetAttendanceUseCase(discussionAttendanceRepository),
-            clearAttendanceUseCase = ClearAttendanceUseCase(discussionAttendanceRepository),
-            getDiscussionNoteUseCase = GetDiscussionNoteUseCase(discussionNoteRepository),
-            createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(discussionNoteRepository),
-            updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(discussionNoteRepository),
-            deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(discussionNoteRepository)
+            transferOwnershipUseCase = TransferOwnershipUseCase(memberRepository)
         )
 
         // Start Koin with test module
@@ -275,6 +255,24 @@ class ClubDetailsViewModelHelperTest {
 
         // Then - verify refresh was called (state should still be valid)
         assertNotNull(viewModel.state.value)
+    }
+
+    @Test
+    fun `onOpenSheet and onDismissSheet pass through to the ViewModel`() = runTest {
+        helper.onOpenSheet(ClubDetailsSheet.EditDiscussion("d1"))
+        assertEquals(ClubDetailsSheet.EditDiscussion("d1"), viewModel.state.value.activeSheet)
+
+        helper.onDismissSheet()
+        assertNull(viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `onOpenDialog and onDismissDialog pass through to the ViewModel`() = runTest {
+        helper.onOpenDialog(ClubDetailsDialog.LeaveClub)
+        assertEquals(ClubDetailsDialog.LeaveClub, viewModel.state.value.activeDialog)
+
+        helper.onDismissDialog()
+        assertNull(viewModel.state.value.activeDialog)
     }
 
     @Test

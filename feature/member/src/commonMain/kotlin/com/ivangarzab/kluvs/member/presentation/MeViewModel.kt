@@ -1,9 +1,11 @@
 package com.ivangarzab.kluvs.member.presentation
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
+import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.error.DisplayError
+import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
@@ -11,17 +13,14 @@ import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
 import com.ivangarzab.kluvs.member.domain.GetUserStatisticsUseCase
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
+import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.TimeSource
 
 /**
- * The purpose of this [ViewModel] class is to serve the Me screen.
+ * The purpose of this ViewModel is to serve the Me screen.
  */
 class MeViewModel(
     private val getCurrentUserProfile: GetCurrentUserProfileUseCase,
@@ -30,10 +29,7 @@ class MeViewModel(
     private val getReadingLog: GetReadingLogUseCase,
     private val saveProgressUseCase: SaveProgressUseCase,
     private val signOutUseCase: SignOutUseCase,
-) : ViewModel() {
-
-    private val _state = MutableStateFlow(MeState())
-    val state: StateFlow<MeState> = _state.asStateFlow()
+) : BaseViewModel<MeState>(MeState()) {
 
     private var currentUserId: String? = null
     private var loadUserDataJob: Job? = null
@@ -45,7 +41,14 @@ class MeViewModel(
         // can't finish out of order and let an older, staler result land last.
         loadUserDataJob?.cancel()
         loadUserDataJob = viewModelScope.launch {
-            _state.update { it.copy(isLoading = true, error = null) }
+            // Only the first load takes over the screen. A reload with content on screen (returning
+            // to the tab, coming back from a pushed screen) runs in the background, and shows the
+            // pull-to-refresh indicator only when the user pulled (forceRefresh).
+            if (currentState.profile == null) {
+                updateState { it.copy(isLoading = true, error = null) }
+            } else {
+                updateState { it.copy(isRefreshing = forceRefresh, error = null) }
+            }
             val loadStart = TimeSource.Monotonic.markNow()
 
             // Launch all 3 UseCase calls in parallel
@@ -60,43 +63,56 @@ class MeViewModel(
 
             // Aggregate errors
             val errors = listOfNotNull(
-                profileResult.exceptionOrNull()?.toDisplayMessage(),
-                statsResult.exceptionOrNull()?.toDisplayMessage(),
-                shelfResult.exceptionOrNull()?.toDisplayMessage()
+                profileResult.exceptionOrNull()?.toDisplayError(),
+                statsResult.exceptionOrNull()?.toDisplayError(),
+                shelfResult.exceptionOrNull()?.toDisplayError()
             )
             val error = when {
                 errors.isEmpty() -> null
                 errors.distinct().size == 1 -> errors.first() // All errors are identical
-                else -> "Multiple things went wrong. Please try again."
+                else -> DisplayError("Multiple things went wrong. Please try again.")
             }
             // A profile that's already on screen is never replaced by an error page: a failed
             // (re)load keeps the existing content and reports the failure through the snackbar.
-            val hadContent = _state.value.profile != null
+            val hadContent = currentState.profile != null
             error?.let { e ->
-                Bark.e("Failed to fetch member details (ID: $userId). ${if (hadContent) "Keeping what's on screen." else "Showing error."}", Exception(e))
+                Bark.e("Failed to fetch member details (ID: $userId). ${if (hadContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
             } ?: Bark.i("Successfully loaded member details (ID: $userId)")
             Bark.d("Me load took ${loadStart.elapsedNow().inWholeMilliseconds} ms (ID: $userId, forceRefresh=$forceRefresh)")
 
             // Update state with all results. When keeping content, each piece only changes if
             // its fetch succeeded.
             val onYourShelf = shelfResult.getOrNull()
-            _state.update {
+            updateState {
                 it.copy(
                     isLoading = false,
+                    isRefreshing = false,
                     error = if (hadContent) null else error,
-                    snackbarError = if (hadContent && error != null) error else it.snackbarError,
                     profile = profileResult.getOrNull() ?: if (hadContent) it.profile else null,
                     statistics = statsResult.getOrNull() ?: if (hadContent) it.statistics else null,
                     shelf = onYourShelf?.shelf ?: if (hadContent) it.shelf else emptyList(),
                     upNext = if (onYourShelf != null) onYourShelf.upNext else if (hadContent) it.upNext else null
                 )
             }
+            if (hadContent && error != null) send(ScreenEffect.ShowSnackbar.error(error.message))
         }
     }
 
     fun refresh(forceRefresh: Boolean = false) {
         Bark.d("Refreshing member data (forceRefresh=$forceRefresh)")
         currentUserId?.let { loadUserData(it, forceRefresh) }
+    }
+
+    /**
+     * The Discussion screen deleted a discussion and closed, landing back here. The delete already
+     * dropped it from the cache, so reload from there, then confirm once Up Next no longer shows it.
+     */
+    fun onDiscussionDeleted() {
+        viewModelScope.launch {
+            refresh()
+            loadUserDataJob?.join()
+            send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
+        }
     }
 
     /**
@@ -111,7 +127,7 @@ class MeViewModel(
         percentComplete: Float?,
         markFinished: Boolean
     ) {
-        val item = _state.value.shelf.find { it.sessionId == sessionId } ?: return
+        val item = currentState.shelf.find { it.sessionId == sessionId } ?: return
         viewModelScope.launch {
             saveProgressUseCase(
                 SaveProgressUseCase.Params(
@@ -126,51 +142,64 @@ class MeViewModel(
                 )
             )
                 .onSuccess { updated ->
-                    _state.update { s ->
+                    updateState { s ->
                         s.copy(shelf = s.shelf.map { if (it.sessionId == sessionId) it.copy(ownProgress = updated) else it })
                     }
+                    closeSheet(ifShowing = MeSheet.UpdateProgress(sessionId))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Progress update (Session ID: $sessionId). ${error.message}", error)
-                    _state.update { it.copy(snackbarError = error.toDisplayMessage()) }
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
     }
 
-    fun onReadingLogClicked() {
-        _state.update { it.copy(showReadingLog = true) }
-        if (_state.value.readingLog != null) return
-
-        viewModelScope.launch {
-            _state.update { it.copy(isReadingLogLoading = true) }
-            getReadingLog()
-                .onSuccess { log -> _state.update { it.copy(readingLog = log, isReadingLogLoading = false) } }
-                .onFailure { error ->
-                    Bark.e("Failed to load reading log. ${error.message}", error)
-                    _state.update { it.copy(isReadingLogLoading = false, snackbarError = error.toDisplayMessage()) }
-                }
-        }
+    /** Opens [sheet], replacing any sheet already open. The reading log loads the first time it opens. */
+    fun onOpenSheet(sheet: MeSheet) {
+        updateState { it.copy(activeSheet = sheet) }
+        if (sheet == MeSheet.ReadingLog) loadReadingLog()
     }
 
-    fun onReadingLogDismissed() {
-        _state.update { it.copy(showReadingLog = false) }
+    /** Closes the open sheet: Cancel, the close button, swipe down, back, or a tap outside. */
+    fun onDismissSheet() {
+        updateState { it.copy(activeSheet = null) }
     }
 
-    fun onSignOutClicked() {
-        _state.update { it.copy(showLogoutConfirmation = true) }
+    /** Opens [dialog] on top of the screen. */
+    fun onOpenDialog(dialog: MeDialog) {
+        updateState { it.copy(activeDialog = dialog) }
     }
 
-    fun onSignOutDialogDismissed() {
-        _state.update { it.copy(showLogoutConfirmation = false) }
+    /** Closes the open dialog. Confirming a dialog closes it too. */
+    fun onDismissDialog() {
+        updateState { it.copy(activeDialog = null) }
     }
 
     fun onSignOutDialogConfirmed() = viewModelScope.launch {
         Bark.i("Signing out user")
-        _state.update { it.copy(showLogoutConfirmation = false) }
+        onDismissDialog()
         signOutUseCase()
     }
 
-    fun clearSnackbarError() {
-        _state.update { it.copy(snackbarError = null) }
+    private fun loadReadingLog() {
+        if (currentState.readingLog != null) return
+        viewModelScope.launch {
+            updateState { it.copy(isReadingLogLoading = true) }
+            getReadingLog()
+                .onSuccess { log -> updateState { it.copy(readingLog = log, isReadingLogLoading = false) } }
+                .onFailure { error ->
+                    Bark.e("Failed to load reading log. ${error.message}", error)
+                    updateState { it.copy(isReadingLogLoading = false) }
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                }
+        }
+    }
+
+    /**
+     * Closes the open sheet after a successful save, but only if it's still [ifShowing]. The user
+     * may have dismissed it mid-save and opened another one, which must stay open.
+     */
+    private fun closeSheet(ifShowing: MeSheet) {
+        updateState { if (it.activeSheet == ifShowing) it.copy(activeSheet = null) else it }
     }
 }

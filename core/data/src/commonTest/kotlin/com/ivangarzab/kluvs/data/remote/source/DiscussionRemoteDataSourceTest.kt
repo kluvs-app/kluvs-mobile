@@ -1,6 +1,9 @@
 package com.ivangarzab.kluvs.data.remote.source
 
+import com.ivangarzab.kluvs.api.models.BookSummaryDto
+import com.ivangarzab.kluvs.api.models.DiscussionAttendanceRosterResponseDto
 import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
+import com.ivangarzab.kluvs.api.models.DiscussionDetailDto
 import com.ivangarzab.kluvs.api.models.DiscussionDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
 import com.ivangarzab.kluvs.data.remote.api.DiscussionService
@@ -32,6 +35,35 @@ class DiscussionRemoteDataSourceTest {
     fun setup() {
         discussionService = mock<DiscussionService>()
         dataSource = DiscussionRemoteDataSourceImpl(discussionService)
+    }
+
+    @Test
+    fun `getDiscussion maps the detail to domain`() = runTest {
+        val detailDto = DiscussionDetailDto(
+            id = "disc-1",
+            sessionId = "session-1",
+            title = "Chapter 1 discussion",
+            scheduledAt = "2026-08-01T18:00:00",
+            location = "Library",
+            clubId = "club-1",
+            book = BookSummaryDto(id = 1, title = "Dune", pageCount = null, imageUrl = null),
+            myRole = DiscussionDetailDto.MyRole.owner,
+            attendance = DiscussionAttendanceRosterResponseDto(responses = emptyList(), myStatus = null, totalMembers = 2),
+            myNote = null
+        )
+        everySuspend { discussionService.get("disc-1") } returns detailDto
+
+        val result = dataSource.getDiscussion("disc-1")
+
+        assertEquals("club-1", result.getOrNull()?.clubId)
+        assertEquals("Library", result.getOrNull()?.discussion?.location)
+    }
+
+    @Test
+    fun `getDiscussion returns failure when service throws`() = runTest {
+        everySuspend { discussionService.get("disc-1") } throws RuntimeException("404")
+
+        assertTrue(dataSource.getDiscussion("disc-1").isFailure)
     }
 
     @Test

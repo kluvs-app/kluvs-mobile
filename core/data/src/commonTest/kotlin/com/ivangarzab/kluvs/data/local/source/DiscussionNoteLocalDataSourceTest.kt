@@ -7,10 +7,10 @@ import com.ivangarzab.kluvs.database.entities.DiscussionNoteEntity
 import com.ivangarzab.kluvs.model.DiscussionNote
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
-import kotlinx.coroutines.test.runTest
+import dev.mokkery.verifySuspend
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlinx.coroutines.test.runTest
 
 class DiscussionNoteLocalDataSourceTest {
 
@@ -34,7 +34,7 @@ class DiscussionNoteLocalDataSourceTest {
     )
 
     @Test
-    fun `getNote returns cached note`() = runTest {
+    fun `getNote returns the cached note`() = runTest {
         setup()
         everySuspend { fixture.discussionNoteDao.getNote("discussion-1") } returns noteEntity
 
@@ -42,11 +42,12 @@ class DiscussionNoteLocalDataSourceTest {
     }
 
     @Test
-    fun `getNote returns null when not cached`() = runTest {
+    fun `replaceNote with no note clears the discussion's cached note`() = runTest {
         setup()
-        everySuspend { fixture.discussionNoteDao.getNote("discussion-1") } returns null
 
-        assertNull(dataSource.getNote("discussion-1"))
+        dataSource.replaceNote("discussion-1", null)
+
+        verifySuspend { fixture.discussionNoteDao.deleteNoteForDiscussion("discussion-1") }
     }
 
     @Test

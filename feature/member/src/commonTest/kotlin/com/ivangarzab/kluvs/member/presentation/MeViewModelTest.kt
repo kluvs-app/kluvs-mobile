@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.member.presentation
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import kotlinx.coroutines.CompletableDeferred
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
@@ -36,6 +37,8 @@ import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
 import com.ivangarzab.kluvs.member.domain.GetUserStatisticsUseCase
+import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
@@ -44,8 +47,13 @@ import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import dev.mokkery.verify.VerifyMode
+import dev.mokkery.verifySuspend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import dev.mokkery.answering.calls
@@ -245,7 +253,7 @@ class MeViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong. Please try again.", state.error)
+        assertEquals("Something went wrong. Please try again.", state.error?.message)
         assertNull(state.profile)
         assertNull(state.statistics)
         assertTrue(state.shelf.isEmpty())
@@ -304,6 +312,61 @@ class MeViewModelTest {
     }
 
     @Test
+    fun `reloading with content on screen keeps the loader off`() = runTest {
+        // Given - a first load has put the profile on screen
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        viewModel.loadUserData(userId)
+
+        // When - the screen reappears and reloads while the request is still in flight
+        val pending = CompletableDeferred<Result<Member>>()
+        everySuspend { memberRepository.getMemberByUserId(userId) } calls { pending.await() }
+        viewModel.loadUserData(userId)
+
+        // Then - the content stays, with no loader and no pull-to-refresh indicator
+        assertFalse(viewModel.state.value.isLoading)
+        assertFalse(viewModel.state.value.isRefreshing)
+        assertEquals("member-1", viewModel.state.value.profile?.memberId)
+        pending.complete(Result.success(member))
+    }
+
+    @Test
+    fun `pull to refresh shows the refresh indicator until the load finishes`() = runTest {
+        // Given - a first load has put the profile on screen
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        viewModel.loadUserData(userId)
+
+        // When - the user pulls to refresh
+        val pending = CompletableDeferred<Result<Member>>()
+        everySuspend { memberRepository.getMemberByUserId(userId, forceRefresh = true) } calls { pending.await() }
+        viewModel.refresh(forceRefresh = true)
+
+        // Then - the indicator shows over the content, then clears
+        assertTrue(viewModel.state.value.isRefreshing)
+        assertFalse(viewModel.state.value.isLoading)
+        pending.complete(Result.success(member))
+        assertFalse(viewModel.state.value.isRefreshing)
+    }
+
+    @Test
+    fun `onDiscussionDeleted reloads the member data then confirms the delete`() = runTest {
+        val effects = collectScreenEffects()
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        viewModel.loadUserData(userId)
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member.copy(name = "Alice B"))
+
+        viewModel.onDiscussionDeleted()
+
+        assertEquals("Alice B", viewModel.state.value.profile?.name)
+        assertEquals(SnackbarTone.SUCCESS, effects.singleSnackbar().tone)
+    }
+
+    @Test
     fun `refresh does nothing when no userId has been loaded`() = runTest {
         // Given - No data loaded yet
         val initialState = viewModel.state.value
@@ -325,7 +388,7 @@ class MeViewModelTest {
 
         // Load data with error
         viewModel.loadUserData(userId)
-        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error)
+        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
 
         // Given - Now succeed
         val member = Member(
@@ -419,6 +482,8 @@ class MeViewModelTest {
         )
         everySuspend { progressRepository.createProgress(any(), any(), any(), any(), any()) } returns Result.success(updatedProgress)
 
+        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+
         // When
         viewModel.onSaveProgress("s1", ProgressType.PAGE, 100, null, false)
 
@@ -426,6 +491,27 @@ class MeViewModelTest {
         val item = viewModel.state.value.shelf.first { it.sessionId == "s1" }
         assertEquals("p1", item.ownProgress?.progressId)
         assertEquals("100 of 200 pages", item.ownProgress?.label)
+        assertNull(viewModel.state.value.activeSheet, "A successful save closes the progress sheet")
+    }
+
+    @Test
+    fun `a failed progress save leaves the sheet open`() = runTest {
+        val effects = collectScreenEffects()
+        val userId = "user-123"
+        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = listOf(Club(id = "club-1", name = "Club")))
+        val book = Book("book-1", "Test Book", "Author", null, 2024, null, pageCount = 200)
+        val session = Session(id = "s1", clubId = "club-1", book = book, dueDate = null, discussions = emptyList())
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(Club(id = "club-1", name = "Club", activeSession = session))
+        viewModel.loadUserData(userId)
+        everySuspend { progressRepository.createProgress(any(), any(), any(), any(), any()) } returns
+            Result.failure(AppError.Timeout)
+        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+
+        viewModel.onSaveProgress("s1", ProgressType.PAGE, 100, null, false)
+
+        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.state.value.activeSheet)
+        assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
     }
 
     @Test
@@ -438,7 +524,7 @@ class MeViewModelTest {
     }
 
     @Test
-    fun `onReadingLogClicked shows the sheet and loads the log once`() = runTest {
+    fun `opening the reading log shows the sheet and loads the log once`() = runTest {
         // Given
         val log = ReadingLog(
             active = listOf(ReadingLogEntry(sessionId = "s1", book = BookSummary(id = "b1", title = "Dune", author = "Herbert"), club = ClubPreview(id = "c1", name = "Club"))),
@@ -447,38 +533,53 @@ class MeViewModelTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.success(log)
 
         // When
-        viewModel.onReadingLogClicked()
+        viewModel.onOpenSheet(MeSheet.ReadingLog)
 
         // Then
         val state = viewModel.state.value
-        assertTrue(state.showReadingLog)
+        assertEquals(MeSheet.ReadingLog, state.activeSheet)
         assertEquals(log, state.readingLog)
         assertFalse(state.isReadingLogLoading)
     }
 
     @Test
-    fun `onReadingLogDismissed hides the sheet`() = runTest {
+    fun `onDismissSheet hides the reading log`() = runTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.success(ReadingLog(emptyList(), emptyList()))
-        viewModel.onReadingLogClicked()
+        viewModel.onOpenSheet(MeSheet.ReadingLog)
 
-        viewModel.onReadingLogDismissed()
+        viewModel.onDismissSheet()
 
-        assertFalse(viewModel.state.value.showReadingLog)
+        assertNull(viewModel.state.value.activeSheet)
     }
 
     @Test
-    fun `clearSnackbarError clears the error state`() = runTest {
-        // Given: a reading log failure sets snackbarError
-        val exception = AppError.Timeout
-        everySuspend { sessionRepository.getReadingLog() } returns Result.failure(exception)
-        viewModel.onReadingLogClicked()
-        assertEquals("That took too long. Please try again.", viewModel.state.value.snackbarError)
+    fun `opening the progress sheet does not load the reading log`() = runTest {
+        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+
+        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.state.value.activeSheet)
+        verifySuspend(VerifyMode.not) { sessionRepository.getReadingLog() }
+    }
+
+    @Test
+    fun `onOpenDialog shows the sign-out confirmation and onDismissDialog hides it`() = runTest {
+        viewModel.onOpenDialog(MeDialog.SignOut)
+        assertEquals(MeDialog.SignOut, viewModel.state.value.activeDialog)
+
+        viewModel.onDismissDialog()
+        assertNull(viewModel.state.value.activeDialog)
+    }
+
+    @Test
+    fun `a failed reading log load shows an error snackbar`() = runTest {
+        // Given
+        val effects = collectScreenEffects()
+        everySuspend { sessionRepository.getReadingLog() } returns Result.failure(AppError.Timeout)
 
         // When
-        viewModel.clearSnackbarError()
+        viewModel.onOpenSheet(MeSheet.ReadingLog)
 
         // Then
-        assertNull(viewModel.state.value.snackbarError)
+        assertEquals(ScreenEffect.ShowSnackbar.error("That took too long. Please try again."), effects.single())
     }
 
     // -------------------------------------------------------------------------
@@ -508,6 +609,7 @@ class MeViewModelTest {
 
     @Test
     fun `a failed refresh keeps the profile on screen and reports via snackbar`() = runTest {
+        val effects = collectScreenEffects()
         val member = Member(id = "member-1", userId = "u1", name = "Alice", clubs = emptyList())
         everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         viewModel.loadUserData("u1")
@@ -519,7 +621,16 @@ class MeViewModelTest {
         val state = viewModel.state.value
         assertEquals("Alice", state.profile?.name)
         assertNull(state.error)
-        assertNotNull(state.snackbarError)
+        assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
         assertFalse(state.isLoading)
     }
+
+    /** Collects every screen effect the ViewModel sends from here on. */
+    private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
+        val effects = mutableListOf<ScreenEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }
+        return effects
+    }
+
+    private fun List<ScreenEffect>.singleSnackbar() = single() as ScreenEffect.ShowSnackbar
 }

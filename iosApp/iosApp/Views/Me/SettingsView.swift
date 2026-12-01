@@ -1,14 +1,12 @@
 import SwiftUI
 import SafariServices
 import PhotosUI
+import Shared
 import DesignSystem
 
 struct SettingsView: View {
     let userId: String
     @StateObject private var viewModel = SettingsViewModelWrapper()
-    @State private var showSaveSuccess = false
-    @State private var showChangePasswordSuccess = false
-    @State private var showCredits = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -44,13 +42,13 @@ struct SettingsView: View {
                     )
 
                     AccountSection(
-                        onChangePasswordClick: { viewModel.onChangePasswordSheetOpened() },
-                        onDeleteAccountClick: { viewModel.onDeleteAccountClicked() }
+                        onChangePasswordClick: { viewModel.onOpenSheet(SettingsSheet.ChangePassword.shared) },
+                        onDeleteAccountClick: { viewModel.onOpenDialog(SettingsDialog.DeleteAccount.shared) }
                     )
 
                     LegalSection()
 
-                    AboutSection(onCreditsClick: { showCredits = true })
+                    AboutSection(onCreditsClick: { viewModel.onOpenSheet(SettingsSheet.Credits.shared) })
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
@@ -71,72 +69,30 @@ struct SettingsView: View {
         .onAppear {
             viewModel.loadProfile(userId: userId)
         }
-        .onChange(of: viewModel.saveSuccess) { success in
-            if success {
-                showSaveSuccess = true
-                viewModel.onDismissSaveSuccess()
-            }
-        }
-        .onChange(of: viewModel.changePasswordSuccess) { success in
-            if success {
-                // Close the sheet before the toast appears, matching Android's ordering —
-                // otherwise the sheet would stay open while the toast is visible.
-                viewModel.onChangePasswordSheetDismissed()
-                showChangePasswordSuccess = true
-                viewModel.onDismissChangePasswordSuccess()
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if showSaveSuccess {
-                SaveSuccessToast {
-                    showSaveSuccess = false
-                }
-                .padding()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if showChangePasswordSuccess {
-                SaveSuccessToast(message: String(localized: "password_updated")) {
-                    showChangePasswordSuccess = false
-                }
-                .padding()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if let avatarError = viewModel.avatarError {
-                SnackbarView(message: avatarError) {
-                    viewModel.clearAvatarError()
-                }
-                .padding()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            } else if let deleteAccountError = viewModel.deleteAccountError {
-                SnackbarView(message: deleteAccountError) {
-                    viewModel.clearDeleteAccountError()
-                }
-                .padding()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
-        .animation(.easeInOut(duration: 0.3), value: showSaveSuccess)
-        .animation(.easeInOut(duration: 0.3), value: showChangePasswordSuccess)
-        .animation(.easeInOut(duration: 0.3), value: viewModel.avatarError)
-        .animation(.easeInOut(duration: 0.3), value: viewModel.deleteAccountError)
+        .screenEffects(viewModel.screenEffectSource)
         .kluvsConfirmationDialog(
-            isPresented: $viewModel.isDeleteAccountDialogOpen,
+            isPresented: Binding(get: { viewModel.activeDialog == SettingsDialog.DeleteAccount.shared }, set: { _ in }),
             title: String(localized: "delete_account"),
             message: String(localized: "delete_account_confirmation_message"),
             confirmLabel: String(localized: "delete_account"),
             isDestructive: true,
-            onDismiss: { viewModel.onDeleteAccountDialogDismissed() },
+            onDismiss: { viewModel.onDismissDialog() },
             onConfirm: { viewModel.onDeleteAccountConfirmed() }
         )
         .changePasswordSheet(
             isPresented: Binding(
-                get: { viewModel.isChangePasswordSheetOpen },
-                set: { if !$0 { viewModel.onChangePasswordSheetDismissed() } }
+                get: { viewModel.activeSheet == SettingsSheet.ChangePassword.shared },
+                set: { if !$0 { viewModel.onDismissSheet() } }
             ),
             viewModel: viewModel
         )
         // Attached here (not on `AboutSection`) so the sheet's full-screen scrim covers the whole
         // screen — an overlay on a small subview would be clipped to that subview's frame.
         .kluvsBottomSheet(
-            isPresented: $showCredits,
+            isPresented: Binding(
+                get: { viewModel.activeSheet == SettingsSheet.Credits.shared },
+                set: { if !$0 { viewModel.onDismissSheet() } }
+            ),
             header: String(localized: "credits_title"),
             content: { CreditsSheetContent() }
         )
@@ -417,38 +373,6 @@ private struct CreditsSheetContent: View {
         .kluvsStyle(KluvsTheme.typography.body.medium)
         .foregroundColor(KluvsTheme.colors.content)
         .tint(KluvsTheme.colors.accent)
-    }
-}
-
-// MARK: - Save Success Toast
-
-private struct SaveSuccessToast: View {
-    var message: String = String(localized: "save_success")
-    let onDismiss: () -> Void
-
-    var body: some View {
-        HStack {
-            Text(message)
-                .font(.body)
-                .foregroundColor(.white)
-                .lineLimit(2)
-
-            Spacer()
-
-            Button(action: onDismiss) {
-                Image(systemName: "xmark")
-                    .foregroundColor(.white)
-            }
-        }
-        .padding()
-        .background(KluvsTheme.colors.success.opacity(0.9))
-        .cornerRadius(8)
-        .shadow(radius: 4)
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
-                onDismiss()
-            }
-        }
     }
 }
 

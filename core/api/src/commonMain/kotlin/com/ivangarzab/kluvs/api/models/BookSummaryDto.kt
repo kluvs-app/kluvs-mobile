@@ -21,7 +21,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * A lightweight book reference as embedded within a reading progress entry.
+ * A lightweight book reference, as embedded within a reading progress entry or a discussion detail.
  *
  * @param id 
  * @param title 

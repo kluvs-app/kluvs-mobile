@@ -24,8 +24,8 @@ interface DiscussionNoteDao {
     @Delete
     suspend fun deleteNote(note: DiscussionNoteEntity)
 
-    @Query("SELECT lastFetchedAt FROM discussion_notes WHERE discussionId = :discussionId")
-    suspend fun getLastFetchedAt(discussionId: String): Long?
+    @Query("DELETE FROM discussion_notes WHERE discussionId = :discussionId")
+    suspend fun deleteNoteForDiscussion(discussionId: String)
 
     @Query("DELETE FROM discussion_notes")
     suspend fun deleteAll()

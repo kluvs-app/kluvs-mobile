@@ -5,7 +5,6 @@
 import Swift
 import Shared
 
-
 @MainActor
 class SettingsViewModelWrapper: ObservableObject {
     @Published var isLoading: Bool = true
@@ -16,23 +15,22 @@ class SettingsViewModelWrapper: ObservableObject {
     @Published var isSaving: Bool = false
     @Published var saveError: String? = nil
     @Published var handleError: String? = nil
-    @Published var saveSuccess: Bool = false
     @Published var hasChanges: Bool = false
     @Published var isUploadingAvatar: Bool = false
-    @Published var avatarError: String? = nil
-    @Published var isChangePasswordSheetOpen: Bool = false
     @Published var newPasswordField: String = ""
     @Published var confirmPasswordField: String = ""
     @Published var newPasswordError: String? = nil
     @Published var confirmPasswordError: String? = nil
     @Published var isChangingPassword: Bool = false
     @Published var changePasswordGeneralError: Shared.AuthError? = nil
-    @Published var changePasswordSuccess: Bool = false
-    @Published var isDeleteAccountDialogOpen: Bool = false
+    // Sheets and dialogs — owned by the shared ViewModel, see SettingsState.activeSheet
+    @Published var activeSheet: Shared.SettingsSheet? = nil
+    @Published var activeDialog: Shared.SettingsDialog? = nil
     @Published var isDeletingAccount: Bool = false
-    @Published var deleteAccountError: String? = nil
 
     private let helper: SettingsViewModelHelper
+    /// What `.screenEffects(_:)` listens to: this screen's snackbars.
+    var screenEffectSource: ScreenEffectSource { helper }
     private var cancellables: [Shared.Closeable] = []
 
     init() {
@@ -52,21 +50,17 @@ class SettingsViewModelWrapper: ObservableObject {
                 self.isSaving = state.isSaving
                 self.saveError = state.saveError
                 self.handleError = state.handleError
-                self.saveSuccess = state.saveSuccess
                 self.hasChanges = state.hasChanges
                 self.isUploadingAvatar = state.isUploadingAvatar
-                self.avatarError = state.avatarError
-                self.isChangePasswordSheetOpen = state.isChangePasswordSheetOpen
                 self.newPasswordField = state.newPasswordField
                 self.confirmPasswordField = state.confirmPasswordField
                 self.newPasswordError = state.newPasswordError
                 self.confirmPasswordError = state.confirmPasswordError
                 self.isChangingPassword = state.isChangingPassword
                 self.changePasswordGeneralError = state.changePasswordGeneralError
-                self.changePasswordSuccess = state.changePasswordSuccess
-                self.isDeleteAccountDialogOpen = state.isDeleteAccountDialogOpen
+                self.activeSheet = state.activeSheet
+                self.activeDialog = state.activeDialog
                 self.isDeletingAccount = state.isDeletingAccount
-                self.deleteAccountError = state.deleteAccountError
             }
         }
         cancellables.append(stateCancellable)
@@ -88,10 +82,6 @@ class SettingsViewModelWrapper: ObservableObject {
         helper.onSaveProfile()
     }
 
-    func onDismissSaveSuccess() {
-        helper.onDismissSaveSuccess()
-    }
-
     func uploadAvatar(imageData: Data) {
         let byteArray = KotlinByteArray(size: Int32(imageData.count))
         imageData.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) in
@@ -108,17 +98,11 @@ class SettingsViewModelWrapper: ObservableObject {
         helper.onAvatarPickFailed(reason: reason)
     }
 
-    func clearAvatarError() {
-        helper.clearAvatarError()
-    }
-
-    func onChangePasswordSheetOpened() {
-        helper.onChangePasswordSheetOpened()
-    }
-
-    func onChangePasswordSheetDismissed() {
-        helper.onChangePasswordSheetDismissed()
-    }
+    // Sheets and dialogs
+    func onOpenSheet(_ sheet: Shared.SettingsSheet) { helper.onOpenSheet(sheet: sheet) }
+    func onDismissSheet() { helper.onDismissSheet() }
+    func onOpenDialog(_ dialog: Shared.SettingsDialog) { helper.onOpenDialog(dialog: dialog) }
+    func onDismissDialog() { helper.onDismissDialog() }
 
     func onNewPasswordFieldChanged(_ value: String) {
         helper.onNewPasswordFieldChanged(value: value)
@@ -132,27 +116,12 @@ class SettingsViewModelWrapper: ObservableObject {
         helper.onSubmitChangePassword()
     }
 
-    func onDismissChangePasswordSuccess() {
-        helper.onDismissChangePasswordSuccess()
-    }
-
-    func onDeleteAccountClicked() {
-        helper.onDeleteAccountClicked()
-    }
-
-    func onDeleteAccountDialogDismissed() {
-        helper.onDeleteAccountDialogDismissed()
-    }
-
     func onDeleteAccountConfirmed() {
         helper.onDeleteAccountConfirmed()
     }
 
-    func clearDeleteAccountError() {
-        helper.clearDeleteAccountError()
-    }
-
     deinit {
         cancellables.forEach { $0.close() }
+        helper.close()
     }
 }

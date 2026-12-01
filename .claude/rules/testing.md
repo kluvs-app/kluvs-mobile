@@ -16,7 +16,7 @@ paths:
 ## ⚠️ Test names: no commas
 - Never use commas in backticked test names (e.g. `` `deleteClub removes the club, its links` ``). Kotlin/Native also rejects `.` `;` `:` `/` `<` `>` `[` `]` `\`.
   Why: the JVM accepts them, so Android runs pass, and only the iOS compile in CI fails.
-- When you change `commonTest`, also compile for iOS before pushing (only when builds are wanted; see `build-and-run.md`): `./gradlew :<module>:compileTestKotlinIosSimulatorArm64 --quiet`.
+- When you change `commonTest`, also compile for iOS before pushing: `./gradlew :<module>:compileTestKotlinIosSimulatorArm64 --quiet --console=plain`.
 
 ## Conventions
 - A ViewModel with an iOS Helper also gets a `{Name}ViewModelHelperTest` in `iosTest`.

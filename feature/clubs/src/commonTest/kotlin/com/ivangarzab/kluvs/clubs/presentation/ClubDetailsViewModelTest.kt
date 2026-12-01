@@ -1,34 +1,29 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
-import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAttendanceRosterUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
+import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
-import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
-import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
@@ -36,23 +31,19 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BookRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
-import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
-import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.data.repositories.SessionRepository
-import com.ivangarzab.kluvs.model.AttendanceResponse
-import com.ivangarzab.kluvs.model.AttendanceRoster
-import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.ClubMember
 import com.ivangarzab.kluvs.model.Discussion
-import com.ivangarzab.kluvs.model.DiscussionNote
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.model.ProgressStatus
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.ReadingProgress
@@ -61,15 +52,19 @@ import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.SessionMember
 import com.ivangarzab.kluvs.model.UserFacingException
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
+import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import dev.mokkery.verify
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import dev.mokkery.answering.calls
@@ -79,6 +74,9 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -125,16 +123,8 @@ class ClubDetailsViewModelTest {
     private lateinit var saveProgressUseCase: SaveProgressUseCase
     private lateinit var finishSessionUseCase: FinishSessionUseCase
     private lateinit var toggleSessionParticipationUseCase: ToggleSessionParticipationUseCase
-    private lateinit var discussionAttendanceRepository: DiscussionAttendanceRepository
-    private lateinit var getAttendanceRosterUseCase: GetAttendanceRosterUseCase
-    private lateinit var setAttendanceUseCase: SetAttendanceUseCase
-    private lateinit var clearAttendanceUseCase: ClearAttendanceUseCase
-    private lateinit var discussionNoteRepository: DiscussionNoteRepository
-    private lateinit var getDiscussionNoteUseCase: GetDiscussionNoteUseCase
-    private lateinit var createDiscussionNoteUseCase: CreateDiscussionNoteUseCase
-    private lateinit var updateDiscussionNoteUseCase: UpdateDiscussionNoteUseCase
-    private lateinit var deleteDiscussionNoteUseCase: DeleteDiscussionNoteUseCase
     private lateinit var viewModel: ClubDetailsViewModel
+    private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
 
     private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -142,14 +132,14 @@ class ClubDetailsViewModelTest {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // BaseViewModel gets its PlatformEffectHandler from Koin
+        startKoin { modules(module { single<PlatformEffectHandler> { platformEffectHandler } }) }
         clubRepository = mock<ClubRepository>()
         memberRepository = mock<MemberRepository>()
         sessionRepository = mock<SessionRepository>()
         avatarRepository = mock<AvatarRepository>()
         progressRepository = mock<ProgressRepository>()
-        discussionAttendanceRepository = mock<DiscussionAttendanceRepository>()
         discussionRepository = mock<DiscussionRepository>()
-        discussionNoteRepository = mock<DiscussionNoteRepository>()
         bookRepository = mock<BookRepository>()
 
         // Use REAL UseCases with mocked repositories
@@ -179,13 +169,6 @@ class ClubDetailsViewModelTest {
         saveProgressUseCase = SaveProgressUseCase(progressRepository)
         finishSessionUseCase = FinishSessionUseCase(sessionRepository)
         toggleSessionParticipationUseCase = ToggleSessionParticipationUseCase(sessionRepository)
-        getAttendanceRosterUseCase = GetAttendanceRosterUseCase(discussionAttendanceRepository)
-        setAttendanceUseCase = SetAttendanceUseCase(discussionAttendanceRepository)
-        clearAttendanceUseCase = ClearAttendanceUseCase(discussionAttendanceRepository)
-        getDiscussionNoteUseCase = GetDiscussionNoteUseCase(discussionNoteRepository)
-        createDiscussionNoteUseCase = CreateDiscussionNoteUseCase(discussionNoteRepository)
-        updateDiscussionNoteUseCase = UpdateDiscussionNoteUseCase(discussionNoteRepository)
-        deleteDiscussionNoteUseCase = DeleteDiscussionNoteUseCase(discussionNoteRepository)
 
         viewModel = ClubDetailsViewModel(
             getClubDetails, getActiveSession, getClubMembers, getMemberClubs, getCurrentMemberId,
@@ -198,10 +181,7 @@ class ClubDetailsViewModelTest {
             updateMemberRoleUseCase, removeMemberUseCase,
             leaveClubUseCase, transferOwnershipUseCase,
             getSessionProgressUseCase, saveProgressUseCase, finishSessionUseCase,
-            toggleSessionParticipationUseCase,
-            getAttendanceRosterUseCase, setAttendanceUseCase, clearAttendanceUseCase,
-            getDiscussionNoteUseCase, createDiscussionNoteUseCase,
-            updateDiscussionNoteUseCase, deleteDiscussionNoteUseCase
+            toggleSessionParticipationUseCase
         )
 
         every { avatarRepository.getAvatarUrl(null) } returns null
@@ -219,6 +199,7 @@ class ClubDetailsViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
@@ -335,7 +316,7 @@ class ClubDetailsViewModelTest {
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong. Please try again.", state.error)
+        assertEquals("Something went wrong. Please try again.", state.error?.message)
         assertNull(state.currentClubDetails)
         assertNull(state.activeSession)
         assertTrue(state.members.isEmpty())
@@ -413,7 +394,7 @@ class ClubDetailsViewModelTest {
         everySuspend { clubRepository.getClub(clubId) } returns Result.failure(Exception("Error"))
 
         viewModel.loadClubData(clubId)
-        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error)
+        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
 
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,
@@ -576,6 +557,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `onDeleteClub sets deletedClubId and removes the club from availableClubs on success`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Doomed Club", serverId = null, discordChannel = null,
@@ -593,7 +575,7 @@ class ClubDetailsViewModelTest {
         val state = viewModel.state.value
         assertEquals(clubId, state.deletedClubId)
         assertTrue(state.availableClubs.none { it.id == clubId })
-        assertIs<OperationResult.Success>(state.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
     }
 
     @Test
@@ -617,7 +599,30 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
+    fun `onDiscussionDeleted reloads the club from cache then confirms the delete`() = runTest {
+        val effects = collectScreenEffects()
+        val clubId = "club-1"
+        val club = Club(
+            id = clubId, name = "Some Club", serverId = null, discordChannel = null,
+            members = emptyList(), activeSession = null, pastSessions = emptyList(),
+            shameList = emptyList(), role = Role.OWNER
+        )
+        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
+        viewModel.loadUserClubs("u1")
+        // The delete on the Discussion screen already updated the cached club
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club.copy(name = "Reloaded Club"))
+
+        viewModel.onDiscussionDeleted()
+
+        assertEquals("Reloaded Club", viewModel.state.value.currentClubDetails?.clubName)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
+    }
+
+    @Test
     fun `onLeaveClub sets leftClubId and removes the club from availableClubs on success`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -641,11 +646,12 @@ class ClubDetailsViewModelTest {
         val state = viewModel.state.value
         assertEquals(clubId, state.leftClubId)
         assertTrue(state.availableClubs.none { it.id == clubId })
-        assertIs<OperationResult.Success>(state.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
     }
 
     @Test
-    fun `onLeaveClub sets operationResult Error on failure`() = runTest {
+    fun `onLeaveClub shows a error snackbar on failure`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -663,7 +669,7 @@ class ClubDetailsViewModelTest {
 
         val state = viewModel.state.value
         assertEquals(null, state.leftClubId)
-        assertIs<OperationResult.Error>(state.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
@@ -691,7 +697,8 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
-    fun `onTransferOwnership sets operationResult Success on success`() = runTest {
+    fun `onTransferOwnership shows a success snackbar on success`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -714,11 +721,12 @@ class ClubDetailsViewModelTest {
 
         viewModel.onTransferOwnership("m2")
 
-        assertIs<OperationResult.Success>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
     }
 
     @Test
-    fun `onTransferOwnership sets operationResult Error on failure`() = runTest {
+    fun `onTransferOwnership shows a error snackbar on failure`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -735,11 +743,12 @@ class ClubDetailsViewModelTest {
 
         viewModel.onTransferOwnership("m2")
 
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
     fun `failed mutation with an unexpected exception shows generic copy not raw text`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -756,13 +765,12 @@ class ClubDetailsViewModelTest {
 
         viewModel.onTransferOwnership("m2")
 
-        val result = viewModel.state.value.operationResult
-        assertIs<OperationResult.Error>(result)
-        assertEquals("Something went wrong. Please try again.", result.message)
+        assertEquals(ScreenEffect.ShowSnackbar.error("Something went wrong. Please try again."), effects.last())
     }
 
     @Test
     fun `failed mutation with a user facing exception keeps its message`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -779,13 +787,12 @@ class ClubDetailsViewModelTest {
 
         viewModel.onTransferOwnership("m2")
 
-        val result = viewModel.state.value.operationResult
-        assertIs<OperationResult.Error>(result)
-        assertEquals("Cannot remove yourself from the club", result.message)
+        assertEquals(ScreenEffect.ShowSnackbar.error("Cannot remove yourself from the club"), effects.last())
     }
 
     @Test
-    fun `onUpdateClubName sets operationResult Success on success`() = runTest {
+    fun `onUpdateClubName shows a success snackbar on success`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val updatedClub = Club(
             id = clubId, name = "New Name", serverId = null, discordChannel = null,
@@ -807,11 +814,12 @@ class ClubDetailsViewModelTest {
 
         viewModel.onUpdateClubName("New Name")
 
-        assertIs<OperationResult.Success>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
     }
 
     @Test
-    fun `onUpdateClubName sets operationResult Error on failure`() = runTest {
+    fun `onUpdateClubName shows a error snackbar on failure`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Old Name", serverId = null, discordChannel = null,
@@ -828,31 +836,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onUpdateClubName("New Name")
 
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
-    }
-
-    @Test
-    fun `onConsumeOperationResult clears operationResult`() = runTest {
-        val clubId = "club-1"
-        val club = Club(
-            id = clubId, name = "Old Name", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(),
-            shameList = emptyList(), role = Role.OWNER
-        )
-        val updatedClub = club.copy(name = "New Name")
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(updatedClub)
-        everySuspend { clubRepository.getClub(clubId, forceRefresh = true) } returns Result.success(updatedClub)
-        everySuspend { clubRepository.updateClub(clubId = clubId, name = "New Name") } returns Result.success(updatedClub)
-        viewModel.loadUserClubs("u1")
-
-        viewModel.onUpdateClubName("New Name")
-        assertNotNull(viewModel.state.value.operationResult)
-
-        viewModel.onConsumeOperationResult()
-
-        assertNull(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
@@ -954,6 +938,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `onDeleteSession does nothing when no active session`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,
@@ -968,19 +953,21 @@ class ClubDetailsViewModelTest {
         // No active session — deleteSession should be a no-op
         viewModel.onDeleteSession()
 
-        assertNull(viewModel.state.value.operationResult)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
     fun `onUpdateClubName does nothing when userRole is null`() = runTest {
+        val effects = collectScreenEffects()
         // No loadUserClubs — userRole is null
         viewModel.onUpdateClubName("New Name")
 
-        assertNull(viewModel.state.value.operationResult)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
-    fun `onUpdateJoinPolicy sets operationResult Success on success`() = runTest {
+    fun `onUpdateJoinPolicy shows a success snackbar on success`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Club", serverId = null, discordChannel = null,
@@ -999,13 +986,14 @@ class ClubDetailsViewModelTest {
 
         viewModel.onUpdateJoinPolicy(JoinPolicy.INVITE_LINK)
 
-        assertIs<OperationResult.Success>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertEquals(JoinPolicy.INVITE_LINK, viewModel.state.value.currentClubDetails?.joinPolicy)
         assertEquals("tok-1", viewModel.state.value.currentClubDetails?.inviteToken)
     }
 
     @Test
-    fun `onUpdateJoinPolicy sets operationResult Error on failure`() = runTest {
+    fun `onUpdateJoinPolicy shows a error snackbar on failure`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Club", serverId = null, discordChannel = null,
@@ -1023,18 +1011,20 @@ class ClubDetailsViewModelTest {
 
         viewModel.onUpdateJoinPolicy(JoinPolicy.PRIVATE)
 
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
     fun `onUpdateJoinPolicy does nothing when userRole is null`() = runTest {
+        val effects = collectScreenEffects()
         viewModel.onUpdateJoinPolicy(JoinPolicy.INVITE_LINK)
 
-        assertNull(viewModel.state.value.operationResult)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
-    fun `onRotateInviteLink sets operationResult Success on success`() = runTest {
+    fun `onRotateInviteLink shows a success snackbar on success`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Club", serverId = null, discordChannel = null,
@@ -1056,12 +1046,13 @@ class ClubDetailsViewModelTest {
 
         viewModel.onRotateInviteLink()
 
-        assertIs<OperationResult.Success>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertEquals("tok-new", viewModel.state.value.currentClubDetails?.inviteToken)
     }
 
     @Test
     fun `onRotateInviteLink sets a distinct error when reactivation fails after deactivation succeeds`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Club", serverId = null, discordChannel = null,
@@ -1081,16 +1072,29 @@ class ClubDetailsViewModelTest {
 
         viewModel.onRotateInviteLink()
 
-        val result = viewModel.state.value.operationResult
-        assertIs<OperationResult.Error>(result)
-        assertEquals("Invite link deactivated but rotation failed — try again", result.message)
+        assertEquals(ScreenEffect.ShowSnackbar.error("Invite link deactivated but rotation failed — try again"), effects.last())
     }
 
     @Test
     fun `onRotateInviteLink does nothing when userRole is null`() = runTest {
+        val effects = collectScreenEffects()
         viewModel.onRotateInviteLink()
 
-        assertNull(viewModel.state.value.operationResult)
+        assertTrue(effects.isEmpty())
+    }
+
+    @Test
+    fun `onCopyInviteLink copies the invite URL`() = runTest {
+        viewModel.onCopyInviteLink(INVITE_URL)
+
+        verify { platformEffectHandler.handle(PlatformEffect.CopyToClipboard(INVITE_URL)) }
+    }
+
+    @Test
+    fun `onShareInviteLink shares the invite URL`() = runTest {
+        viewModel.onShareInviteLink(INVITE_URL)
+
+        verify { platformEffectHandler.handle(PlatformEffect.ShareText(INVITE_URL)) }
     }
 
     // -------------------------------------------------------------------------
@@ -1173,6 +1177,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `onSaveProgress updates own progress in state immediately`() = runTest {
+        val effects = collectScreenEffects()
         loadClubWithActiveSession()
         everySuspend {
             progressRepository.createProgress(any(), any(), any(), any(), any())
@@ -1182,7 +1187,7 @@ class ClubDetailsViewModelTest {
 
         val state = viewModel.state.value
         assertEquals("progress-1", state.ownProgress?.progressId)
-        assertIs<OperationResult.Success>(state.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertFalse(state.isOperationInProgress)
     }
 
@@ -1202,6 +1207,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `onSaveProgress failure surfaces error result`() = runTest {
+        val effects = collectScreenEffects()
         loadClubWithActiveSession()
         everySuspend {
             progressRepository.createProgress(any(), any(), any(), any(), any())
@@ -1209,276 +1215,51 @@ class ClubDetailsViewModelTest {
 
         viewModel.onSaveProgress(ProgressType.PAGE, currentPage = 50, percentComplete = null, markFinished = false)
 
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
     fun `onEndSession surfaces credited count and refreshes`() = runTest {
+        val effects = collectScreenEffects()
         loadClubWithActiveSession(role = Role.OWNER)
         everySuspend { sessionRepository.finishSession("session-1") } returns Result.success(2)
 
         viewModel.onEndSession()
 
-        val result = viewModel.state.value.operationResult
-        assertIs<OperationResult.Success>(result)
-        assertEquals("Session ended — 2 members credited", result.message)
+        assertEquals(ScreenEffect.ShowSnackbar.success("Session ended — 2 members credited"), effects.last())
     }
 
     @Test
     fun `onEndSession as ADMIN succeeds`() = runTest {
+        val effects = collectScreenEffects()
         loadClubWithActiveSession(role = Role.ADMIN)
         everySuspend { sessionRepository.finishSession("session-1") } returns Result.success(1)
 
         viewModel.onEndSession()
 
-        val result = viewModel.state.value.operationResult
-        assertIs<OperationResult.Success>(result)
-        assertEquals("Session ended — 1 member credited", result.message)
+        assertEquals(ScreenEffect.ShowSnackbar.success("Session ended — 1 member credited"), effects.last())
     }
 
     @Test
     fun `onEndSession as MEMBER is rejected`() = runTest {
+        val effects = collectScreenEffects()
         loadClubWithActiveSession(role = Role.MEMBER)
 
         viewModel.onEndSession()
 
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
     fun `onEndSession failure surfaces error result`() = runTest {
+        val effects = collectScreenEffects()
         loadClubWithActiveSession(role = Role.OWNER)
         everySuspend { sessionRepository.finishSession("session-1") } returns
             Result.failure(RuntimeException("Session already finished"))
 
         viewModel.onEndSession()
 
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
-    }
-
-    // -------------------------------------------------------------------------
-    // Attendance operations
-    // -------------------------------------------------------------------------
-
-    /** Loads a club with an active session containing one discussion (id "d1"). */
-    private suspend fun loadClubWithDiscussion(): String {
-        val clubId = "club-1"
-        val book = Book("book-1", "The Hobbit", "Tolkien", null, 1937, null)
-        val discussion = Discussion(
-            id = "d1", sessionId = "session-1", title = "Chapter 1",
-            date = LocalDateTime(2032, 1, 1, 19, 0), location = "Discord"
-        )
-        val session = Session(
-            id = "session-1", clubId = clubId, book = book,
-            dueDate = LocalDateTime(2032, 3, 15, 0, 0),
-            discussions = listOf(discussion)
-        )
-        val club = Club(
-            id = clubId, name = "Test Club", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = session, pastSessions = emptyList(),
-            shameList = emptyList(), role = Role.OWNER
-        )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        everySuspend { clubRepository.getClub(clubId, forceRefresh = true) } returns Result.success(club)
-        viewModel.loadUserClubs("u1")
-        return clubId
-    }
-
-    private fun roster(myStatus: AttendanceStatus?) = AttendanceRoster(
-        responses = listOf(AttendanceResponse(memberId = "m1", name = "Alice", status = AttendanceStatus.YES)),
-        myStatus = myStatus,
-        totalMembers = 3
-    )
-
-    @Test
-    fun `onLoadAttendanceRoster stores roster in state`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(null))
-
-        viewModel.onLoadAttendanceRoster("d1")
-
-        assertEquals(roster(null), viewModel.state.value.discussionRosters["d1"])
-    }
-
-    @Test
-    fun `onLoadAttendanceRoster does not refetch when already cached`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(null))
-        viewModel.onLoadAttendanceRoster("d1")
-
-        viewModel.onLoadAttendanceRoster("d1")
-
-        verifySuspend(VerifyMode.exactly(1)) {
-            discussionAttendanceRepository.getRoster("d1")
-        }
-    }
-
-    @Test
-    fun `onSetAttendance optimistically updates myStatus then refreshes roster`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(null))
-        viewModel.onLoadAttendanceRoster("d1")
-        everySuspend { discussionAttendanceRepository.setAttendance("d1", AttendanceStatus.YES) } returns
-            Result.success(AttendanceStatus.YES)
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(AttendanceStatus.YES))
-
-        viewModel.onSetAttendance("d1", AttendanceStatus.YES)
-
-        assertEquals(AttendanceStatus.YES, viewModel.state.value.discussionRosters["d1"]?.myStatus)
-    }
-
-    @Test
-    fun `onSetAttendance re-selecting current status clears it`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(AttendanceStatus.YES))
-        viewModel.onLoadAttendanceRoster("d1")
-        everySuspend { discussionAttendanceRepository.clearAttendance("d1") } returns Result.success(Unit)
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(null))
-
-        viewModel.onSetAttendance("d1", AttendanceStatus.YES)
-
-        verifySuspend { discussionAttendanceRepository.clearAttendance("d1") }
-        assertNull(viewModel.state.value.discussionRosters["d1"]?.myStatus)
-    }
-
-    @Test
-    fun `onSetAttendance rolls back myStatus on failure`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionAttendanceRepository.getRoster("d1") } returns Result.success(roster(null))
-        viewModel.onLoadAttendanceRoster("d1")
-        everySuspend { discussionAttendanceRepository.setAttendance("d1", AttendanceStatus.NO) } returns
-            Result.failure(RuntimeException("Network error"))
-
-        viewModel.onSetAttendance("d1", AttendanceStatus.NO)
-
-        assertNull(viewModel.state.value.discussionRosters["d1"]?.myStatus)
-        assertIs<OperationResult.Error>(viewModel.state.value.operationResult)
-    }
-
-    // -------------------------------------------------------------------------
-    // Discussion note operations
-    // -------------------------------------------------------------------------
-
-    private fun note(content: String = "Great chapter") = DiscussionNote(
-        id = "n1", discussionId = "d1", memberId = "m1", content = content
-    )
-
-    @Test
-    fun `onLoadDiscussionNote stores note in state`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(note())
-
-        viewModel.onLoadDiscussionNote("d1")
-
-        val info = viewModel.state.value.discussionNotes["d1"]
-        assertEquals("n1", info?.noteId)
-        assertEquals("Great chapter", info?.content)
-    }
-
-    @Test
-    fun `onLoadDiscussionNote stores empty entry when no note exists`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(null)
-
-        viewModel.onLoadDiscussionNote("d1")
-
-        val info = viewModel.state.value.discussionNotes["d1"]
-        assertNull(info?.noteId)
-        assertEquals("", info?.content)
-    }
-
-    @Test
-    fun `onLoadDiscussionNote surfaces error on failure`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns
-            Result.failure(RuntimeException("Network error"))
-
-        viewModel.onLoadDiscussionNote("d1")
-
-        assertNotNull(viewModel.state.value.discussionNotes["d1"]?.error)
-    }
-
-    @Test
-    fun `onLoadDiscussionNote does not refetch when already cached`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(note())
-        viewModel.onLoadDiscussionNote("d1")
-
-        viewModel.onLoadDiscussionNote("d1")
-
-        verifySuspend(VerifyMode.exactly(1)) { discussionNoteRepository.getNote("d1") }
-    }
-
-    @Test
-    fun `onSaveDiscussionNote creates a note when none exists yet`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(null)
-        viewModel.onLoadDiscussionNote("d1")
-        everySuspend { discussionNoteRepository.createNote("d1", "New thoughts") } returns
-            Result.success(note(content = "New thoughts"))
-
-        viewModel.onSaveDiscussionNote("d1", "New thoughts")
-
-        val info = viewModel.state.value.discussionNotes["d1"]
-        assertEquals("n1", info?.noteId)
-        assertEquals("New thoughts", info?.content)
-        assertFalse(info?.isSaving == true)
-    }
-
-    @Test
-    fun `onSaveDiscussionNote updates an existing note`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(note())
-        viewModel.onLoadDiscussionNote("d1")
-        everySuspend { discussionNoteRepository.updateNote("n1", "Updated thoughts") } returns
-            Result.success(note(content = "Updated thoughts"))
-
-        viewModel.onSaveDiscussionNote("d1", "Updated thoughts")
-
-        assertEquals("Updated thoughts", viewModel.state.value.discussionNotes["d1"]?.content)
-        verifySuspend { discussionNoteRepository.updateNote("n1", "Updated thoughts") }
-    }
-
-    @Test
-    fun `onSaveDiscussionNote surfaces error and keeps prior content on failure`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(note())
-        viewModel.onLoadDiscussionNote("d1")
-        everySuspend { discussionNoteRepository.updateNote("n1", "Updated thoughts") } returns
-            Result.failure(RuntimeException("Save failed"))
-
-        viewModel.onSaveDiscussionNote("d1", "Updated thoughts")
-
-        val info = viewModel.state.value.discussionNotes["d1"]
-        assertNotNull(info?.error)
-        assertEquals("Great chapter", info?.content)
-    }
-
-    @Test
-    fun `onDeleteDiscussionNote resets entry to empty on success`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(note())
-        viewModel.onLoadDiscussionNote("d1")
-        everySuspend { discussionNoteRepository.deleteNote("n1") } returns Result.success(Unit)
-
-        viewModel.onDeleteDiscussionNote("d1")
-
-        val info = viewModel.state.value.discussionNotes["d1"]
-        assertNull(info?.noteId)
-        assertEquals("", info?.content)
-    }
-
-    @Test
-    fun `onDeleteDiscussionNote does nothing when no note exists`() = runTest {
-        loadClubWithDiscussion()
-        everySuspend { discussionNoteRepository.getNote("d1") } returns Result.success(null)
-        viewModel.onLoadDiscussionNote("d1")
-
-        viewModel.onDeleteDiscussionNote("d1")
-
-        verifySuspend(VerifyMode.not) { discussionNoteRepository.deleteNote(any()) }
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     // -------------------------------------------------------------------------
@@ -1592,6 +1373,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `a failed forced refresh keeps the club on screen and reports via snackbar`() = runTest {
+        val effects = collectScreenEffects()
         everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(twoClubsMember())
         viewModel.loadUserClubs("u1")
         viewModel.selectClub("club-b")
@@ -1604,7 +1386,7 @@ class ClubDetailsViewModelTest {
         assertEquals("Club B", state.currentClubDetails?.clubName)
         assertEquals(null, state.error)
         assertEquals(false, state.isLoading)
-        assertIs<OperationResult.Error>(state.operationResult)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
@@ -1646,6 +1428,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `the in-progress indicator stays on until the post-mutation refetch finishes`() = runTest {
+        val effects = collectScreenEffects()
         val old = ownedClub("club-1", "Old Name")
         val renamed = ownedClub("club-1", "New Name")
         everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
@@ -1661,7 +1444,7 @@ class ClubDetailsViewModelTest {
         viewModel.onUpdateClubName("New Name")
 
         // The success message is already visible, but the refetch is still running
-        assertIs<OperationResult.Success>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertEquals(true, viewModel.state.value.isOperationInProgress)
 
         advanceUntilIdle()
@@ -1689,6 +1472,7 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `onCreateDiscussion reloads the club from cache instead of forcing a refetch`() = runTest {
+        val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = clubWithActiveSession(clubId)
         val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
@@ -1701,7 +1485,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onCreateDiscussion("Ch. 1", "Discord", LocalDateTime(2026, 12, 1, 19, 0))
 
-        assertIs<OperationResult.Success>(viewModel.state.value.operationResult)
+        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertEquals(false, viewModel.state.value.isOperationInProgress)
         verifySuspend(VerifyMode.not) { clubRepository.getClub(clubId, forceRefresh = true) }
     }
@@ -1725,4 +1509,178 @@ class ClubDetailsViewModelTest {
         assertEquals(false, seen.contains(false), "Club details should never be cleared during the reload")
         collector.cancel()
     }
+
+    // ========================================
+    // KT-362: VIEWMODEL-DRIVEN SHEETS AND DIALOGS
+    // ========================================
+
+    /** Loads [ownedClub] "club-1" and stubs a rename to "New Name" with [renameResult]. */
+    private fun stubRename(renameResult: Result<Club>) {
+        val old = ownedClub("club-1", "Old Name")
+        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
+            Result.success(Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(old)))
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(old)
+        everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } returns Result.success(old)
+        everySuspend { clubRepository.updateClub(clubId = "club-1", name = "New Name") } returns renameResult
+        viewModel.loadUserClubs("u1")
+    }
+
+    @Test
+    fun `no sheet or dialog is open initially`() {
+        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.state.value.activeDialog)
+    }
+
+    @Test
+    fun `onOpenSheet opens the sheet and onDismissSheet closes it`() = runTest {
+        viewModel.onOpenSheet(ClubDetailsSheet.ChangeRole("m2"))
+        assertEquals(ClubDetailsSheet.ChangeRole("m2"), viewModel.state.value.activeSheet)
+
+        viewModel.onDismissSheet()
+        assertNull(viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `onOpenDialog stacks on top of the open sheet and onDismissDialog leaves the sheet open`() = runTest {
+        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+        viewModel.onOpenDialog(ClubDetailsDialog.DeleteClub)
+
+        assertEquals(ClubDetailsSheet.EditClub, viewModel.state.value.activeSheet)
+        assertEquals(ClubDetailsDialog.DeleteClub, viewModel.state.value.activeDialog)
+
+        viewModel.onDismissDialog()
+
+        assertNull(viewModel.state.value.activeDialog)
+        assertEquals(ClubDetailsSheet.EditClub, viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `opening Create Session starts from a fresh book search`() = runTest {
+        viewModel.onBookSearchQueryChange("leftover")
+
+        viewModel.onOpenSheet(ClubDetailsSheet.CreateSession)
+
+        assertEquals("", viewModel.state.value.bookSearchQuery)
+    }
+
+    @Test
+    fun `dismissing Create Session clears the book search`() = runTest {
+        viewModel.onOpenSheet(ClubDetailsSheet.CreateSession)
+        viewModel.onBookSearchQueryChange("dune")
+
+        viewModel.onDismissSheet()
+
+        assertNull(viewModel.state.value.activeSheet)
+        assertEquals("", viewModel.state.value.bookSearchQuery)
+    }
+
+    @Test
+    fun `a successful save closes the sheet it came from`() = runTest {
+        stubRename(Result.success(ownedClub("club-1", "New Name")))
+        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+
+        viewModel.onUpdateClubName("New Name")
+
+        assertNull(viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `a failed save leaves the sheet open`() = runTest {
+        val effects = collectScreenEffects()
+        stubRename(Result.failure(RuntimeException("Network error")))
+        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+
+        viewModel.onUpdateClubName("New Name")
+
+        assertEquals(ClubDetailsSheet.EditClub, viewModel.state.value.activeSheet)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
+    }
+
+    @Test
+    fun `a save that finishes after its sheet was swapped does not close the new sheet`() = runTest {
+        val old = ownedClub("club-1", "Old Name")
+        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
+            Result.success(Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(old)))
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(old)
+        everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } returns Result.success(old)
+        everySuspend { clubRepository.updateClub(clubId = "club-1", name = "New Name") } calls {
+            delay(1_000)
+            Result.success(ownedClub("club-1", "New Name"))
+        }
+        viewModel.loadUserClubs("u1")
+        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+
+        viewModel.onUpdateClubName("New Name")
+        viewModel.onDismissSheet()
+        viewModel.onOpenSheet(ClubDetailsSheet.ShareClub)
+        advanceUntilIdle()
+
+        assertEquals(ClubDetailsSheet.ShareClub, viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `a second tap on Save while the first save runs is ignored`() = runTest {
+        loadClubWithActiveSession()
+        everySuspend { discussionRepository.createDiscussion(any(), any(), any(), any()) } calls {
+            delay(1_000)
+            Result.success(Discussion(id = "d1", sessionId = "session-1", title = "Ch. 1", date = LocalDateTime(2026, 12, 1, 19, 0)))
+        }
+        viewModel.onOpenSheet(ClubDetailsSheet.CreateDiscussion)
+
+        viewModel.onCreateDiscussion("Ch. 1", "Discord", LocalDateTime(2026, 12, 1, 19, 0))
+        viewModel.onCreateDiscussion("Ch. 1", "Discord", LocalDateTime(2026, 12, 1, 19, 0))
+        advanceUntilIdle()
+
+        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.createDiscussion(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `saving progress closes the progress sheet`() = runTest {
+        loadClubWithActiveSession()
+        everySuspend {
+            progressRepository.createProgress(any(), any(), any(), any(), any())
+        } returns Result.success(ownProgress())
+        viewModel.onOpenSheet(ClubDetailsSheet.UpdateProgress)
+
+        viewModel.onSaveProgress(ProgressType.PAGE, currentPage = 50, percentComplete = null, markFinished = false)
+
+        assertNull(viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `confirming a dialog closes it right away`() = runTest {
+        loadClubWithActiveSession(role = Role.OWNER)
+        everySuspend { sessionRepository.finishSession("session-1") } returns
+            Result.failure(RuntimeException("Network error"))
+        viewModel.onOpenDialog(ClubDetailsDialog.EndSession)
+
+        viewModel.onEndSession()
+
+        assertNull(viewModel.state.value.activeDialog)
+    }
+
+    @Test
+    fun `selecting a club closes any sheet or dialog left from the previous one`() = runTest {
+        viewModel.onOpenSheet(ClubDetailsSheet.ShareClub)
+        viewModel.onOpenDialog(ClubDetailsDialog.LeaveClub)
+        everySuspend { clubRepository.getClub("club-2") } returns Result.success(ownedClub("club-2", "Other"))
+
+        viewModel.selectClub("club-2")
+
+        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.state.value.activeDialog)
+    }
+
+    private companion object {
+        const val INVITE_URL = "https://app.kluvs.com/join/abc123"
+    }
+
+    /** Collects every screen effect the ViewModel sends from here on. */
+    private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
+        val effects = mutableListOf<ScreenEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }
+        return effects
+    }
+
+    private fun List<ScreenEffect>.lastSnackbar() = last() as ScreenEffect.ShowSnackbar
 }

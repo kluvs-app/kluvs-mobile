@@ -55,6 +55,10 @@ fun MainScreen(
     initialClubId: String? = null,
     isOffline: Boolean = false,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
+    /** A discussion was just deleted on the Discussion screen; the visible tab confirms it. */
+    discussionDeleted: Boolean = false,
+    onDiscussionDeletedHandled: () -> Unit = {},
 ) {
     MainScreenContent(
         modifier = modifier,
@@ -62,6 +66,9 @@ fun MainScreen(
         initialClubId = initialClubId,
         isOffline = isOffline,
         onNavigateToSettings = onNavigateToSettings,
+        onNavigateToDiscussion = onNavigateToDiscussion,
+        discussionDeleted = discussionDeleted,
+        onDiscussionDeletedHandled = onDiscussionDeletedHandled,
     )
 }
 
@@ -73,6 +80,10 @@ fun MainScreenContent(
     initialClubId: String? = null,
     isOffline: Boolean = false,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
+    /** A discussion was just deleted on the Discussion screen; the visible tab confirms it. */
+    discussionDeleted: Boolean = false,
+    onDiscussionDeletedHandled: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
 
@@ -233,11 +244,17 @@ fun MainScreenContent(
                         modifier = contentModifier,
                         userId = userId,
                         onNavigateToSettings = onNavigateToSettings,
+                        onNavigateToDiscussion = onNavigateToDiscussion,
+                        discussionDeleted = discussionDeleted,
+                        onDiscussionDeletedHandled = onDiscussionDeletedHandled,
                     )
                     1 -> ClubsScreen(
                         modifier = contentModifier,
                         userId = userId,
                         initialClubId = initialClubId,
+                        onNavigateToDiscussion = onNavigateToDiscussion,
+                        discussionDeleted = discussionDeleted,
+                        onDiscussionDeletedHandled = onDiscussionDeletedHandled,
                     )
                     2 -> BooksScreen(
                         modifier = contentModifier,

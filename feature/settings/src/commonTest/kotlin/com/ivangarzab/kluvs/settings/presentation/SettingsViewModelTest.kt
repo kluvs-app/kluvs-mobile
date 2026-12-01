@@ -20,11 +20,20 @@ import com.ivangarzab.kluvs.database.dao.SessionDao
 import com.ivangarzab.kluvs.database.dao.ShelfDao
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.presentation.effect.NoticeKey
+import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
+import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateAvatarUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateUserProfileUseCase
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
@@ -32,8 +41,12 @@ import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -301,7 +314,8 @@ class SettingsViewModelTest {
     // ========================================
 
     @Test
-    fun `onSaveProfile with valid data succeeds and sets saveSuccess`() = runTest {
+    fun `onSaveProfile with valid data succeeds and shows the save notice`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded and user makes a change
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         everySuspend { memberRepository.updateMember(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(testMember)
@@ -314,13 +328,14 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isSaving)
-        assertTrue(state.saveSuccess)
+        assertEquals(listOf(saveSuccessNotice), effects)
         assertNull(state.saveError)
         assertFalse(state.hasChanges)
     }
 
     @Test
     fun `onSaveProfile with handle that fails full format validation sets saveError`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded and user enters a handle that passes the inline charset check
         // (letters, digits, hyphens only) but fails the UseCase's full structural/length
         // validation — only the round trip through UpdateUserProfileUseCase catches this.
@@ -334,12 +349,13 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isSaving)
-        assertFalse(state.saveSuccess)
+        assertTrue(effects.isEmpty())
         assertTrue(state.saveError != null)
     }
 
     @Test
     fun `onSaveProfile is a no-op when handleError is set`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded and user enters a handle with an out-of-charset character —
         // the inline validation error should block the save round trip entirely.
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
@@ -353,12 +369,13 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isSaving)
-        assertFalse(state.saveSuccess)
+        assertTrue(effects.isEmpty())
         assertNull(state.saveError)
     }
 
     @Test
     fun `onSaveProfile surfaces a friendly message on 409 conflict`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded and the server rejects the save because the handle is taken
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         everySuspend {
@@ -373,52 +390,24 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isSaving)
-        assertFalse(state.saveSuccess)
+        assertTrue(effects.isEmpty())
         assertEquals("That handle is already taken", state.saveError)
     }
 
     @Test
-    fun `onSaveProfile while saving is a no-op`() = runTest {
-        // Given: state already has isSaving = true
-        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
-        viewModel.loadProfile(userId)
-
-        // Manually put the ViewModel into saving state by calling onSaveProfile once
-        // with a slow mock — but since UnconfinedTestDispatcher is synchronous, we test
-        // by checking the guard on repeated calls
-        everySuspend { memberRepository.updateMember(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(testMember)
-        viewModel.onSaveProfile()
-
-        // After the first call resolves, saveSuccess should be true
-        assertTrue(viewModel.state.value.saveSuccess)
-
-        // Dismiss success, then call again — should work normally (not blocked)
-        viewModel.onDismissSaveSuccess()
-        viewModel.onSaveProfile()
-
-        // Still succeeds (no deadlock / no-op issue)
-        assertTrue(viewModel.state.value.saveSuccess)
-    }
-
-    // ========================================
-    // DISMISS SAVE SUCCESS
-    // ========================================
-
-    @Test
-    fun `onDismissSaveSuccess resets saveSuccess flag`() = runTest {
-        // Given: profile loaded and save succeeded
+    fun `onSaveProfile can save again after a save finishes`() = runTest {
+        // Given
+        val effects = collectScreenEffects()
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         everySuspend { memberRepository.updateMember(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
-        everySuspend { memberRepository.updateMember(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(testMember)
+
+        // When: UnconfinedTestDispatcher finishes each save before the next call
         viewModel.onSaveProfile()
-        assertTrue(viewModel.state.value.saveSuccess)
+        viewModel.onSaveProfile()
 
-        // When
-        viewModel.onDismissSaveSuccess()
-
-        // Then
-        assertFalse(viewModel.state.value.saveSuccess)
+        // Then: neither save was blocked
+        assertEquals(listOf(saveSuccessNotice, saveSuccessNotice), effects)
     }
 
     // ========================================
@@ -427,6 +416,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `uploadAvatar succeeds and updates avatar URL in state`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded (no avatar)
         val imageData = ByteArray(100) { it.toByte() }
         val storagePath = "$memberId/avatar.png"
@@ -448,12 +438,13 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isUploadingAvatar)
-        assertNull(state.avatarError)
+        assertTrue(effects.isEmpty())
         assertEquals(avatarUrl, state.profile?.avatarUrl)
     }
 
     @Test
     fun `uploadAvatar fails when no member ID available`() = runTest {
+        val effects = collectScreenEffects()
         // Given: no profile loaded, so memberId is null
         val imageData = ByteArray(100)
 
@@ -463,11 +454,12 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isUploadingAvatar)
-        assertTrue(state.avatarError != null)
+        assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
     }
 
     @Test
     fun `uploadAvatar handles upload failure`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded
         val imageData = ByteArray(100)
         val exception = AppError.NoConnection
@@ -484,28 +476,7 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isUploadingAvatar)
-        assertEquals("Check your connection and try again.", state.avatarError)
-    }
-
-    @Test
-    fun `clearAvatarError clears the error state`() = runTest {
-        // Given: profile loaded and an upload failed
-        val imageData = ByteArray(100)
-        val exception = Exception("Upload failed")
-
-        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
-        viewModel.loadProfile(userId)
-
-        everySuspend { memberRepository.getMember(memberId) } returns Result.success(testMember)
-        everySuspend { avatarRepository.uploadAvatar(memberId, imageData) } returns Result.failure(exception)
-        viewModel.uploadAvatar(imageData)
-        assertTrue(viewModel.state.value.avatarError != null)
-
-        // When
-        viewModel.clearAvatarError()
-
-        // Then
-        assertNull(viewModel.state.value.avatarError)
+        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
     }
 
     // ========================================
@@ -514,8 +485,10 @@ class SettingsViewModelTest {
 
     @Test
     fun `onSubmitChangePassword with valid matching passwords succeeds`() = runTest {
+        val effects = collectScreenEffects()
         // Given
         everySuspend { authRepository.changePassword("newSecurePass123") } returns Result.success(Unit)
+        viewModel.onOpenSheet(SettingsSheet.ChangePassword)
         viewModel.onNewPasswordFieldChanged("newSecurePass123")
         viewModel.onConfirmPasswordFieldChanged("newSecurePass123")
 
@@ -525,14 +498,16 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isChangingPassword)
-        assertTrue(state.changePasswordSuccess)
+        assertEquals(listOf(passwordUpdatedNotice), effects)
         assertNull(state.changePasswordGeneralError)
         assertEquals("", state.newPasswordField)
         assertEquals("", state.confirmPasswordField)
+        assertNull(state.activeSheet, "A successful change closes the sheet")
     }
 
     @Test
     fun `onSubmitChangePassword with blank password sets newPasswordError and does not call repository`() = runTest {
+        val effects = collectScreenEffects()
         // Given
         viewModel.onNewPasswordFieldChanged("")
         viewModel.onConfirmPasswordFieldChanged("")
@@ -544,7 +519,7 @@ class SettingsViewModelTest {
         val state = viewModel.state.value
         assertTrue(state.newPasswordError != null)
         assertFalse(state.isChangingPassword)
-        assertFalse(state.changePasswordSuccess)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
@@ -575,10 +550,13 @@ class SettingsViewModelTest {
 
     @Test
     fun `onSubmitChangePassword surfaces repository AuthError as changePasswordGeneralError`() = runTest {
+        val effects = collectScreenEffects()
         // Given
         everySuspend { authRepository.changePassword("newSecurePass123") } returns Result.failure(AuthError.WeakPassword)
         viewModel.onNewPasswordFieldChanged("newSecurePass123")
         viewModel.onConfirmPasswordFieldChanged("newSecurePass123")
+
+        viewModel.onOpenSheet(SettingsSheet.ChangePassword)
 
         // When
         viewModel.onSubmitChangePassword()
@@ -586,25 +564,26 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isChangingPassword)
-        assertFalse(state.changePasswordSuccess)
+        assertTrue(effects.isEmpty())
         assertEquals(AuthError.WeakPassword, state.changePasswordGeneralError)
+        assertEquals(SettingsSheet.ChangePassword, state.activeSheet, "A failed change leaves the sheet open")
     }
 
     @Test
-    fun `onChangePasswordSheetDismissed resets change password fields and errors`() = runTest {
+    fun `dismissing Change Password resets its fields and errors`() = runTest {
         // Given
-        viewModel.onChangePasswordSheetOpened()
+        viewModel.onOpenSheet(SettingsSheet.ChangePassword)
         viewModel.onNewPasswordFieldChanged("abc")
         viewModel.onConfirmPasswordFieldChanged("abc")
         viewModel.onSubmitChangePassword()
         assertTrue(viewModel.state.value.newPasswordError != null)
 
         // When
-        viewModel.onChangePasswordSheetDismissed()
+        viewModel.onDismissSheet()
 
         // Then
         val state = viewModel.state.value
-        assertFalse(state.isChangePasswordSheetOpen)
+        assertNull(state.activeSheet)
         assertEquals("", state.newPasswordField)
         assertEquals("", state.confirmPasswordField)
         assertNull(state.newPasswordError)
@@ -617,25 +596,33 @@ class SettingsViewModelTest {
     // ========================================
 
     @Test
-    fun `onDeleteAccountClicked opens the confirmation dialog`() = runTest {
+    fun `onOpenDialog opens the delete account confirmation`() = runTest {
         // When
-        viewModel.onDeleteAccountClicked()
+        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
 
         // Then
-        assertTrue(viewModel.state.value.isDeleteAccountDialogOpen)
+        assertEquals(SettingsDialog.DeleteAccount, viewModel.state.value.activeDialog)
     }
 
     @Test
-    fun `onDeleteAccountDialogDismissed closes the confirmation dialog`() = runTest {
+    fun `onDismissDialog closes the delete account confirmation`() = runTest {
         // Given
-        viewModel.onDeleteAccountClicked()
-        assertTrue(viewModel.state.value.isDeleteAccountDialogOpen)
+        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
 
         // When
-        viewModel.onDeleteAccountDialogDismissed()
+        viewModel.onDismissDialog()
 
         // Then
-        assertFalse(viewModel.state.value.isDeleteAccountDialogOpen)
+        assertNull(viewModel.state.value.activeDialog)
+    }
+
+    @Test
+    fun `the credits sheet opens and dismisses`() = runTest {
+        viewModel.onOpenSheet(SettingsSheet.Credits)
+        assertEquals(SettingsSheet.Credits, viewModel.state.value.activeSheet)
+
+        viewModel.onDismissSheet()
+        assertNull(viewModel.state.value.activeSheet)
     }
 
     @Test
@@ -650,10 +637,11 @@ class SettingsViewModelTest {
 
     @Test
     fun `onDeleteAccountConfirmed success signs out and clears dialog state`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded and deletion succeeds
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
-        viewModel.onDeleteAccountClicked()
+        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
         everySuspend { memberRepository.deleteMember(memberId) } returns Result.success("Account deleted")
         everySuspend { authRepository.signOut() } returns Result.success(Unit)
 
@@ -663,18 +651,19 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isDeletingAccount)
-        assertFalse(state.isDeleteAccountDialogOpen)
-        assertNull(state.deleteAccountError)
+        assertNull(state.activeDialog)
+        assertTrue(effects.isEmpty())
         verifySuspend { memberRepository.deleteMember(memberId) }
         verifySuspend { authRepository.signOut() }
     }
 
     @Test
     fun `onDeleteAccountConfirmed failure surfaces inline error and closes dialog without signing out`() = runTest {
+        val effects = collectScreenEffects()
         // Given: profile loaded, deletion fails, and the account still exists
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
-        viewModel.onDeleteAccountClicked()
+        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
         everySuspend {
             memberRepository.deleteMember(memberId)
         } returns Result.failure(Exception("Deletion failed"))
@@ -686,13 +675,14 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isDeletingAccount)
-        assertFalse(state.isDeleteAccountDialogOpen)
-        assertTrue(state.deleteAccountError != null)
+        assertNull(state.activeDialog)
+        assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
         verifySuspend(mode = VerifyMode.not) { authRepository.signOut() }
     }
 
     @Test
     fun `onDeleteAccountConfirmed failure still signs out when the account no longer exists`() = runTest {
+        val effects = collectScreenEffects()
         // Given: the backend deleted the account, but the delete response never made it back
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
@@ -708,26 +698,40 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isDeletingAccount)
-        assertNull(state.deleteAccountError)
+        assertTrue(effects.isEmpty())
         verifySuspend { authRepository.signOut() }
     }
 
     @Test
-    fun `clearDeleteAccountError clears the error state`() = runTest {
-        // Given: profile loaded and a failed deletion
+    fun `onDeleteAccountConfirmed still signs out when the ViewModel is cleared mid-delete`() = runTest {
+        // Given: the ViewModel lives in a store, like a screen's (cleared when the screen closes)
+        val store = ViewModelStore()
+        val factory = viewModelFactory { initializer { viewModel } }
+        val scopedViewModel = ViewModelProvider.create(store, factory)[SettingsViewModel::class]
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
-        viewModel.loadProfile(userId)
-        everySuspend {
-            memberRepository.deleteMember(memberId)
-        } returns Result.failure(Exception("Deletion failed"))
-        everySuspend { authRepository.currentUserExists() } returns Result.success(true)
-        viewModel.onDeleteAccountConfirmed()
-        assertTrue(viewModel.state.value.deleteAccountError != null)
+        scopedViewModel.loadProfile(userId)
+        val deleteResponse = CompletableDeferred<Result<String>>()
+        everySuspend { memberRepository.deleteMember(memberId) } calls { deleteResponse.await() }
+        everySuspend { authRepository.signOut() } returns Result.success(Unit)
 
-        // When
-        viewModel.clearDeleteAccountError()
+        // When: the screen closes while the delete request is in flight
+        scopedViewModel.onDeleteAccountConfirmed()
+        store.clear()
+        deleteResponse.complete(Result.success("Account deleted"))
 
-        // Then
-        assertNull(viewModel.state.value.deleteAccountError)
+        // Then: the account is gone server-side, so the client must still sign out
+        verifySuspend { authRepository.signOut() }
     }
+
+    /** Collects every screen effect the ViewModel sends from here on. */
+    private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
+        val effects = mutableListOf<ScreenEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }
+        return effects
+    }
+
+    private fun List<ScreenEffect>.singleSnackbar() = single() as ScreenEffect.ShowSnackbar
+
+    private val saveSuccessNotice = ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.SAVE_SUCCESS))
+    private val passwordUpdatedNotice = ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.PASSWORD_UPDATED))
 }

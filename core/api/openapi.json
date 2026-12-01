@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "0.30.0",
+    "version": "1.4.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -1031,6 +1031,49 @@
       }
     },
     "/discussion": {
+      "get": {
+        "summary": "Get a discussion with the caller's view of it",
+        "description": "Returns everything the Discussion screen shows above its tabs in one call: the discussion, its session's book, the club it belongs to, the caller's role in that club, the attendance roster, and the caller's own private note.\n\nThe Board is not included; load it with `GET /board-post`, in parallel.\n",
+        "tags": [
+          "Discussion"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Discussion ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The discussion and the caller's view of it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscussionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing id"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, or caller is not a member of the discussion's club"
+          },
+          "404": {
+            "description": "Discussion not found, or no member record for the authenticated user"
+          }
+        },
+        "operationId": "getDiscussion"
+      },
       "post": {
         "summary": "Create a new discussion",
         "description": "Creates a discussion event for a session. The server generates the discussion ID.",
@@ -1286,6 +1329,7 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "object",
                   "nullable": true,
                   "allOf": [
                     {
@@ -1432,6 +1476,273 @@
           }
         },
         "operationId": "deleteDiscussionNote"
+      }
+    },
+    "/board-post": {
+      "get": {
+        "summary": "List a discussion's Board",
+        "description": "Returns a page of the discussion's Board, newest first, with written posts and Ready entries mixed by `created_at`. Pass the previous response's `next_cursor` as `cursor` to get the next page; omit it to start from the newest entry (e.g. on refresh).\n",
+        "tags": [
+          "BoardPost"
+        ],
+        "parameters": [
+          {
+            "name": "discussion_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "minimum": 1,
+              "maximum": 50
+            },
+            "description": "Max entries per page (default 20, max 50)"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque cursor from a previous response's `next_cursor`. Omit for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the Board",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardFeedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing discussion_id, invalid limit, or invalid cursor"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, or caller is not a member of the discussion's club"
+          },
+          "404": {
+            "description": "Discussion not found, or no member record for the authenticated user"
+          }
+        },
+        "operationId": "listBoardPosts"
+      },
+      "post": {
+        "summary": "Write a post on a discussion's Board",
+        "description": "Creates a written post (`kind: post`) authored by the caller. Any member of the discussion's club may post, including after the discussion has taken place. Ready entries are created through `POST /discussion-ready`, not here.\n",
+        "tags": [
+          "BoardPost"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardPostCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Post created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failure: missing discussion_id, or content empty after trimming or longer than 2000 characters"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, or caller is not a member of the discussion's club"
+          },
+          "404": {
+            "description": "Discussion not found, or no member record for the authenticated user"
+          }
+        },
+        "operationId": "createBoardPost"
+      },
+      "put": {
+        "summary": "Edit a post",
+        "description": "Edits the caller's own written post and sets `edited_at`. Send at least one of `content` and `has_spoilers`. Only the author may edit, and must be a member of the post's club; there is no time limit. Ready entries cannot be edited.\n",
+        "tags": [
+          "BoardPost"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BoardPostUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failure: missing id, neither content nor has_spoilers sent, content empty or longer than 2000 characters, or the target is a Ready entry"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, caller is not a member of the post's club, or caller is not the post's author"
+          },
+          "404": {
+            "description": "Post not found, or no member record for the authenticated user"
+          }
+        },
+        "operationId": "updateBoardPost"
+      },
+      "delete": {
+        "summary": "Delete a post",
+        "description": "Permanently removes a written post. Allowed for the post's author, and for owners and admins of the post's club. The caller must be a member of that club. Ready entries cannot be deleted here, by anyone: their member clears them with `DELETE /discussion-ready`.\n",
+        "tags": [
+          "BoardPost"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted successfully"
+          },
+          "400": {
+            "description": "Missing id, or the target is a Ready entry"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, caller is not a member of the post's club, or caller is neither the author nor an owner/admin"
+          },
+          "404": {
+            "description": "Post not found, or no member record for the authenticated user"
+          }
+        },
+        "operationId": "deleteBoardPost"
+      }
+    },
+    "/discussion-ready": {
+      "post": {
+        "summary": "Mark the caller as ready for a discussion",
+        "description": "Adds the caller's Ready entry (`kind: ready`) to the discussion's Board. Idempotent: if the caller is already ready, returns the existing entry unchanged. Each member has at most one Ready entry per discussion, and only the member themselves can set it.\n\nRejected once the discussion's `scheduled_at` has passed.\n",
+        "tags": [
+          "DiscussionReady"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscussionReadyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's Ready entry (new or existing)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardPost"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing discussion_id"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, or caller is not a member of the discussion's club"
+          },
+          "404": {
+            "description": "Discussion not found, or no member record for the authenticated user"
+          },
+          "409": {
+            "description": "The discussion's scheduled_at has passed"
+          }
+        },
+        "operationId": "setDiscussionReady"
+      },
+      "delete": {
+        "summary": "Clear the caller's Ready entry for a discussion",
+        "description": "Removes the caller's own Ready entry from the discussion's Board. A no-op (still 204) if the caller isn't ready. Only the member themselves can clear it.\n\nRejected once the discussion's `scheduled_at` has passed.\n",
+        "tags": [
+          "DiscussionReady"
+        ],
+        "parameters": [
+          {
+            "name": "discussion_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Ready entry cleared (or none existed)"
+          },
+          "400": {
+            "description": "Missing discussion_id"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted, or caller is not a member of the discussion's club"
+          },
+          "404": {
+            "description": "Discussion not found, or no member record for the authenticated user"
+          },
+          "409": {
+            "description": "The discussion's scheduled_at has passed"
+          }
+        },
+        "operationId": "clearDiscussionReady"
       }
     },
     "/shelf": {
@@ -1891,6 +2202,48 @@
         },
         "operationId": "getBookEnrichment"
       }
+    },
+    "/config": {
+      "get": {
+        "summary": "Get client configuration",
+        "description": "Returns the feature flags resolved for the calling client and the minimum supported version for its platform. No authentication required: clients call it before sign-in (force-update check, gating pre-login UI). The caller is identified only by the X-Kluvs-Client header; without a valid header every flag is false and min_supported_version is null.\n",
+        "tags": [
+          "Config"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Kluvs-Client",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(android|ios|web|discord)/\\d+\\.\\d+\\.\\d+$",
+              "example": "android/1.4.0"
+            },
+            "description": "Client platform and app version as <platform>/<MAJOR.MINOR.PATCH>. When missing or invalid, the caller is treated as an old client: every flag is false and min_supported_version is null."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Configuration resolved for the calling client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClientConfig"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Method not allowed."
+          },
+          "500": {
+            "description": "Database error"
+          }
+        },
+        "operationId": "getClientConfig"
+      }
     }
   },
   "components": {
@@ -1995,42 +2348,46 @@
             "$ref": "#/components/schemas/Club"
           },
           {
-            "type": "object",
-            "required": [
-              "discord_channel",
-              "server_id",
-              "founded_date",
-              "invite_token",
-              "members",
-              "active_session",
-              "past_sessions"
-            ],
-            "properties": {
-              "members": {
-                "type": "array",
-                "description": "Club members with their per-club role.",
-                "items": {
-                  "$ref": "#/components/schemas/ClubMember"
-                }
-              },
-              "active_session": {
-                "allOf": [
-                  {
-                    "$ref": "#/components/schemas/Session"
-                  }
-                ],
-                "nullable": true,
-                "description": "The club's active session, or null if none."
-              },
-              "past_sessions": {
-                "type": "array",
-                "items": {
-                  "$ref": "#/components/schemas/PastSession"
-                }
-              }
-            }
+            "$ref": "#/components/schemas/ClubDetailExtras"
           }
         ]
+      },
+      "ClubDetailExtras": {
+        "type": "object",
+        "required": [
+          "discord_channel",
+          "server_id",
+          "founded_date",
+          "invite_token",
+          "members",
+          "active_session",
+          "past_sessions"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "description": "Club members with their per-club role.",
+            "items": {
+              "$ref": "#/components/schemas/ClubMember"
+            }
+          },
+          "active_session": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Session"
+              }
+            ],
+            "nullable": true,
+            "description": "The club's active session, or null if none."
+          },
+          "past_sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PastSession"
+            }
+          }
+        }
       },
       "Member": {
         "type": "object",
@@ -2174,7 +2531,8 @@
         "required": [
           "member_id",
           "member_name",
-          "is_reading"
+          "is_reading",
+          "joined_at"
         ],
         "properties": {
           "member_id": {
@@ -2187,6 +2545,12 @@
             "type": "boolean",
             "default": true,
             "description": "Whether the member is actively reading (vs. opted out)"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the member joined the session. Null for rows that pre-date this field and had no session start time to estimate from."
           }
         }
       },
@@ -2422,6 +2786,7 @@
         ],
         "properties": {
           "volumeInfo": {
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BookVolumeInfo"
@@ -2430,6 +2795,7 @@
             "nullable": true
           },
           "authorInfo": {
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AuthorInfo"
@@ -2474,6 +2840,58 @@
             "type": "string",
             "nullable": true,
             "description": "Discussion location or platform"
+          }
+        }
+      },
+      "DiscussionDetail": {
+        "description": "A discussion with the caller's view of it, as returned by GET /discussion.",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Discussion"
+          },
+          {
+            "$ref": "#/components/schemas/DiscussionDetailExtras"
+          }
+        ]
+      },
+      "DiscussionDetailExtras": {
+        "type": "object",
+        "required": [
+          "club_id",
+          "book",
+          "my_role",
+          "attendance",
+          "my_note"
+        ],
+        "properties": {
+          "club_id": {
+            "type": "string",
+            "description": "The club the discussion's session belongs to"
+          },
+          "book": {
+            "$ref": "#/components/schemas/BookSummary"
+          },
+          "my_role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ],
+            "description": "The caller's role in the discussion's club"
+          },
+          "attendance": {
+            "$ref": "#/components/schemas/DiscussionAttendanceRosterResponse"
+          },
+          "my_note": {
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscussionNote"
+              }
+            ],
+            "description": "The caller's own private note, or null if they have not written one"
           }
         }
       },
@@ -2545,6 +2963,7 @@
             "nullable": true
           },
           "book": {
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/BookSummary"
@@ -2612,7 +3031,8 @@
         "required": [
           "session_id",
           "member_id",
-          "is_reading"
+          "is_reading",
+          "joined_at"
         ],
         "properties": {
           "session_id": {
@@ -2625,6 +3045,12 @@
             "type": "boolean",
             "default": true,
             "description": "Whether the member is actively reading (vs. opted out)"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the member joined the session. Null for rows that pre-date this field and had no session start time to estimate from."
           }
         }
       },
@@ -2819,7 +3245,7 @@
       },
       "BookSummary": {
         "type": "object",
-        "description": "A lightweight book reference as embedded within a reading progress entry.",
+        "description": "A lightweight book reference, as embedded within a reading progress entry or a discussion detail.",
         "required": [
           "id",
           "title",
@@ -2850,7 +3276,8 @@
           "book_id",
           "shelf",
           "source",
-          "updated_at"
+          "updated_at",
+          "finished_at"
         ],
         "properties": {
           "member_id": {
@@ -2880,6 +3307,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the book was moved to the `read` shelf. Null unless `shelf` is `read`."
           },
           "book": {
             "$ref": "#/components/schemas/Book"
@@ -3439,6 +3872,7 @@
             "description": "When the session was finished. Null while the session is active."
           },
           "books": {
+            "type": "object",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ServerClubLatestSessionBook"
@@ -4183,6 +4617,171 @@
           }
         }
       },
+      "BoardPost": {
+        "type": "object",
+        "description": "An entry on a Board: a written post (`kind: post`) or a member's Ready entry (`kind: ready`).",
+        "required": [
+          "id",
+          "club_id",
+          "discussion_id",
+          "kind",
+          "content",
+          "has_spoilers",
+          "author",
+          "created_at",
+          "edited_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "club_id": {
+            "type": "string"
+          },
+          "discussion_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The discussion this entry belongs to. Always set for now; null is reserved for future club-level posts."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "ready"
+            ],
+            "description": "`post`: written by a member. `ready`: the member marked themselves ready (see /discussion-ready)."
+          },
+          "content": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 2000,
+            "description": "The post's text (1–2000 characters). Null for Ready entries."
+          },
+          "has_spoilers": {
+            "type": "boolean",
+            "description": "Set by the author. Clients hide the content until the reader reveals it. Always false for Ready entries."
+          },
+          "author": {
+            "$ref": "#/components/schemas/BoardPostAuthor"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "edited_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the author last edited the post, or null if never edited. Drives the \"edited\" label."
+          }
+        }
+      },
+      "BoardPostAuthor": {
+        "type": "object",
+        "description": "The member who wrote a Board entry.",
+        "required": [
+          "member_id",
+          "name",
+          "handle",
+          "avatar_path"
+        ],
+        "properties": {
+          "member_id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "handle": {
+            "type": "string"
+          },
+          "avatar_path": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "BoardFeedResponse": {
+        "type": "object",
+        "required": [
+          "posts",
+          "next_cursor",
+          "my_ready"
+        ],
+        "properties": {
+          "posts": {
+            "type": "array",
+            "description": "This page's entries, newest first",
+            "items": {
+              "$ref": "#/components/schemas/BoardPost"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page; null when this is the last page"
+          },
+          "my_ready": {
+            "type": "boolean",
+            "description": "Whether the caller has a Ready entry for this discussion, whichever page it is on"
+          }
+        }
+      },
+      "BoardPostCreateRequest": {
+        "type": "object",
+        "required": [
+          "discussion_id",
+          "content"
+        ],
+        "properties": {
+          "discussion_id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "1–2000 characters, counted as UTF-16 code units (String.length in JS and Kotlin), and not empty after trimming"
+          },
+          "has_spoilers": {
+            "type": "boolean",
+            "description": "Optional; defaults to false when omitted."
+          }
+        }
+      },
+      "BoardPostUpdateRequest": {
+        "type": "object",
+        "description": "Send at least one of content and has_spoilers.",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000,
+            "description": "Same rules as on create"
+          },
+          "has_spoilers": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DiscussionReadyRequest": {
+        "type": "object",
+        "required": [
+          "discussion_id"
+        ],
+        "properties": {
+          "discussion_id": {
+            "type": "string"
+          }
+        }
+      },
       "ClubPreview": {
         "type": "object",
         "description": "Lightweight club reference returned by the invite preview endpoint.",
@@ -4302,7 +4901,8 @@
           "shelf",
           "book",
           "source",
-          "updated_at"
+          "updated_at",
+          "finished_at"
         ],
         "properties": {
           "shelf": {
@@ -4311,6 +4911,12 @@
           "updated_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "finished_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the book was moved to the `read` shelf. Null unless `shelf` is `read`."
           },
           "source": {
             "type": "string",
@@ -4355,6 +4961,7 @@
             "type": "boolean"
           },
           "shelf": {
+            "type": "string",
             "allOf": [
               {
                 "$ref": "#/components/schemas/ShelfStatus"
@@ -4619,6 +5226,31 @@
         "type": "object",
         "additionalProperties": true,
         "description": "Arbitrary JSON object. Generated as kotlinx.serialization.json.JsonObject (see schemaMappings in core/api/build.gradle.kts) instead of Map<String, Any>, which kotlinx.serialization cannot serialize."
+      },
+      "ClientConfig": {
+        "type": "object",
+        "required": [
+          "flags",
+          "min_supported_version"
+        ],
+        "properties": {
+          "flags": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "description": "Every feature flag key mapped to whether it is on for the calling client. Contains only keys and booleans.",
+            "example": {
+              "new_shape": true
+            }
+          },
+          "min_supported_version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Oldest supported version (MAJOR.MINOR.PATCH) for the caller's platform. Null when the caller sent no valid X-Kluvs-Client header or no minimum is configured for its platform.",
+            "example": "1.2.0"
+          }
+        }
       }
     }
   },

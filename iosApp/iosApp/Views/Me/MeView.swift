@@ -6,20 +6,45 @@ struct MeView: View {
     let userId: String
     @StateObject private var viewModel = MeViewModelWrapper()
     @State private var showSettings = false
-    @State private var editingShelfItem: Shared.ShelfItem? = nil
     @State private var progressType: Shared.ProgressType = .page
     @State private var progressCurrentPageText = ""
     @State private var progressPercentText = ""
     @State private var progressMarkFinished = false
     @State private var progressLastAutoTriggerValue: String? = nil
     @State private var progressSheetHeader = "Track Progress"
+    @State private var path = NavigationPath()
+    /// Set when the Discussion screen deletes its discussion; handled once Me is back on screen,
+    /// so its snackbar listener is attached again.
+    @State private var discussionWasDeleted = false
+
+    /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeSheet`.
+    private var editingShelfItem: Binding<Shared.ShelfItem?> {
+        Binding(
+            get: {
+                guard let sheet = viewModel.activeSheet as? MeSheet.UpdateProgress else { return nil }
+                return viewModel.shelf.first { $0.sessionId == sheet.sessionId }
+            },
+            set: { if $0 == nil { viewModel.onDismissSheet() } }
+        )
+    }
 
     var body: some View {
+        // Hosts the Discussion screen pushed from Up Next; back returns here.
+        NavigationStack(path: $path) {
+            content
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: DiscussionRoute.self) { route in
+                    DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
+                }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             MeTopBar(
-                onReadingLogClick: { viewModel.onReadingLogClicked() },
+                onReadingLogClick: { viewModel.onOpenSheet(MeSheet.ReadingLog.shared) },
                 onSettingsClick: { showSettings = true },
-                onSignOutClick: { viewModel.onSignOutClicked() }
+                onSignOutClick: { viewModel.onOpenDialog(MeDialog.SignOut.shared) }
             )
 
             ZStack {
@@ -27,19 +52,19 @@ struct MeView: View {
                     MeScreenSkeleton()
                         .transition(.opacity)
                 } else if let error = viewModel.error {
-                    ErrorView(message: error, onRetry: {
+                    ErrorView(error: error, onRetry: {
                         viewModel.loadUserData(userId: userId)
                     })
                     .transition(.opacity)
                 }
-                // statistics.clubsCount (already the source of the "4 CLUBS" stat above) is the
-                // real "no clubs" signal — nil means stats haven't loaded or failed to load,
-                // not that the count is zero, so it deliberately does NOT count as empty here.
-                // Mirrors Android's MeScreenContent. The empty case skips ScrollView entirely
-                // (rather than just adding a frame inside it) — a ScrollView also proposes
-                // unbounded height to its content, so the EmptyState could never actually fill
-                // the remaining space if it stayed nested in one.
-                else if viewModel.statistics?.clubsCount == 0 {
+                // Empty is about what this screen would list: no Up Next and nothing on the
+                // shelf, whether or not the member is in a club (a club with no session has
+                // nothing to track either); clubsCount only picks the copy. Mirrors Android's
+                // MeScreenContent. The empty case skips ScrollView entirely (rather than just
+                // adding a frame inside it) — a ScrollView also proposes unbounded height to its
+                // content, so the EmptyState could never actually fill the remaining space if it
+                // stayed nested in one.
+                else if viewModel.upNext == nil && viewModel.shelf.isEmpty {
                     VStack(spacing: 0) {
                         if let profile = viewModel.profile {
                             ProfileSection(profile: profile)
@@ -57,7 +82,10 @@ struct MeView: View {
 
                         EmptyState(
                             heading: "Nothing to track yet.",
-                            body: "Join or start a club and your next read will show up here."
+                            body: (viewModel.statistics?.clubsCount ?? 0) > 0
+                                ? "Once one of your clubs starts a session, your next read will show up here."
+                                : "Join or start a club and your next read will show up here.",
+                            illustration: .emptyTracking
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
@@ -76,15 +104,19 @@ struct MeView: View {
                             if let statistics = viewModel.statistics {
                                 StatisticsSection(statistics: statistics, joinDate: viewModel.profile?.joinDate)
 
+                                // Flush against Up Next when it shows, so its tap target reaches the divider
                                 Divider()
-                                    .padding(.vertical, 8)
+                                    .padding(.top, 8)
+                                    .padding(.bottom, viewModel.upNext == nil ? 8 : 0)
                             }
 
                             if viewModel.upNext != nil {
-                                UpNextSection(upNext: viewModel.upNext)
+                                UpNextSection(upNext: viewModel.upNext, onOpen: { discussionId in
+                                    path.append(DiscussionRoute(discussionId: discussionId))
+                                })
 
                                 Divider()
-                                    .padding(.vertical, 8)
+                                    .padding(.bottom, 8)
                             }
 
                             ShelfSection(
@@ -99,13 +131,13 @@ struct MeView: View {
                                     progressMarkFinished = item?.ownProgress?.isCompleted ?? false
                                     progressLastAutoTriggerValue = nil
                                     progressSheetHeader = item?.ownProgress != nil ? "Update Progress" : "Track Progress"
-                                    editingShelfItem = item
+                                    viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId: sessionId))
                                 }
                             )
                         }
                         .padding(.horizontal, 16)
                     }
-                    .kluvsPullToRefresh(isRefreshing: viewModel.isLoading) {
+                    .kluvsPullToRefresh(isRefreshing: viewModel.isRefreshing) {
                         viewModel.refresh(forceRefresh: true)
                     }
                     .transition(.opacity)
@@ -114,27 +146,24 @@ struct MeView: View {
             .animation(.easeInOut(duration: 0.3), value: viewModel.isLoading)
             .animation(.easeInOut(duration: 0.3), value: viewModel.error)
         }
-        .overlay(alignment: .bottom) {
-            if let snackbarError = viewModel.snackbarError {
-                SnackbarView(message: snackbarError) {
-                    viewModel.clearSnackbarError()
-                }
-                .padding()
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+        .screenEffects(viewModel.screenEffectSource)
+        .onAppear {
+            if discussionWasDeleted {
+                // Reloads too, then confirms the delete
+                discussionWasDeleted = false
+                viewModel.onDiscussionDeleted()
+            } else {
+                viewModel.loadUserData(userId: userId)
             }
         }
-        .animation(.easeInOut(duration: 0.3), value: viewModel.snackbarError)
-        .onAppear {
-            viewModel.loadUserData(userId: userId)
-        }
         .kluvsConfirmationDialog(
-            isPresented: $viewModel.showLogoutConfirmation,
+            isPresented: Binding(get: { viewModel.activeDialog == MeDialog.SignOut.shared }, set: { _ in }),
             title: NSLocalizedString("logout_confirmation_title", comment: ""),
             message: NSLocalizedString("logout_confirmation_message", comment: ""),
             confirmLabel: NSLocalizedString("yes", comment: ""),
             dismissLabel: NSLocalizedString("no", comment: ""),
             isDestructive: true,
-            onDismiss: { viewModel.onSignOutDialogDismissed() },
+            onDismiss: { viewModel.onDismissDialog() },
             onConfirm: { viewModel.onSignOutDialogConfirmed() }
         )
         .sheet(isPresented: $showSettings) {
@@ -142,7 +171,7 @@ struct MeView: View {
                 SettingsView(userId: userId)
             }
         }
-        .kluvsBottomSheet(item: $editingShelfItem, header: progressSheetHeader) { item in
+        .kluvsBottomSheet(item: editingShelfItem, header: progressSheetHeader) { item in
             ReadingProgressFields(
                 bookTitle: item.bookTitle,
                 pageCount: item.bookPageCount?.int32Value,
@@ -174,16 +203,17 @@ struct MeView: View {
                         percentComplete: percent,
                         markFinished: progressMarkFinished
                     )
-                    editingShelfItem = nil
                 },
-                onCancel: { editingShelfItem = nil },
+                onCancel: { viewModel.onDismissSheet() },
                 actionEnabled: canSave
             )
         }
         .kluvsBottomSheet(
-            isPresented: $viewModel.showReadingLog,
-            header: "Reading Log",
-            onDismiss: { viewModel.onReadingLogDismissed() }
+            isPresented: Binding(
+                get: { viewModel.activeSheet == MeSheet.ReadingLog.shared },
+                set: { if !$0 { viewModel.onDismissSheet() } }
+            ),
+            header: "Reading Log"
         ) {
             ReadingLogFields(log: viewModel.readingLog, isLoading: viewModel.isReadingLogLoading)
         }
@@ -225,37 +255,6 @@ struct ProfileSection: View {
         // every section; adding it again here doubled it (16 + 16), leaving this section visibly
         // more indented than StatisticsSection right below it, which has none of its own.
         .padding(.vertical, 16)
-    }
-}
-
-// MARK: - Snackbar View
-struct SnackbarView: View {
-    let message: String
-    let onDismiss: () -> Void
-
-    var body: some View {
-        HStack {
-            Text(message)
-                .font(.body)
-                .foregroundColor(.white)
-                .lineLimit(2)
-
-            Spacer()
-
-            Button(action: onDismiss) {
-                Image(systemName: "xmark")
-                    .foregroundColor(.white)
-            }
-        }
-        .padding()
-        .background(KluvsTheme.colors.danger.opacity(0.9))
-        .cornerRadius(8)
-        .shadow(radius: 4)
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-                onDismiss()
-            }
-        }
     }
 }
 

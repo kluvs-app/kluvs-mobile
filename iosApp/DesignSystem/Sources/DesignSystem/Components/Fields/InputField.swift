@@ -16,10 +16,15 @@ import UIKit
 /// - Parameters:
 ///   - error: non-nil shows a red border/label and this text below the field (no "Error:" prefix
 ///     added here — callers supply the full message, matching real usage).
+///   - label: `nil` for a field whose screen already names it (e.g. under a "My Notes" eyebrow).
 ///   - helperText: muted hint text below the field, distinct from `error` — ignored if `error` is
 ///     also set.
+///   - textStyle: the typed text's type rung; Body M by default.
+///   - autosaveStatus: for a field with no Save button that saves itself: shows the
+///     `AutosaveStatusLine` under the field.
+///   - onFocusChange: called with `false` when the field loses focus (an autosaving field saves then).
 public struct InputField: View {
-    let label: String
+    let label: String?
     @Binding var value: String
     var prefix: String?
     var suffix: String?
@@ -30,9 +35,14 @@ public struct InputField: View {
     var keyboardType: UIKeyboardType
     var submitLabel: SubmitLabel
     var onSubmit: () -> Void
+    var textStyle: KluvsTextStyle
+    var autosaveStatus: AutosaveStatus?
+    var onFocusChange: ((Bool) -> Void)?
+
+    @FocusState private var isFocused: Bool
 
     public init(
-        label: String,
+        label: String?,
         value: Binding<String>,
         prefix: String? = nil,
         suffix: String? = nil,
@@ -42,7 +52,10 @@ public struct InputField: View {
         enabled: Bool = true,
         keyboardType: UIKeyboardType = .default,
         submitLabel: SubmitLabel = .done,
-        onSubmit: @escaping () -> Void = {}
+        onSubmit: @escaping () -> Void = {},
+        textStyle: KluvsTextStyle = KluvsTheme.typography.body.medium,
+        autosaveStatus: AutosaveStatus? = nil,
+        onFocusChange: ((Bool) -> Void)? = nil
     ) {
         self.label = label
         self._value = value
@@ -55,6 +68,9 @@ public struct InputField: View {
         self.keyboardType = keyboardType
         self.submitLabel = submitLabel
         self.onSubmit = onSubmit
+        self.textStyle = textStyle
+        self.autosaveStatus = autosaveStatus
+        self.onFocusChange = onFocusChange
     }
 
     private var borderColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
@@ -62,9 +78,11 @@ public struct InputField: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label)
-                .kluvsStyle(KluvsTheme.typography.caption)
-                .foregroundColor(labelColor)
+            if let label {
+                Text(label)
+                    .kluvsStyle(KluvsTheme.typography.caption)
+                    .foregroundColor(labelColor)
+            }
 
             HStack(alignment: .top, spacing: 4) {
                 if let prefix {
@@ -82,7 +100,8 @@ public struct InputField: View {
                             .lineLimit(3...6)
                     }
                 }
-                .kluvsStyle(KluvsTheme.typography.body.medium)
+                .focused($isFocused)
+                .kluvsStyle(textStyle)
                 .foregroundColor(KluvsTheme.colors.content)
                 .tint(KluvsTheme.colors.accent)
                 .keyboardType(keyboardType)
@@ -105,7 +124,12 @@ public struct InputField: View {
                     .kluvsStyle(KluvsTheme.typography.caption)
                     .foregroundColor(error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
             }
+
+            if let autosaveStatus {
+                AutosaveStatusLine(status: autosaveStatus)
+            }
         }
+        .onChange(of: isFocused) { _, focused in onFocusChange?(focused) }
     }
 }
 
@@ -116,6 +140,13 @@ public struct InputField: View {
             InputField(label: "Page", value: values[1], prefix: "#", keyboardType: .numberPad)
             InputField(label: "Progress", value: values[2], suffix: "%", keyboardType: .numberPad)
             InputField(label: "Note", value: values[3], singleLine: false)
+            InputField(
+                label: nil,
+                value: values[3],
+                singleLine: false,
+                textStyle: KluvsTheme.typography.body.large,
+                autosaveStatus: .saved(age: "just now")
+            )
             InputField(label: "Email", value: values[4], error: "Enter a valid email address.")
             InputField(label: "Email", value: values[5], enabled: false)
         }

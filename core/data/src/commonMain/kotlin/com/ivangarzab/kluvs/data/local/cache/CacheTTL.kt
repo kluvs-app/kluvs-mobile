@@ -66,12 +66,6 @@ object CacheTTL {
     val PROGRESS: Duration = 15.minutes
 
     /**
-     * Discussion note data TTL: 15 minutes
-     * Notes are user-authored and edited often.
-     */
-    val DISCUSSION_NOTE: Duration = 15.minutes
-
-    /**
      * Discussion attendance data TTL: 15 minutes
      * RSVPs can change up until the discussion happens.
      */

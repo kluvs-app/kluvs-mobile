@@ -4,10 +4,11 @@ import DesignSystem
 
 /// "Up Next" section: the nearest upcoming discussion across all of the
 /// member's clubs. Flat section matching the rest of the Me screen — no card
-/// fill/border. Read-only; attendance/RSVP is a separate ticket. Renders
+/// fill/border. Tapping it opens the discussion's own screen. Renders
 /// nothing when there's no upcoming discussion.
 struct UpNextSection: View {
     let upNext: Shared.UpNextItem?
+    var onOpen: (String) -> Void = { _ in }
 
     var body: some View {
         if let upNext {
@@ -32,7 +33,10 @@ struct UpNextSection: View {
             }
             // Not `.padding()` — the outer VStack in `MeView` already applies horizontal padding
             // to every section; adding it again here doubled it, same bug as `ProfileSection`.
-            .padding(.vertical, 16)
+            // 16 plus the 8 the dividers around it used to carry, now inside the tap target
+            .padding(.vertical, 24)
+            .contentShape(Rectangle())
+            .onTapGesture { onOpen(upNext.discussionId) }
         }
     }
 }
@@ -40,6 +44,7 @@ struct UpNextSection: View {
 #Preview {
     UpNextSection(
         upNext: Shared.UpNextItem(
+            discussionId: "d1",
             title: "End-of-Year Check-in",
             clubName: "Showcase Kluv",
             location: "Online",

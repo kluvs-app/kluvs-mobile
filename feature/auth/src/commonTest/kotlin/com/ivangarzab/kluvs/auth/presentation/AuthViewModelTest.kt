@@ -4,19 +4,34 @@ import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
+import com.ivangarzab.kluvs.presentation.effect.NoticeKey
+import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
+import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
+import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import dev.mokkery.verify
+import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -31,6 +46,7 @@ class AuthViewModelTest {
 
     private lateinit var authRepository: AuthRepository
     private lateinit var viewModel: AuthViewModel
+    private lateinit var platformEffectHandler: PlatformEffectHandler
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
@@ -43,11 +59,15 @@ class AuthViewModelTest {
         every { authRepository.currentUser } returns currentUserFlow
         everySuspend { authRepository.initialize() } returns Result.success(null)
 
+        // BaseViewModel gets its PlatformEffectHandler from Koin
+        platformEffectHandler = mock(MockMode.autoUnit)
+        startKoin { modules(module { single<PlatformEffectHandler> { platformEffectHandler } }) }
         viewModel = createAuthViewModel(authRepository)
     }
 
     @AfterTest
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
@@ -56,13 +76,13 @@ class AuthViewModelTest {
     @Test
     fun `initial state is unauthenticated`() {
         // Then
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
-        assertEquals("", viewModel.uiState.value.emailField)
-        assertEquals("", viewModel.uiState.value.passwordField)
-        assertEquals("", viewModel.uiState.value.confirmPasswordField)
-        assertNull(viewModel.uiState.value.emailError)
-        assertNull(viewModel.uiState.value.passwordError)
-        assertNull(viewModel.uiState.value.confirmPasswordError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        assertEquals("", viewModel.state.value.emailField)
+        assertEquals("", viewModel.state.value.passwordField)
+        assertEquals("", viewModel.state.value.confirmPasswordField)
+        assertNull(viewModel.state.value.emailError)
+        assertNull(viewModel.state.value.passwordError)
+        assertNull(viewModel.state.value.confirmPasswordError)
     }
 
     @Test
@@ -82,8 +102,8 @@ class AuthViewModelTest {
         viewModel.onEmailFieldChanged("test@example.com")
 
         // Then
-        assertEquals("test@example.com", viewModel.uiState.value.emailField)
-        assertNull(viewModel.uiState.value.emailError)
+        assertEquals("test@example.com", viewModel.state.value.emailField)
+        assertNull(viewModel.state.value.emailError)
     }
 
     @Test
@@ -95,8 +115,8 @@ class AuthViewModelTest {
         viewModel.onPasswordFieldChanged("password123")
 
         // Then
-        assertEquals("password123", viewModel.uiState.value.passwordField)
-        assertNull(viewModel.uiState.value.passwordError)
+        assertEquals("password123", viewModel.state.value.passwordField)
+        assertNull(viewModel.state.value.passwordError)
     }
 
     @Test
@@ -110,8 +130,8 @@ class AuthViewModelTest {
         viewModel.onConfirmPasswordFieldChanged("password123")
 
         // Then
-        assertEquals("password123", viewModel.uiState.value.confirmPasswordField)
-        assertNull(viewModel.uiState.value.confirmPasswordError)
+        assertEquals("password123", viewModel.state.value.confirmPasswordField)
+        assertNull(viewModel.state.value.confirmPasswordError)
     }
 
     // ========== Sign In Validation Tests ==========
@@ -126,8 +146,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Email is required", viewModel.uiState.value.emailError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value) // Should not call repository
+        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState) // Should not call repository
     }
 
     @Test
@@ -140,8 +160,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.uiState.value.emailError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -154,8 +174,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Password is required", viewModel.uiState.value.passwordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Password is required", viewModel.state.value.passwordError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -168,8 +188,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Password must be at least 6 characters", viewModel.uiState.value.passwordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -185,8 +205,8 @@ class AuthViewModelTest {
 
         // Then
         verifySuspend { authRepository.signInWithEmail("test@example.com", "password123") }
-        assertIs<AuthState.Authenticated>(viewModel.state.value)
-        assertEquals(user, (viewModel.state.value as AuthState.Authenticated).user)
+        assertIs<AuthState.Authenticated>(viewModel.state.value.authState)
+        assertEquals(user, (viewModel.state.value.authState as AuthState.Authenticated).user)
     }
 
     // ========== Sign Up Validation Tests ==========
@@ -202,8 +222,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Email is required", viewModel.uiState.value.emailError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -217,8 +237,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.uiState.value.emailError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -232,8 +252,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password is required", viewModel.uiState.value.passwordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Password is required", viewModel.state.value.passwordError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -247,8 +267,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password must be at least 6 characters", viewModel.uiState.value.passwordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -262,8 +282,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Passwords must match", viewModel.uiState.value.confirmPasswordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
+        assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     @Test
@@ -280,8 +300,8 @@ class AuthViewModelTest {
 
         // Then
         verifySuspend { authRepository.signUpWithEmail("test@example.com", "password123") }
-        assertIs<AuthState.Authenticated>(viewModel.state.value)
-        assertEquals(user, (viewModel.state.value as AuthState.Authenticated).user)
+        assertIs<AuthState.Authenticated>(viewModel.state.value.authState)
+        assertEquals(user, (viewModel.state.value.authState as AuthState.Authenticated).user)
     }
 
     // ========== Sign In Flow Tests ==========
@@ -298,16 +318,17 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertIs<AuthState.Authenticated>(viewModel.state.value)
-        assertEquals(user, (viewModel.state.value as AuthState.Authenticated).user)
+        assertIs<AuthState.Authenticated>(viewModel.state.value.authState)
+        assertEquals(user, (viewModel.state.value.authState as AuthState.Authenticated).user)
         // Form should be cleared
-        assertEquals("", viewModel.uiState.value.emailField)
-        assertEquals("", viewModel.uiState.value.passwordField)
+        assertEquals("", viewModel.state.value.emailField)
+        assertEquals("", viewModel.state.value.passwordField)
     }
 
     @Test
-    fun `signIn failure updates state to error`() = runTest {
+    fun `signIn failure shows a danger snackbar and keeps the form`() = runTest {
         // Given
+        val effects = collectScreenEffects()
         viewModel.onEmailFieldChanged("test@example.com")
         viewModel.onPasswordFieldChanged("wrong-password")
         everySuspend { authRepository.signInWithEmail("test@example.com", "wrong-password") } returns Result.failure(AuthError.InvalidCredentials)
@@ -316,8 +337,9 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertIs<AuthState.Error>(viewModel.state.value)
-        assertEquals(AuthError.InvalidCredentials, (viewModel.state.value as AuthState.Error).error)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        assertEquals("test@example.com", viewModel.state.value.emailField)
+        assertEquals(listOf(snackbar(NoticeKey.AUTH_INVALID_CREDENTIALS)), effects)
     }
 
     @Test
@@ -352,17 +374,18 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertIs<AuthState.Authenticated>(viewModel.state.value)
-        assertEquals(user, (viewModel.state.value as AuthState.Authenticated).user)
+        assertIs<AuthState.Authenticated>(viewModel.state.value.authState)
+        assertEquals(user, (viewModel.state.value.authState as AuthState.Authenticated).user)
         // Form should be cleared
-        assertEquals("", viewModel.uiState.value.emailField)
-        assertEquals("", viewModel.uiState.value.passwordField)
-        assertEquals("", viewModel.uiState.value.confirmPasswordField)
+        assertEquals("", viewModel.state.value.emailField)
+        assertEquals("", viewModel.state.value.passwordField)
+        assertEquals("", viewModel.state.value.confirmPasswordField)
     }
 
     @Test
-    fun `signUp failure updates state to error`() = runTest {
+    fun `signUp failure shows a danger snackbar and keeps the form`() = runTest {
         // Given
+        val effects = collectScreenEffects()
         viewModel.onEmailFieldChanged("existing@example.com")
         viewModel.onPasswordFieldChanged("password123")
         viewModel.onConfirmPasswordFieldChanged("password123")
@@ -372,13 +395,15 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertIs<AuthState.Error>(viewModel.state.value)
-        assertEquals(AuthError.UserAlreadyExists, (viewModel.state.value as AuthState.Error).error)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        assertEquals("existing@example.com", viewModel.state.value.emailField)
+        assertEquals(listOf(snackbar(NoticeKey.AUTH_USER_ALREADY_EXISTS)), effects)
     }
 
     @Test
     fun `signUp with email confirmation required updates state to pending and clears form`() = runTest {
         // Given
+        val effects = collectScreenEffects()
         viewModel.onEmailFieldChanged("new@example.com")
         viewModel.onPasswordFieldChanged("password123")
         viewModel.onConfirmPasswordFieldChanged("password123")
@@ -389,10 +414,11 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertIs<AuthState.EmailConfirmationPending>(viewModel.state.value)
-        assertEquals("new@example.com", (viewModel.state.value as AuthState.EmailConfirmationPending).email)
-        assertEquals("", viewModel.uiState.value.emailField)
-        assertEquals("", viewModel.uiState.value.passwordField)
+        assertIs<AuthState.EmailConfirmationPending>(viewModel.state.value.authState)
+        assertEquals("new@example.com", (viewModel.state.value.authState as AuthState.EmailConfirmationPending).email)
+        assertEquals("", viewModel.state.value.emailField)
+        assertEquals("", viewModel.state.value.passwordField)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
@@ -409,99 +435,15 @@ class AuthViewModelTest {
         viewModel.dismissEmailConfirmationSheet()
 
         // Then
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value)
-    }
-
-    // ========== Forgot Password Tests ==========
-
-    @Test
-    fun `onForgotPasswordEmailChanged updates email field and clears errors`() {
-        // Given - Set an initial error
-        viewModel.sendPasswordResetEmail() // Will set emailError (blank email)
-
-        // When
-        viewModel.onForgotPasswordEmailChanged("test@example.com")
-
-        // Then
-        assertEquals("test@example.com", viewModel.forgotPasswordState.value.emailField)
-        assertNull(viewModel.forgotPasswordState.value.emailError)
-    }
-
-    @Test
-    fun `sendPasswordResetEmail with empty email shows error`() {
-        // Given
-        viewModel.onForgotPasswordEmailChanged("")
-
-        // When
-        viewModel.sendPasswordResetEmail()
-
-        // Then
-        assertEquals("Email is required", viewModel.forgotPasswordState.value.emailError)
-        assertFalse(viewModel.forgotPasswordState.value.isEmailSent)
-    }
-
-    @Test
-    fun `sendPasswordResetEmail with invalid email shows error`() {
-        // Given
-        viewModel.onForgotPasswordEmailChanged("invalid-email")
-
-        // When
-        viewModel.sendPasswordResetEmail()
-
-        // Then
-        assertEquals("Please enter a valid email", viewModel.forgotPasswordState.value.emailError)
-        assertFalse(viewModel.forgotPasswordState.value.isEmailSent)
-    }
-
-    @Test
-    fun `sendPasswordResetEmail success updates state to email sent`() = runTest {
-        // Given
-        viewModel.onForgotPasswordEmailChanged("test@example.com")
-        everySuspend { authRepository.resetPasswordForEmail("test@example.com") } returns Result.success(Unit)
-
-        // When
-        viewModel.sendPasswordResetEmail()
-
-        // Then
-        assertTrue(viewModel.forgotPasswordState.value.isEmailSent)
-        assertFalse(viewModel.forgotPasswordState.value.isLoading)
-        verifySuspend { authRepository.resetPasswordForEmail("test@example.com") }
-    }
-
-    @Test
-    fun `sendPasswordResetEmail failure updates general error`() = runTest {
-        // Given
-        viewModel.onForgotPasswordEmailChanged("test@example.com")
-        everySuspend { authRepository.resetPasswordForEmail("test@example.com") } returns Result.failure(AuthError.UserNotFound)
-
-        // When
-        viewModel.sendPasswordResetEmail()
-
-        // Then
-        assertFalse(viewModel.forgotPasswordState.value.isEmailSent)
-        assertFalse(viewModel.forgotPasswordState.value.isLoading)
-        assertEquals(AuthError.UserNotFound, viewModel.forgotPasswordState.value.generalError)
-    }
-
-    @Test
-    fun `resetForgotPasswordState clears state back to default`() = runTest {
-        // Given
-        viewModel.onForgotPasswordEmailChanged("test@example.com")
-        everySuspend { authRepository.resetPasswordForEmail("test@example.com") } returns Result.success(Unit)
-        viewModel.sendPasswordResetEmail()
-
-        // When
-        viewModel.resetForgotPasswordState()
-
-        // Then
-        assertEquals(ForgotPasswordUiState(), viewModel.forgotPasswordState.value)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
     // ========== Edge Cases ==========
 
     @Test
-    fun `handles non-AuthError exceptions by converting to UnexpectedError`() = runTest {
+    fun `handles non-AuthError exceptions by showing the unexpected error`() = runTest {
         // Given
+        val effects = collectScreenEffects()
         viewModel.onEmailFieldChanged("test@example.com")
         viewModel.onPasswordFieldChanged("password123")
         everySuspend { authRepository.signInWithEmail(any(), any()) } returns Result.failure(Exception("Something went wrong"))
@@ -510,8 +452,8 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertIs<AuthState.Error>(viewModel.state.value)
-        assertEquals(AuthError.UnexpectedError, (viewModel.state.value as AuthState.Error).error)
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        assertEquals(listOf(snackbar(NoticeKey.AUTH_UNEXPECTED_ERROR)), effects)
     }
 
     @Test
@@ -525,8 +467,64 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.uiState.value.emailError)
-        assertEquals("Password must be at least 6 characters", viewModel.uiState.value.passwordError)
-        assertEquals("Passwords must match", viewModel.uiState.value.confirmPasswordError)
+        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
+    }
+
+    // ========== OAuth Tests ==========
+
+    @Test
+    fun `signInWithDiscord opens the OAuth URL and shows the form again`() {
+        // Given
+        everySuspend { authRepository.signInWithDiscord() } returns Result.success(OAUTH_URL)
+
+        // When
+        viewModel.signInWithDiscord()
+
+        // Then
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        verify { platformEffectHandler.handle(PlatformEffect.OpenUrl(OAUTH_URL)) }
+    }
+
+    @Test
+    fun `signInWithGoogle opens the OAuth URL and shows the form again`() {
+        // Given
+        everySuspend { authRepository.signInWithGoogle() } returns Result.success(OAUTH_URL)
+
+        // When
+        viewModel.signInWithGoogle()
+
+        // Then
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        verify { platformEffectHandler.handle(PlatformEffect.OpenUrl(OAUTH_URL)) }
+    }
+
+    @Test
+    fun `signInWithDiscord shows an error and opens nothing when the URL request fails`() = runTest {
+        // Given
+        val effects = collectScreenEffects()
+        everySuspend { authRepository.signInWithDiscord() } returns Result.failure(AuthError.UnexpectedError)
+
+        // When
+        viewModel.signInWithDiscord()
+
+        // Then
+        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
+        assertEquals(listOf(snackbar(NoticeKey.AUTH_UNEXPECTED_ERROR)), effects)
+        verify(VerifyMode.not) { platformEffectHandler.handle(any()) }
+    }
+
+    private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
+        val effects = mutableListOf<ScreenEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }
+        return effects
+    }
+
+    private fun snackbar(key: NoticeKey) =
+        ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(key), SnackbarTone.DANGER)
+
+    private companion object {
+        const val OAUTH_URL = "https://auth.example.com/authorize"
     }
 }

@@ -1,3 +1,5 @@
+import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
+
 plugins {
     id("kluvs.kmp.library")
     alias(libs.plugins.kotlinSerialization)
@@ -14,6 +16,10 @@ kotlin {
         }
     }
 }
+
+// Read only by the tryApiSpec task. Empty = the saved openapi.json; or a kluvs-api
+// branch or commit SHA (e.g. "main", "fix/some-branch") to try that spec.
+val apiSpecRef = ""
 
 val generatedModelPackagePath = "com/ivangarzab/kluvs/api/models"
 
@@ -72,6 +78,22 @@ openApiGenerate {
             "dateLibrary" to "string"
         )
     )
+    // Unknown enum values: adds an unknown_default_open_api case to every generated
+    // enum, and (via the templates below) a serializer that decodes any unrecognized
+    // wire value to it instead of throwing, so shipped app versions survive enum values
+    // the API adds later. Mappers in :core:data turn that case into a safe domain value.
+    // It must go in additionalProperties: the plugin only forwards configOptions keys
+    // the generator lists as CLI options, and the Kotlin generator clears that list,
+    // so "enumUnknownDefaultCase" in configOptions is silently dropped.
+    additionalProperties.set(
+        mapOf(
+            "enumUnknownDefaultCase" to "true"
+        )
+    )
+    // Upstream's multiplatform templates add the unknown case but no fallback
+    // serializer (only the jvm kotlinx_serialization branch has one). The copies in
+    // templates/ add it; see the header comment in each file.
+    templateDir.set("$projectDir/templates")
     // Free-form objects (schemas with `additionalProperties: true`, e.g. Member's
     // platform_metadata) default to `kotlin.collections.Map<String, kotlin.Any>`, but
     // kotlinx.serialization has no serializer for bare `Any` — that fails to compile.
@@ -115,4 +137,50 @@ val syncGeneratedApiModels by tasks.registering(Sync::class) {
 
 tasks.named("openApiGenerate") {
     finalizedBy(syncGeneratedApiModels)
+}
+
+// tryApiSpec: generates the committed models from the spec that apiSpecRef points at.
+// It has its own generate task so that openApiGenerate (and the regen workflow, which
+// runs it) never reads apiSpecRef.
+val generateTryApiSpecModels by tasks.registering(GenerateTask::class) {
+    // Same generator settings as openApiGenerate. Add any new setting from that block here too.
+    val settings = openApiGenerate
+    generatorName.set(settings.generatorName)
+    library.set(settings.library)
+    cleanupOutput.set(settings.cleanupOutput)
+    packageName.set(settings.packageName)
+    modelPackage.set(settings.modelPackage)
+    modelNameSuffix.set(settings.modelNameSuffix)
+    globalProperties.set(settings.globalProperties)
+    configOptions.set(settings.configOptions)
+    additionalProperties.set(settings.additionalProperties)
+    templateDir.set(settings.templateDir)
+    schemaMappings.set(settings.schemaMappings)
+    importMappings.set(settings.importMappings)
+    outputDir.set(layout.buildDirectory.dir("generated/openapi-try").get().asFile.path)
+
+    val ref = apiSpecRef.trim()
+    val message = if (ref.isEmpty()) {
+        inputSpec.set(settings.inputSpec)
+        "Generating API models from the saved core/api/openapi.json."
+    } else {
+        val url = "https://raw.githubusercontent.com/kluvs-app/kluvs-api/$ref/openapi.json"
+        remoteInputSpec.set(url)
+        "WARNING: generating API models from $url. Don't commit them; " +
+            "set apiSpecRef back to \"\" and run tryApiSpec again to reset."
+    }
+
+    // A branch can move while its URL stays the same, so always generate again.
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    // quiet level, so the message still shows with --quiet.
+    doFirst { logger.quiet(message) }
+}
+
+val tryApiSpec by tasks.registering(Sync::class) {
+    group = "api"
+    description = "Generates the API models from the kluvs-api ref in apiSpecRef (empty = saved spec)."
+    dependsOn(generateTryApiSpecModels)
+    from(layout.buildDirectory.dir("generated/openapi-try/src/commonMain/kotlin/$generatedModelPackagePath"))
+    into("src/commonMain/kotlin/$generatedModelPackagePath")
 }

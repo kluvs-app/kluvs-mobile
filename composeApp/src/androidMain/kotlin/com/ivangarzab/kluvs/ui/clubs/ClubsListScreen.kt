@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.ui.clubs
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import com.ivangarzab.kluvs.designsystem.components.avatars.AvatarStack
 import com.ivangarzab.kluvs.designsystem.components.avatars.AvatarStackMember
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
@@ -80,7 +82,8 @@ fun ClubsListScreen(
                 is ScreenState.Loading -> ClubsListSkeleton(modifier = Modifier.fillMaxSize())
 
                 is ScreenState.Error -> ErrorScreen(
-                    message = screenState.message,
+                    message = screenState.error.message,
+                    isNoConnection = screenState.error.isNoConnection,
                     onRetry = onRetry
                 )
 
@@ -199,15 +202,23 @@ private fun MemberAvatarInfo.toAvatarStackMember() = AvatarStackMember(
 
 @Composable
 private fun ClubsListEmptyState(modifier: Modifier = Modifier, onJoinWithCode: () -> Unit = {}) {
-    // Insets keep the hex pattern clear of the top bar above and the FAB overlaid in the
-    // bottom-right of this same Box — fillMaxSize alone let the illustration run edge-to-edge
-    // and visually bleed into both.
+    // Insets keep the content clear of the top bar above and the FAB overlaid in the
+    // bottom-right of this same Box.
     EmptyState(
         modifier = modifier.padding(top = 24.dp, bottom = 96.dp),
         heading = "No clubs yet.",
+        illustration = IllustrationType.EMPTY_CLUBS,
         body = "Join a club or start your own to get things going.",
         action = { SecondaryButton(text = "Join with a code", onClick = onJoinWithCode) },
     )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ClubsListScreen_Empty() = KluvsTheme {
+    ClubsListEmptyState(
+        modifier = Modifier.background(color = KluvsTheme.colors.background)
+    ) {  }
 }
 
 @PreviewLightDark

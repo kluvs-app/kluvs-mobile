@@ -9,7 +9,7 @@ import Shared
 
 enum ClubScreenState {
     case loading
-    case error(String)
+    case error(Shared.DisplayError)
     case empty
     case content
 }
@@ -18,6 +18,8 @@ enum ClubScreenState {
 class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var screenState: ClubScreenState = .loading
     @Published var isLoading: Bool = false
+    /// A load failure, for the club list (via `screenState`) or the selected club's own data.
+    @Published var error: Shared.DisplayError? = nil
     @Published var availableClubs: [Shared.ClubListItem] = []
     @Published var selectedClubId: String? = nil
     @Published var clubDetails: Shared.ClubDetails? = nil
@@ -26,11 +28,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var members: [Shared.MemberListItemInfo] = []
     @Published var currentMemberId: String? = nil
     @Published var userRole: Shared.Role? = nil
-    @Published var discussionRosters: [String: Shared.AttendanceRoster] = [:]
-    @Published var discussionNotes: [String: Shared.DiscussionNoteInfo] = [:]
     @Published var isOperationInProgress: Bool = false
-    @Published var operationMessage: String? = nil
-    @Published var operationIsError: Bool = false
     @Published var createdClubId: String? = nil
     @Published var deletedClubId: String? = nil
     @Published var leftClubId: String? = nil
@@ -45,7 +43,13 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var selectedBook: Shared.Book? = nil
     @Published var isRegisteringBook: Bool = false
 
+    // Sheets and dialogs — owned by the shared ViewModel, see ClubDetailsState.activeSheet
+    @Published var activeSheet: Shared.ClubDetailsSheet? = nil
+    @Published var activeDialog: Shared.ClubDetailsDialog? = nil
+
     private let helper: ClubDetailsViewModelHelper
+    /// What `.screenEffects(_:)` listens to: this screen's snackbars.
+    var screenEffectSource: ScreenEffectSource { helper }
     private var cancellables: [Shared.Closeable] = []
 
     init() {
@@ -64,6 +68,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                     return .empty
                 }()
                 self.isLoading = state.isLoading
+                self.error = state.error
                 self.availableClubs = state.availableClubs
                 self.selectedClubId = state.selectedClubId
                 self.clubDetails = state.currentClubDetails
@@ -72,11 +77,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.members = state.members
                 self.currentMemberId = state.currentMemberId
                 self.userRole = state.userRole
-                self.discussionRosters = state.discussionRosters
-                self.discussionNotes = state.discussionNotes
                 self.isOperationInProgress = state.isOperationInProgress
-                self.operationMessage = self.helper.operationResultMessage(result: state.operationResult)
-                self.operationIsError = self.helper.isOperationError(result: state.operationResult)
                 self.createdClubId = state.createdClubId
                 self.deletedClubId = state.deletedClubId
                 self.leftClubId = state.leftClubId
@@ -87,6 +88,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.bookSearchError = state.bookSearchError
                 self.selectedBook = state.selectedBook
                 self.isRegisteringBook = state.isRegisteringBook
+                self.activeSheet = state.activeSheet
+                self.activeDialog = state.activeDialog
             }
         }
         cancellables.append(stateCancellable)
@@ -96,6 +99,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     func loadClubData(clubId: String) { helper.loadClubData(clubId: clubId) }
     func selectClub(clubId: String) { helper.selectClub(clubId: clubId) }
     func refresh(forceRefresh: Bool = false) { helper.refresh(forceRefresh: forceRefresh) }
+    func onDiscussionDeleted() { helper.onDiscussionDeleted() }
 
     func onCreateClub(userId: String, name: String) { helper.onCreateClub(userId: userId, name: name) }
     func onConsumeCreatedClubId() { helper.onConsumeCreatedClubId() }
@@ -106,6 +110,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     func onConsumeDeletedClubId() { helper.onConsumeDeletedClubId() }
     func onUpdateJoinPolicy(_ joinPolicy: Shared.JoinPolicy) { helper.onUpdateJoinPolicy(joinPolicy: joinPolicy) }
     func onRotateInviteLink() { helper.onRotateInviteLink() }
+    func onCopyInviteLink(_ inviteUrl: String) { helper.onCopyInviteLink(inviteUrl: inviteUrl) }
+    func onShareInviteLink(_ inviteUrl: String) { helper.onShareInviteLink(inviteUrl: inviteUrl) }
 
     // Session tab — book search
     func onBookSearchQueryChange(_ query: String) { helper.onBookSearchQueryChange(query: query) }
@@ -150,25 +156,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         helper.getDiscussionDateIso(discussionId: discussionId)
     }
 
-    // Attendance operations
-    func onLoadAttendanceRoster(discussionId: String) {
-        helper.onLoadAttendanceRoster(discussionId: discussionId)
-    }
-    func onSetAttendance(discussionId: String, status: Shared.AttendanceStatus) {
-        helper.onSetAttendance(discussionId: discussionId, status: status)
-    }
-
-    // Discussion note operations
-    func onLoadDiscussionNote(discussionId: String) {
-        helper.onLoadDiscussionNote(discussionId: discussionId)
-    }
-    func onSaveDiscussionNote(discussionId: String, content: String) {
-        helper.onSaveDiscussionNote(discussionId: discussionId, content: content)
-    }
-    func onDeleteDiscussionNote(discussionId: String) {
-        helper.onDeleteDiscussionNote(discussionId: discussionId)
-    }
-
     // Member operations
     func onUpdateMemberRole(memberId: String, currentMemberId: String, newRole: Shared.Role) {
         helper.onUpdateMemberRole(memberId: memberId, currentMemberId: currentMemberId, newRole: newRole)
@@ -180,9 +167,14 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     func onConsumeLeftClubId() { helper.onConsumeLeftClubId() }
     func onTransferOwnership(newOwnerId: String) { helper.onTransferOwnership(newOwnerId: newOwnerId) }
 
-    func onConsumeOperationResult() { helper.onConsumeOperationResult() }
+    // Sheets and dialogs
+    func onOpenSheet(_ sheet: Shared.ClubDetailsSheet) { helper.onOpenSheet(sheet: sheet) }
+    func onDismissSheet() { helper.onDismissSheet() }
+    func onOpenDialog(_ dialog: Shared.ClubDetailsDialog) { helper.onOpenDialog(dialog: dialog) }
+    func onDismissDialog() { helper.onDismissDialog() }
 
     deinit {
         cancellables.forEach { $0.close() }
+        helper.close()
     }
 }

@@ -5,12 +5,13 @@
 //  Single view that toggles between login/signup modes (standard iOS pattern)
 //
 import SwiftUI
+import Shared
 
 struct AuthView: View {
     @StateObject private var viewModel = AuthViewModelWrapper()
     @StateObject private var oauthHandler = OAuthCallbackHandler.shared
     @State private var authMode: AuthMode = .login
-    @State private var showForgotSheet = false
+    @State private var isShowingForgotPassword = false
 
     var body: some View {
         Group {
@@ -19,12 +20,7 @@ struct AuthView: View {
                 LoadingView()
             case .authenticated:
                 EmptyView() // Navigation handled by AppCoordinator
-            case .oauthPending(let url):
-                LoadingView()
-                    .onAppear {
-                        openOAuthUrl(url)
-                    }
-            case .unauthenticated, .error, .emailConfirmationPending:
+            case .unauthenticated, .emailConfirmationPending:
                 AuthFormView(
                     mode: authMode,
                     viewModel: viewModel,
@@ -39,19 +35,24 @@ struct AuthView: View {
                                 authMode = .login
                             }
                         case .forgetPassword:
-                            showForgotSheet = true
+                            isShowingForgotPassword = true
                         }
                     }
                 )
             }
         }
+        // Listens outside the loading switch: a failure arrives right as the form comes back,
+        // and an effect sent with no listener is dropped.
+        .screenEffects(viewModel.screenEffectSource)
         .onChange(of: oauthHandler.callbackUrl) { _, newUrl in
             if let url = newUrl {
                 viewModel.handleOAuthCallback(callbackUrl: url.absoluteString)
                 oauthHandler.clearCallback()
             }
         }
-        .authForgotSheet(isPresented: $showForgotSheet, viewModel: viewModel)
+        .navigationDestination(isPresented: $isShowingForgotPassword) {
+            ForgotPasswordView()
+        }
         .authSignupSentSheet(
             isPresented: isEmailConfirmationPendingBinding,
             email: emailConfirmationPendingEmail,
@@ -80,15 +81,6 @@ struct AuthView: View {
                 }
             }
         )
-    }
-
-    private func openOAuthUrl(_ urlString: String) {
-        guard let url = URL(string: urlString) else { return }
-        UIApplication.shared.open(url) { success in
-            if success {
-                viewModel.onOAuthUrlLaunched()
-            }
-        }
     }
 }
 

@@ -2,7 +2,6 @@ package com.ivangarzab.kluvs.data.remote.api
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.DiscussionAttendanceDto
-import com.ivangarzab.kluvs.api.models.DiscussionAttendanceRosterResponseDto
 import com.ivangarzab.kluvs.api.models.DiscussionAttendanceUpsertRequestDto
 import com.ivangarzab.kluvs.network.utils.JsonHelper.getJsonForSupabaseService
 import io.github.jan.supabase.SupabaseClient
@@ -18,7 +17,6 @@ import io.ktor.utils.io.InternalAPI
  * caller's auth token, so a user session is required (bot callers are rejected).
  */
 interface DiscussionAttendanceService {
-    suspend fun getRoster(discussionId: String): DiscussionAttendanceRosterResponseDto
     suspend fun upsert(request: DiscussionAttendanceUpsertRequestDto): DiscussionAttendanceDto
     /** Clears the caller's RSVP for the given discussion (back to unanswered). */
     suspend fun clear(discussionId: String)
@@ -28,23 +26,6 @@ interface DiscussionAttendanceService {
 internal class DiscussionAttendanceServiceImpl(
     private val supabase: SupabaseClient,
 ) : DiscussionAttendanceService {
-
-    override suspend fun getRoster(discussionId: String): DiscussionAttendanceRosterResponseDto {
-        Bark.d("Fetching attendance roster for discussion (ID: $discussionId)")
-        return try {
-            val response = supabase.functions.invoke("discussion-attendance") {
-                method = HttpMethod.Get
-                url {
-                    parameters.append("discussion_id", discussionId)
-                }
-            }.body<DiscussionAttendanceRosterResponseDto>()
-            Bark.v("Attendance roster fetched for discussion (ID: $discussionId, responses: ${response.responses.size})")
-            response
-        } catch (error: Exception) {
-            Bark.e("Failed to fetch attendance roster for discussion (ID: $discussionId). Check network/API status and retry.", error)
-            throw error
-        }
-    }
 
     override suspend fun upsert(request: DiscussionAttendanceUpsertRequestDto): DiscussionAttendanceDto {
         Bark.d("Upserting RSVP for discussion (ID: ${request.discussionId}, Status: ${request.status})")

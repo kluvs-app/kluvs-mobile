@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,16 +20,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbarVisuals
-import com.ivangarzab.kluvs.designsystem.components.SnackbarVariant
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +33,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
+import com.ivangarzab.kluvs.member.presentation.MeDialog
+import com.ivangarzab.kluvs.member.presentation.MeSheet
 import com.ivangarzab.kluvs.member.presentation.MeState
 import com.ivangarzab.kluvs.member.presentation.MeViewModel
 import com.ivangarzab.kluvs.member.presentation.ShelfItem
@@ -46,6 +45,7 @@ import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
@@ -55,6 +55,7 @@ import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
 import com.ivangarzab.kluvs.designsystem.components.ProgressTrackingMode
 import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
+import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Translation at the boundary into the hollow [ReadingProgressBottomSheet] — see its call site below. */
@@ -73,30 +74,33 @@ fun MeScreen(
     modifier: Modifier = Modifier,
     userId: String,
     onNavigateToSettings: () -> Unit = {},
+    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
+    /** A discussion was just deleted on the Discussion screen and it popped back here. */
+    discussionDeleted: Boolean = false,
+    onDiscussionDeletedHandled: () -> Unit = {},
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    var editingShelfItem by remember { mutableStateOf<ShelfItem?>(null) }
 
     LaunchedEffect(userId) {
         viewModel.loadUserData(userId)
     }
 
-    // Show snackbar for errors
-    LaunchedEffect(state.snackbarError) {
-        state.snackbarError?.let { error ->
-            snackbarHostState.showSnackbar(
-                KluvsSnackbarVisuals(message = error, variant = SnackbarVariant.DANGER)
-            )
-            viewModel.clearSnackbarError()
+    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+
+    // After the screen-effect listener, so the confirmation snackbar has someone to show it
+    LaunchedEffect(discussionDeleted) {
+        if (discussionDeleted) {
+            onDiscussionDeletedHandled()
+            viewModel.onDiscussionDeleted()
         }
     }
 
-    if (state.showLogoutConfirmation) {
+    if (state.activeDialog == MeDialog.SignOut) {
         LogoutConfirmationDialog(
             onConfirm = viewModel::onSignOutDialogConfirmed,
-            onDismiss = viewModel::onSignOutDialogDismissed
+            onDismiss = viewModel::onDismissDialog
         )
     }
 
@@ -106,9 +110,9 @@ fun MeScreen(
             action = {
                 ActionMenu(
                     items = listOf(
-                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = viewModel::onReadingLogClicked),
+                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenSheet(MeSheet.ReadingLog) }),
                         ActionMenuItem(label = stringResource(R.string.settings), onClick = onNavigateToSettings),
-                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = viewModel::onSignOutClicked, isDestructive = true),
+                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenDialog(MeDialog.SignOut) }, isDestructive = true),
                     ),
                     contentDescription = stringResource(R.string.profile_menu)
                 )
@@ -121,9 +125,8 @@ fun MeScreen(
                 state = state,
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
-                onUpdateProgress = { sessionId ->
-                    editingShelfItem = state.shelf.find { it.sessionId == sessionId }
-                },
+                onUpdateProgress = { sessionId -> viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId)) },
+                onOpenDiscussion = onNavigateToDiscussion,
             )
 
             SnackbarHost(
@@ -132,30 +135,31 @@ fun MeScreen(
                 snackbar = { KluvsSnackbar(it) }
             )
 
-            editingShelfItem?.let { item ->
-                // ReadingProgressBottomSheet is hollow (design-system primitives migration) — it
-                // reports back in ProgressTrackingMode, translated to the domain ProgressType here.
-                ReadingProgressBottomSheet(
-                    bookTitle = item.bookTitle,
-                    pageCount = item.bookPageCount,
-                    initialType = (item.ownProgress?.type ?: ProgressType.PAGE).toTrackingMode(),
-                    initialCurrentPage = item.ownProgress?.currentPage,
-                    initialPercentComplete = item.ownProgress?.percentComplete,
-                    initialMarkFinished = item.ownProgress?.isCompleted ?: false,
-                    onSave = { type, currentPage, percentComplete, markFinished ->
-                        viewModel.onSaveProgress(item.sessionId, type.toDomain(), currentPage, percentComplete, markFinished)
-                        editingShelfItem = null
-                    },
-                    onDismiss = { editingShelfItem = null }
-                )
-            }
+            when (val sheet = state.activeSheet) {
+                is MeSheet.UpdateProgress -> state.shelf.find { it.sessionId == sheet.sessionId }?.let { item ->
+                    // ReadingProgressBottomSheet is hollow (design-system primitives migration) — it
+                    // reports back in ProgressTrackingMode, translated to the domain ProgressType here.
+                    ReadingProgressBottomSheet(
+                        bookTitle = item.bookTitle,
+                        pageCount = item.bookPageCount,
+                        initialType = (item.ownProgress?.type ?: ProgressType.PAGE).toTrackingMode(),
+                        initialCurrentPage = item.ownProgress?.currentPage,
+                        initialPercentComplete = item.ownProgress?.percentComplete,
+                        initialMarkFinished = item.ownProgress?.isCompleted ?: false,
+                        onSave = { type, currentPage, percentComplete, markFinished ->
+                            viewModel.onSaveProgress(item.sessionId, type.toDomain(), currentPage, percentComplete, markFinished)
+                        },
+                        onDismiss = viewModel::onDismissSheet
+                    )
+                }
 
-            if (state.showReadingLog) {
-                ReadingLogBottomSheet(
+                MeSheet.ReadingLog -> ReadingLogBottomSheet(
                     log = state.readingLog,
                     isLoading = state.isReadingLogLoading,
-                    onDismiss = viewModel::onReadingLogDismissed
+                    onDismiss = viewModel::onDismissSheet
                 )
+
+                null -> Unit
             }
         }
     }
@@ -183,12 +187,13 @@ fun MeScreenContent(
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onUpdateProgress: (sessionId: String) -> Unit = {},
+    onOpenDiscussion: (discussionId: String) -> Unit = {},
 ) {
-    // state.statistics.clubsCount (from GetUserStatisticsUseCase, already the source of the
-    // "4 CLUBS" stat shown above) is the real "no clubs" signal — null means stats haven't
-    // loaded or failed to load, not that the count is zero, so it deliberately does NOT count
-    // as empty here.
-    val hasNothingToShow = state.statistics?.clubsCount == 0
+    // Empty is about what this screen would list: no Up Next and nothing on the shelf, whether
+    // or not the member is in a club (a club with no session has nothing to track either).
+    // clubsCount only picks the copy.
+    val hasNothingToShow = state.upNext == null && state.shelf.isEmpty()
+    val isInAClub = (state.statistics?.clubsCount ?: 0) > 0
 
     val screenState = when {
         state.profile != null -> ScreenState.Content
@@ -207,13 +212,14 @@ fun MeScreenContent(
         when (targetState) {
             is ScreenState.Loading -> MeScreenSkeleton(modifier = modifier.fillMaxSize())
             is ScreenState.Error -> ErrorScreen(
-                message = targetState.message,
+                message = targetState.error.message,
+                isNoConnection = targetState.error.isNoConnection,
                 onRetry = onRetry
             )
             is ScreenState.Empty,
             is ScreenState.Content -> {
                 PullToRefreshContainer(
-                    isLoading = state.isLoading,
+                    isLoading = state.isRefreshing,
                     onRefresh = onRefresh,
                     modifier = modifier.fillMaxSize(),
                 ) {
@@ -248,7 +254,12 @@ fun MeScreenContent(
                             EmptyState(
                                 modifier = Modifier.fillMaxWidth().weight(1f),
                                 heading = "Nothing to track yet.",
-                                body = "Join or start a club and your next read will show up here."
+                                illustration = IllustrationType.EMPTY_TRACKING,
+                                body = if (isInAClub) {
+                                    "Once one of your clubs starts a session, your next read will show up here."
+                                } else {
+                                    "Join or start a club and your next read will show up here."
+                                }
                             )
                         }
                     } else {
@@ -274,15 +285,20 @@ fun MeScreenContent(
                                 joinDate = state.profile?.joinDate
                             )
 
-                            Divider()
-
                             if (state.upNext != null) {
-                                UpNextSection(
-                                    modifier = Modifier
-                                        .padding(vertical = 8.dp)
-                                        .fillMaxWidth(),
-                                    upNext = state.upNext
-                                )
+                                // One tap target from divider to divider: the dividers sit flush
+                                // against Up Next, and its padding stands in for the column spacing.
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                    Divider()
+                                    UpNextSection(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        upNext = state.upNext,
+                                        onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } },
+                                        contentPadding = PaddingValues(vertical = 24.dp),
+                                    )
+                                    Divider()
+                                }
+                            } else {
                                 Divider()
                             }
 
@@ -362,6 +378,7 @@ fun Preview_MeScreen() = KluvsTheme {
                 ),
                 statistics = UserStatistics(clubsCount = 6, booksRead = 2),
                 upNext = UpNextItem(
+                    discussionId = "d1",
                     title = "End-of-Year Check-in",
                     clubName = "Showcase Kluv",
                     location = "Online",
@@ -383,6 +400,52 @@ fun Preview_MeScreen() = KluvsTheme {
                 )
             ),
             onRetry = { },
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_MeScreen_NothingToTrack_NoClubs() = KluvsTheme {
+    Column(modifier = Modifier.background(color = KluvsTheme.colors.background)) {
+        TopAppBar(header = stringResource(R.string.me))
+
+        MeScreenContent(
+            state = MeState(
+                isLoading = false,
+                profile = UserProfile(
+                    memberId = "0",
+                    name = "Quill",
+                    handle = "quill-bot",
+                    joinDate = "2025",
+                    avatarUrl = null
+                ),
+                statistics = UserStatistics(clubsCount = 0, booksRead = 0),
+            ),
+            onRetry = {},
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_MeScreen_NothingToTrack_InAClub() = KluvsTheme {
+    Column(modifier = Modifier.background(color = KluvsTheme.colors.background)) {
+        TopAppBar(header = stringResource(R.string.me))
+
+        MeScreenContent(
+            state = MeState(
+                isLoading = false,
+                profile = UserProfile(
+                    memberId = "0",
+                    name = "Quill",
+                    handle = "quill-bot",
+                    joinDate = "2025",
+                    avatarUrl = null
+                ),
+                statistics = UserStatistics(clubsCount = 1, booksRead = 0),
+            ),
+            onRetry = {},
         )
     }
 }

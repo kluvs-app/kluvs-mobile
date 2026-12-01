@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.data.local.source
 
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.model.Discussion
@@ -9,9 +10,13 @@ import com.ivangarzab.kluvs.model.Discussion
  * Local data source for Discussion cache maintenance.
  *
  * Discussions are cached as part of their club (see [ClubLocalDataSource.insertClub]) and read
- * back through it; this source only keeps that cache honest after discussion mutations.
+ * back through it; this source reads one of them on its own and keeps that cache honest after
+ * discussion changes.
  */
 interface DiscussionLocalDataSource {
+
+    /** Returns the cached discussion, or null if it isn't cached. */
+    suspend fun getDiscussion(discussionId: String): Discussion?
 
     /**
      * Writes a created or updated discussion into its cached session, so the owning club's next
@@ -42,6 +47,11 @@ class DiscussionLocalDataSourceImpl(
     private val discussionDao = database.discussionDao()
     private val sessionDao = database.sessionDao()
     private val clubDao = database.clubDao()
+
+    override suspend fun getDiscussion(discussionId: String): Discussion? {
+        Bark.v("Reading cached discussion (ID: $discussionId)")
+        return discussionDao.getDiscussion(discussionId)?.toDomain()
+    }
 
     override suspend fun upsertDiscussion(discussion: Discussion): Boolean {
         val sessionId = discussion.sessionId ?: discussionDao.getDiscussion(discussion.id)?.sessionId

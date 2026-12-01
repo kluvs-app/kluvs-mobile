@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.ui.clubs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -33,38 +33,20 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.clubs.presentation.ActiveSessionDetails
 import com.ivangarzab.kluvs.clubs.presentation.BookInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionTimelineItemInfo
-import com.ivangarzab.kluvs.model.AttendanceRoster
-import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.clubs.presentation.SessionParticipantInfo
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.brandPrimary
 import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.designsystem.theme.foregroundWarmDisabled
-import com.ivangarzab.kluvs.designsystem.components.controls.AttendanceControl
-import com.ivangarzab.kluvs.designsystem.components.controls.AttendanceOption
-import com.ivangarzab.kluvs.designsystem.components.buttons.IconButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
-import com.ivangarzab.kluvs.designsystem.components.NoTabData
+import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import kotlinx.datetime.LocalDateTime
-
-/** Translation at the boundary into the hollow [AttendanceControl] — see its call site below. */
-private fun AttendanceStatus.toOption(): AttendanceOption = when (this) {
-    AttendanceStatus.YES -> AttendanceOption.YES
-    AttendanceStatus.NO -> AttendanceOption.NO
-    AttendanceStatus.MAYBE -> AttendanceOption.MAYBE
-}
-
-private fun AttendanceOption.toDomain(): AttendanceStatus = when (this) {
-    AttendanceOption.YES -> AttendanceStatus.YES
-    AttendanceOption.NO -> AttendanceStatus.NO
-    AttendanceOption.MAYBE -> AttendanceStatus.MAYBE
-}
 
 @Composable
 fun ActiveSessionTab(
@@ -75,27 +57,22 @@ fun ActiveSessionTab(
     onCreateDiscussion: () -> Unit = {},
     onEditDiscussion: (discussionId: String) -> Unit = {},
     onDeleteDiscussion: (discussionId: String) -> Unit = {},
-    onOpenNote: (discussionId: String) -> Unit = {},
-    discussionRosters: Map<String, AttendanceRoster> = emptyMap(),
-    onLoadAttendanceRoster: (discussionId: String) -> Unit = {},
-    onSetAttendance: (discussionId: String, status: AttendanceStatus) -> Unit = { _, _ -> },
+    onOpenDiscussion: (discussionId: String) -> Unit = {},
 ) {
     val isOwner = userRole == Role.OWNER
     val isAdminOrAbove = userRole == Role.OWNER || userRole == Role.ADMIN
 
     if (sessionDetails == null) {
-        if (isOwner) {
-            EmptyState(
-                modifier = modifier.fillMaxSize(),
-                heading = "Nothing to discuss yet.",
-                body = "Once a session starts, you can schedule discussions and track RSVPs here.",
-            )
-        } else {
-            NoTabData(
-                modifier = modifier,
-                text = R.string.no_session_details
-            )
-        }
+        EmptyState(
+            modifier = modifier.fillMaxSize(),
+            heading = "Nothing to discuss yet.",
+            illustration = IllustrationType.EMPTY_DISCUSSIONS,
+            body = if (isOwner) {
+                "Once a session starts, you can schedule discussions and track RSVPs here."
+            } else {
+                "Once a session starts, its discussions will show up here."
+            },
+        )
         return
     }
 
@@ -127,6 +104,7 @@ fun ActiveSessionTab(
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
                     heading = "No discussions scheduled.",
+                    illustration = IllustrationType.EMPTY_DISCUSSIONS,
                     body = "Once a discussion is set, it'll show up here.",
                     action = if (isAdminOrAbove) {
                         { SecondaryButton(text = "Add Discussion", onClick = onCreateDiscussion) }
@@ -146,10 +124,7 @@ fun ActiveSessionTab(
                             showAdminActions = isAdminOrAbove,
                             onEdit = { onEditDiscussion(discussion.id) },
                             onDelete = { onDeleteDiscussion(discussion.id) },
-                            onOpenNote = { onOpenNote(discussion.id) },
-                            attendanceRoster = discussionRosters[discussion.id],
-                            onLoadRoster = { onLoadAttendanceRoster(discussion.id) },
-                            onSetAttendance = { status -> onSetAttendance(discussion.id, status) }
+                            onOpen = { onOpenDiscussion(discussion.id) }
                         )
                     }
                 }
@@ -166,14 +141,9 @@ private fun DiscussionTimelineItem(
     showAdminActions: Boolean = false,
     onEdit: () -> Unit = {},
     onDelete: () -> Unit = {},
-    onOpenNote: () -> Unit = {},
-    attendanceRoster: AttendanceRoster? = null,
-    onLoadRoster: () -> Unit = {},
-    onSetAttendance: (AttendanceStatus) -> Unit = {},
+    onOpen: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(discussion.id) { onLoadRoster() }
-
     // A dot/line is "lit" (copper) once its discussion is past or is the current next one —
     // this is what makes the rail read as a continuous copper thread through completed items.
     val isLit = discussion.isPast || discussion.isNext
@@ -188,7 +158,7 @@ private fun DiscussionTimelineItem(
         verticalAlignment = Alignment.Top
     ) {
         // Rail: fills the row's actual height (whatever the content column ends up
-        // needing, attendance pill included) so the connecting line never falls short.
+        // needing) so the connecting line never falls short.
         Column(
             modifier = Modifier
                 .width(32.dp)
@@ -271,6 +241,7 @@ private fun DiscussionTimelineItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .clickable(onClick = onOpen)
                 .padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -312,37 +283,15 @@ private fun DiscussionTimelineItem(
                     color = secondaryTextColor,
                     style = KluvsTheme.typography.body.medium
                 )
-                Spacer(Modifier.height(8.dp))
-                // AttendanceControl is hollow (design-system primitives migration) — it doesn't
-                // know about AttendanceRoster/AttendanceStatus, so we translate at the boundary.
-                if (attendanceRoster != null) {
-                    AttendanceControl(
-                        counts = AttendanceStatus.entries.associateWith { status ->
-                            attendanceRoster.responses.count { it.status == status }
-                        }.mapKeys { (status, _) -> status.toOption() },
-                        selected = attendanceRoster.myStatus?.toOption(),
-                        disabled = discussion.isPast,
-                        onSelect = { option -> onSetAttendance(option.toDomain()) }
-                    )
-                }
             }
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (showAdminActions) {
-                    ActionMenu(
-                        items = listOf(
-                            ActionMenuItem(label = "Edit", onClick = onEdit),
-                            ActionMenuItem(label = "Delete", onClick = onDelete, isDestructive = true)
-                        ),
-                        contentDescription = "Discussion options"
-                    )
-                }
-                IconButton(
-                    type = IconType.EditNote,
-                    contentDescription = "Discussion note",
-                    tint = KluvsTheme.colors.contentMuted,
-                    onClick = onOpenNote,
-                    iconSize = 20.dp,
+            if (showAdminActions) {
+                ActionMenu(
+                    items = listOf(
+                        ActionMenuItem(label = "Edit", onClick = onEdit),
+                        ActionMenuItem(label = "Delete", onClick = onDelete, isDestructive = true)
+                    ),
+                    contentDescription = "Discussion options"
                 )
             }
         }
@@ -377,3 +326,60 @@ fun Preview_ActiveSessionTab() = KluvsTheme {
         userRole = Role.OWNER
     )
 }
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoSession_Owner() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier.background(color = KluvsTheme.colors.background).fillMaxSize(),
+        sessionDetails = null,
+        userRole = Role.OWNER,
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoSession_Member() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier.background(color = KluvsTheme.colors.background).fillMaxSize(),
+        sessionDetails = null,
+        userRole = Role.MEMBER,
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoDiscussions_Admin() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier
+            .background(color = KluvsTheme.colors.background)
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        sessionDetails = previewSessionWithoutDiscussions(),
+        userRole = Role.ADMIN,
+        onCreateDiscussion = {},
+    )
+}
+
+@PreviewLightDark
+@Composable
+fun Preview_ActiveSessionTab_NoDiscussions_Member() = KluvsTheme {
+    ActiveSessionTab(
+        modifier = Modifier
+            .background(color = KluvsTheme.colors.background)
+            .fillMaxSize()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        sessionDetails = previewSessionWithoutDiscussions(),
+        userRole = Role.MEMBER,
+    )
+}
+
+private fun previewSessionWithoutDiscussions() = ActiveSessionDetails(
+    sessionId = "0",
+    book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = null),
+    bookId = "b0",
+    participants = emptyList(),
+    dueDate = "January 1st, 2030",
+    rawDueDate = null,
+    discussions = emptyList(),
+)

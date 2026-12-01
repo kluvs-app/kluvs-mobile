@@ -45,7 +45,8 @@ struct MembersTab: View {
                     memberRows
                     EmptyState(
                         heading: "Just you, for now.",
-                        body: "Invite a few people and this club starts to feel like one."
+                        body: "Invite a few people and this club starts to feel like one.",
+                        illustration: .emptyMembers
                     ) {
                         SecondaryButton(text: "Invite Members", action: onInviteMember)
                     }
@@ -160,6 +161,20 @@ private struct MemberListItem: View {
     }
 }
 
-#Preview {
-    MembersTab(members: [])
+#Preview("Just you") {
+    MembersTab(
+        members: [
+            Shared.MemberListItemInfo(
+                memberId: "0",
+                name: "Iván Garza Bermea",
+                handle: "ivangarzab",
+                avatarUrl: nil,
+                role: .owner,
+                userId: "u0"
+            )
+        ],
+        currentUserId: "u0",
+        userRole: .owner
+    )
+    .background(KluvsTheme.colors.background)
 }

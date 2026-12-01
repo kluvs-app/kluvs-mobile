@@ -7,22 +7,24 @@
 import Swift
 import Shared
 
-
 @MainActor
 class MeViewModelWrapper: ObservableObject {
     @Published var isLoading: Bool = false
-    @Published var error: String? = nil
+    @Published var isRefreshing: Bool = false
+    @Published var error: Shared.DisplayError? = nil
     @Published var profile: Shared.UserProfile? = nil
     @Published var statistics: Shared.UserStatistics? = nil
     @Published var shelf: [Shared.ShelfItem] = []
     @Published var upNext: Shared.UpNextItem? = nil
-    @Published var showLogoutConfirmation: Bool = false
-    @Published var snackbarError: String? = nil
     @Published var readingLog: Shared.ReadingLog? = nil
     @Published var isReadingLogLoading: Bool = false
-    @Published var showReadingLog: Bool = false
+    // Sheets and dialogs — owned by the shared ViewModel, see MeState.activeSheet
+    @Published var activeSheet: Shared.MeSheet? = nil
+    @Published var activeDialog: Shared.MeDialog? = nil
 
     private let helper: MeViewModelHelper
+    /// What `.screenEffects(_:)` listens to: this screen's snackbars.
+    var screenEffectSource: ScreenEffectSource { helper }
     private var cancellables: [Shared.Closeable] = []
 
     init() {
@@ -35,16 +37,16 @@ class MeViewModelWrapper: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isLoading = state.isLoading
+                self.isRefreshing = state.isRefreshing
                 self.error = state.error
                 self.profile = state.profile
                 self.statistics = state.statistics
                 self.shelf = state.shelf
                 self.upNext = state.upNext
-                self.showLogoutConfirmation = state.showLogoutConfirmation
-                self.snackbarError = state.snackbarError
                 self.readingLog = state.readingLog
                 self.isReadingLogLoading = state.isReadingLogLoading
-                self.showReadingLog = state.showReadingLog
+                self.activeSheet = state.activeSheet
+                self.activeDialog = state.activeDialog
             }
         }
         cancellables.append(stateCancellable)
@@ -58,20 +60,12 @@ class MeViewModelWrapper: ObservableObject {
         helper.refresh(forceRefresh: forceRefresh)
     }
 
-    func onSignOutClicked() {
-        helper.showLogoutConfirmation()
-    }
-
-    func onSignOutDialogDismissed() {
-        helper.hideLogoutConfirmation()
+    func onDiscussionDeleted() {
+        helper.onDiscussionDeleted()
     }
 
     func onSignOutDialogConfirmed() {
         helper.confirmLogout()
-    }
-
-    func clearSnackbarError() {
-        helper.clearSnackbarError()
     }
 
     /// `percentComplete` is a plain Int (0-100) — the KMP helper converts it to Float internally.
@@ -85,15 +79,14 @@ class MeViewModelWrapper: ObservableObject {
         )
     }
 
-    func onReadingLogClicked() {
-        helper.onReadingLogClicked()
-    }
-
-    func onReadingLogDismissed() {
-        helper.onReadingLogDismissed()
-    }
+    // Sheets and dialogs
+    func onOpenSheet(_ sheet: Shared.MeSheet) { helper.onOpenSheet(sheet: sheet) }
+    func onDismissSheet() { helper.onDismissSheet() }
+    func onOpenDialog(_ dialog: Shared.MeDialog) { helper.onOpenDialog(dialog: dialog) }
+    func onDismissDialog() { helper.onDismissDialog() }
 
     deinit {
         cancellables.forEach { $0.close() }
+        helper.close()
     }
 }

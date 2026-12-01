@@ -3,7 +3,6 @@ package com.ivangarzab.kluvs.data.repositories
 import com.ivangarzab.kluvs.api.models.DiscussionAttendanceUpsertRequestDto
 import com.ivangarzab.kluvs.data.local.source.DiscussionAttendanceLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionAttendanceRemoteDataSource
-import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
@@ -22,12 +21,6 @@ class DiscussionAttendanceRepositoryTest {
     private lateinit var localDataSource: DiscussionAttendanceLocalDataSource
     private lateinit var repository: DiscussionAttendanceRepository
 
-    private val testRoster = AttendanceRoster(
-        responses = emptyList(),
-        myStatus = AttendanceStatus.YES,
-        totalMembers = 1
-    )
-
     @BeforeTest
     fun setup() {
         remoteDataSource = mock<DiscussionAttendanceRemoteDataSource>()
@@ -36,29 +29,6 @@ class DiscussionAttendanceRepositoryTest {
 
         everySuspend { localDataSource.setMyStatus(any(), any()) } returns Unit
         everySuspend { localDataSource.clearMyStatus(any()) } returns Unit
-    }
-
-    @Test
-    fun `getRoster success delegates to remote and caches my status`() = runTest {
-        everySuspend { remoteDataSource.getRoster("discussion-1") } returns Result.success(testRoster)
-
-        val result = repository.getRoster("discussion-1")
-
-        assertTrue(result.isSuccess)
-        assertEquals(testRoster, result.getOrNull())
-        verifySuspend { remoteDataSource.getRoster("discussion-1") }
-        verifySuspend { localDataSource.setMyStatus("discussion-1", AttendanceStatus.YES) }
-    }
-
-    @Test
-    fun `getRoster success with no myStatus clears cache`() = runTest {
-        val rosterWithoutMyStatus = testRoster.copy(myStatus = null)
-        everySuspend { remoteDataSource.getRoster("discussion-1") } returns Result.success(rosterWithoutMyStatus)
-
-        val result = repository.getRoster("discussion-1")
-
-        assertTrue(result.isSuccess)
-        verifySuspend { localDataSource.clearMyStatus("discussion-1") }
     }
 
     @Test

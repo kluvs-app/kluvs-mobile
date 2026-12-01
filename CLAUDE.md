@@ -3,16 +3,15 @@
 **Kluvs** is a Kotlin Multiplatform app for book clubs and reading sessions: Android UI in Compose, iOS UI in native SwiftUI, with business logic shared through `:shared`. The backend is Supabase (`kluvs-backend` Edge Functions). Clubs can optionally link to a Discord server via `kluvs-bot`; web-only clubs work standalone. There are six user-facing areas: **Auth**, **Clubs**, **Books**, **Member/Me**, **Settings**, and **Join** (invite links). Both apps are live in the Google Play Store and the App Store with real users.
 
 ## ⚠️ Absolute rules
-- **Never hand-edit generated codegen output** (`core/api/.../api/models/`, `core/api/openapi.json`). Fix the spec in `kluvs-backend` instead. Details and the one exception: `.claude/rules/codegen-and-data.md`.
-- **Before saying a backend spec PR is correct, generate the real DTOs.** Reading the JSON isn't enough. Recipe: the `sync-api-contract` skill, section A.
-- **Don't run Gradle or `xcodebuild` unless asked.** The user is usually building in the IDE. See `.claude/rules/build-and-run.md`.
+- **Never hand-edit generated codegen output** (`core/api/.../api/models/`, `core/api/openapi.json`). Fix the spec in `kluvs-api` instead. Details and the one exception: `.claude/rules/codegen-and-data.md`.
+- **Before saying a spec PR (in `kluvs-api`) is correct, generate the real DTOs.** Reading the JSON isn't enough. Use the `tryApiSpec` task: `.claude/rules/codegen-and-data.md`.
 - **Architecture is data → domain → UI**: repositories handle data access, UseCases hold business logic, ViewModels hold state. See `.claude/rules/architecture.md`.
 - **Log with barK only** (`Bark.*`), never `println`/`Log.*`. See the `bark-logging` skill.
 - Never run `supabase db reset` (or any Supabase CLI command) against `kluvs-backend`; the user does that.
 - Implementation plans go in `.claude/plans/` (gitignored).
 
 ## Commands
-Run Gradle only when builds are wanted, and always with `--quiet --console=plain`.
+Build and run without asking (see `.claude/rules/build-and-run.md`). Always run Gradle with `--quiet --console=plain`.
 
 ```bash
 ./gradlew :composeApp:installDebug                       # build + install Android debug
@@ -52,7 +51,7 @@ Rules in `.claude/rules/` load automatically when you touch matching files.
 
 | Topic | Rule file |
 |---|---|
-| Layers, errors, ViewModel state, iOS bridge, DI | `architecture.md` |
+| Layers, errors, ViewModel state, models vs. Composable files, iOS bridge, DI | `architecture.md` |
 | Codegen, regen PRs, mappers, integration-test auth | `codegen-and-data.md` |
 | Building, running, Xcode Cloud | `build-and-run.md` |
 | Components, design system, previews, sheets | `ui-components.md` |
@@ -71,7 +70,6 @@ Repo skills (`.claude/skills/`). Several load automatically based on context:
 | `bark-logging` | Any log statement or exception handling. |
 | `koin-watcher` | Adding injectable classes or wiring Koin modules. |
 | `migrate-room-db` | Room schema changes (`MigrationXToY.kt`). |
-| `sync-api-contract` | Backend spec changes, DTO regeneration, verifying a candidate spec PR. |
 
 ## CI/CD
 - GitHub Actions (`.github/workflows/`) run Android CI, releases, and API-model regeneration. `unit-tests.yml` runs on PRs. `full-tests.yml` runs on pushes to `main`/`develop` against a local Supabase and uploads coverage to Codecov.
