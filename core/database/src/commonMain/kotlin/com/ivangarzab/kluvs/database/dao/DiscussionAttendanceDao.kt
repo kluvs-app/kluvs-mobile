@@ -21,6 +21,9 @@ interface DiscussionAttendanceDao {
     @Delete
     suspend fun deleteAttendance(attendance: DiscussionAttendanceEntity)
 
+    @Query("DELETE FROM discussion_attendance WHERE discussionId = :discussionId")
+    suspend fun deleteAttendanceForDiscussion(discussionId: String)
+
     @Query("DELETE FROM discussion_attendance")
     suspend fun deleteAll()
 }

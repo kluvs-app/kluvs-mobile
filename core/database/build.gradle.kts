@@ -20,6 +20,11 @@ kotlin {
         androidMain.dependencies {
 
         }
+        // Host unit tests run on a JVM, where the Android artifact of the bundled driver has no
+        // native library; the JVM one does, so migration tests can open a real SQLite database.
+        getByName("androidUnitTest").dependencies {
+            implementation(libs.androidx.sqlite.bundled.jvm)
+        }
         iosMain.dependencies {
 
         }
