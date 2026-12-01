@@ -27,15 +27,15 @@ class DiscussionAttendanceRepositoryTest {
         localDataSource = mock<DiscussionAttendanceLocalDataSource>()
         repository = DiscussionAttendanceRepositoryImpl(remoteDataSource, localDataSource)
 
-        everySuspend { localDataSource.setMyStatus(any(), any()) } returns Unit
-        everySuspend { localDataSource.clearMyStatus(any()) } returns Unit
+        everySuspend { localDataSource.setMyStatus(any(), any(), any()) } returns Unit
+        everySuspend { localDataSource.clearMyStatus(any(), any()) } returns Unit
     }
 
     @Test
     fun `setAttendance success delegates to remote with mapped request and caches result`() = runTest {
         everySuspend { remoteDataSource.upsertAttendance(any()) } returns Result.success(AttendanceStatus.YES)
 
-        val result = repository.setAttendance("discussion-1", AttendanceStatus.YES)
+        val result = repository.setAttendance("discussion-1", AttendanceStatus.YES, "m1")
 
         assertTrue(result.isSuccess)
         assertEquals(AttendanceStatus.YES, result.getOrNull())
@@ -47,17 +47,17 @@ class DiscussionAttendanceRepositoryTest {
                 )
             )
         }
-        verifySuspend { localDataSource.setMyStatus("discussion-1", AttendanceStatus.YES) }
+        verifySuspend { localDataSource.setMyStatus("discussion-1", AttendanceStatus.YES, "m1") }
     }
 
     @Test
     fun `clearAttendance success delegates to remote and clears cache`() = runTest {
         everySuspend { remoteDataSource.clearAttendance("discussion-1") } returns Result.success(Unit)
 
-        val result = repository.clearAttendance("discussion-1")
+        val result = repository.clearAttendance("discussion-1", "m1")
 
         assertTrue(result.isSuccess)
         verifySuspend { remoteDataSource.clearAttendance("discussion-1") }
-        verifySuspend { localDataSource.clearMyStatus("discussion-1") }
+        verifySuspend { localDataSource.clearMyStatus("discussion-1", "m1") }
     }
 }

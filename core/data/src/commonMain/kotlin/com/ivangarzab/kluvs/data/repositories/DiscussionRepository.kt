@@ -4,8 +4,10 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
 import com.ivangarzab.kluvs.data.error.toAppError
+import com.ivangarzab.kluvs.data.local.cache.CachePolicy
+import com.ivangarzab.kluvs.data.local.cache.CacheTTL
+import com.ivangarzab.kluvs.data.local.cache.recoverWithCache
 import com.ivangarzab.kluvs.data.local.source.DiscussionLocalDataSource
-import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionRemoteDataSource
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Discussion
@@ -21,19 +23,26 @@ import kotlinx.datetime.LocalDateTime
 interface DiscussionRepository {
 
     /**
-     * Fetches one discussion with everything its screen shows. Always remote: the caller's
-     * attendance and note aren't cached as part of it.
+     * Reads one discussion with everything its screen shows: the book, the caller's role,
+     * attendance roster, own RSVP and note.
+     *
+     * Cache-first: a complete cached detail within [CacheTTL.DISCUSSION_DETAIL] is served as is,
+     * and so is any cached detail while the app is offline. Otherwise it is fetched and written
+     * back, and a failed fetch falls back to the cached detail, even past its TTL. The exceptions
+     * are a 404 or 403 (gone, or no longer visible to the caller): those delete what was cached
+     * and fail.
      *
      * @param discussionId The ID of the discussion
+     * @param forceRefresh If true, skips the cache check and fetches from remote
      * @return Result containing the [DiscussionDetail] if successful
      */
-    suspend fun getDiscussionDetail(discussionId: String): Result<DiscussionDetail>
+    suspend fun getDiscussionDetail(discussionId: String, forceRefresh: Boolean = false): Result<DiscussionDetail>
 
     /**
-     * Returns the discussion from the club cache, or null if it isn't cached. Lets a screen
-     * show the discussion's title, date and location while [getDiscussionDetail] runs.
+     * Returns the cached detail whatever its age, or null if there is none. Lets a screen show a
+     * discussion at once while [getDiscussionDetail] refreshes it.
      */
-    suspend fun getCachedDiscussion(discussionId: String): Discussion?
+    suspend fun getCachedDiscussionDetail(discussionId: String): DiscussionDetail?
 
     /**
      * Creates a new discussion on a session.
@@ -81,38 +90,65 @@ interface DiscussionRepository {
 internal class DiscussionRepositoryImpl(
     private val discussionRemoteDataSource: DiscussionRemoteDataSource,
     private val discussionLocalDataSource: DiscussionLocalDataSource,
-    private val discussionNoteLocalDataSource: DiscussionNoteLocalDataSource,
+    private val cachePolicy: CachePolicy,
 ) : DiscussionRepository {
 
-    override suspend fun getDiscussionDetail(discussionId: String): Result<DiscussionDetail> {
-        Bark.d("Fetching discussion detail (ID: $discussionId)")
-        return discussionRemoteDataSource.getDiscussion(discussionId)
-            .onSuccess { detail ->
-                writeThrough(detail.discussion) {
-                    discussionLocalDataSource.markClubStaleForDiscussion(discussionId)
-                }
-                // The member's note as the server has it: saving My Notes builds on this copy
-                try {
-                    discussionNoteLocalDataSource.replaceNote(discussionId, detail.myNote)
-                } catch (e: Exception) {
-                    Bark.e("Failed to cache the note for discussion (ID: $discussionId). The next save may fail and retry.", e)
-                }
+    override suspend fun getDiscussionDetail(discussionId: String, forceRefresh: Boolean): Result<DiscussionDetail> {
+        val what = "discussion (ID: $discussionId)"
+        val cached = getCachedDiscussionDetail(discussionId)
+
+        if (!forceRefresh && cached != null) {
+            val lastFetchedAt = try {
+                discussionLocalDataSource.getDetailLastFetchedAt(discussionId)
+            } catch (e: Exception) {
+                Bark.e("Failed to read the cache age of $what. Fetching it again.", e)
+                null
             }
-            .onFailure { error ->
-                // Gone on the server: drop it from the cached club so lists stop showing it.
-                if (error.toAppError() is AppError.NotFound) {
-                    invalidate("discussion (ID: $discussionId) not found remotely") {
-                        discussionLocalDataSource.deleteDiscussion(discussionId)
-                    }
-                }
+            if (cachePolicy.isFresh(lastFetchedAt, CacheTTL.DISCUSSION_DETAIL)) {
+                Bark.d("Cache hit for $what")
+                return Result.success(cached)
             }
+            Bark.d("Cache miss for $what")
+        }
+
+        if (cached != null && cachePolicy.shouldServeCacheOnly(hasServableCache = true, forceRefresh)) {
+            Bark.d("Offline: serving cached $what without a network attempt")
+            return Result.success(cached)
+        }
+
+        Bark.d("Fetching $what from remote")
+        val result = cachePolicy.fetchRemote(what, hasFallback = cached != null) {
+            timedRemote(what) { discussionRemoteDataSource.getDiscussion(discussionId) }
+        }
+
+        result.onSuccess { detail ->
+            writeThrough(detail.discussion) {
+                discussionLocalDataSource.markClubStaleForDiscussion(discussionId)
+            }
+            try {
+                discussionLocalDataSource.saveDiscussionDetail(detail)
+            } catch (e: Exception) {
+                Bark.e("Failed to cache $what. It will be fetched again next time.", e)
+            }
+        }
+
+        val error = result.exceptionOrNull()?.toAppError()
+        if (error is AppError.NotFound || error is AppError.Forbidden) {
+            // Gone on the server, or the caller can no longer see it: drop everything cached for
+            // it, and never serve it from cache.
+            invalidate("$what after ${error::class.simpleName}") {
+                discussionLocalDataSource.deleteDiscussion(discussionId)
+            }
+            return result
+        }
+        return result.recoverWithCache(what) { cached }
     }
 
-    override suspend fun getCachedDiscussion(discussionId: String): Discussion? {
+    override suspend fun getCachedDiscussionDetail(discussionId: String): DiscussionDetail? {
         return try {
-            discussionLocalDataSource.getDiscussion(discussionId)
+            discussionLocalDataSource.getDiscussionDetail(discussionId)
         } catch (e: Exception) {
-            Bark.e("Failed to read cached discussion (ID: $discussionId). Showing the loading state instead.", e)
+            Bark.e("Failed to read cached detail of discussion (ID: $discussionId). Fetching it instead.", e)
             null
         }
     }
@@ -155,6 +191,9 @@ internal class DiscussionRepositoryImpl(
         ).onSuccess { discussion ->
             writeThrough(discussion) {
                 discussionLocalDataSource.markClubStaleForDiscussion(discussionId)
+            }
+            invalidate("cached detail of discussion (ID: $discussionId) after update") {
+                discussionLocalDataSource.updateDetailDiscussion(discussion)
             }
         }
     }

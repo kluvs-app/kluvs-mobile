@@ -82,11 +82,6 @@ struct DiscussionView: View {
                                 onOpenRoster: { viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.Roster.shared) }
                             )
                             myNotesSection
-                        } else {
-                            // The header came from the cache; the rest waits for the server
-                            LoadingSpinner()
-                                .frame(maxWidth: .infinity)
-                                .padding(.top, 32)
                         }
                     }
                     .padding(.horizontal, 20)
@@ -96,7 +91,7 @@ struct DiscussionView: View {
                     viewModel.onRefresh()
                 }
             } else {
-                // Opened with nothing cached: the whole screen waits
+                // Not known yet, from the cache or the server: the whole screen waits
                 LoadingSpinner()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -241,13 +236,11 @@ private struct DiscussionHeaderView: View {
             if let location = header.location {
                 row(icon: .location, text: location)
             }
-            if let bookTitle = header.bookTitle {
-                HStack(spacing: 8) {
-                    headerIcon(.book)
-                    Text(bookTitle)
-                        .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
-                        .foregroundColor(KluvsTheme.colors.content)
-                }
+            HStack(spacing: 8) {
+                headerIcon(.book)
+                Text(header.bookTitle)
+                    .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
+                    .foregroundColor(KluvsTheme.colors.content)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

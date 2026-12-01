@@ -66,8 +66,8 @@ object CacheTTL {
     val PROGRESS: Duration = 15.minutes
 
     /**
-     * Discussion attendance data TTL: 15 minutes
-     * RSVPs can change up until the discussion happens.
+     * Discussion detail TTL: 15 minutes
+     * The Discussion screen's roster and RSVPs can change up until the discussion happens.
      */
-    val DISCUSSION_ATTENDANCE: Duration = 15.minutes
+    val DISCUSSION_DETAIL: Duration = 15.minutes
 }

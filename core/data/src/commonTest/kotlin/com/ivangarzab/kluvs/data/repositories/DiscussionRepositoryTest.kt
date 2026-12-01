@@ -2,8 +2,8 @@ package com.ivangarzab.kluvs.data.repositories
 
 import com.ivangarzab.kluvs.api.models.DiscussionCreateRequestDto
 import com.ivangarzab.kluvs.api.models.DiscussionUpdateRequestDto
+import com.ivangarzab.kluvs.data.local.cache.CachePolicy
 import com.ivangarzab.kluvs.data.local.source.DiscussionLocalDataSource
-import com.ivangarzab.kluvs.data.local.source.DiscussionNoteLocalDataSource
 import com.ivangarzab.kluvs.data.remote.source.DiscussionRemoteDataSource
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceRoster
@@ -25,12 +25,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
+@OptIn(ExperimentalTime::class)
 class DiscussionRepositoryTest {
 
     private lateinit var remoteDataSource: DiscussionRemoteDataSource
     private lateinit var localDataSource: DiscussionLocalDataSource
-    private lateinit var noteLocalDataSource: DiscussionNoteLocalDataSource
     private lateinit var repository: DiscussionRepository
 
     private val testDiscussion = Discussion(
@@ -44,11 +46,12 @@ class DiscussionRepositoryTest {
     fun setup() {
         remoteDataSource = mock<DiscussionRemoteDataSource>()
         localDataSource = mock<DiscussionLocalDataSource>()
-        noteLocalDataSource = mock<DiscussionNoteLocalDataSource>()
-        repository = DiscussionRepositoryImpl(remoteDataSource, localDataSource, noteLocalDataSource)
+        repository = DiscussionRepositoryImpl(remoteDataSource, localDataSource, CachePolicy())
 
-        everySuspend { noteLocalDataSource.replaceNote(any(), any()) } returns Unit
-
+        everySuspend { localDataSource.getDiscussionDetail(any()) } returns null
+        everySuspend { localDataSource.getDetailLastFetchedAt(any()) } returns null
+        everySuspend { localDataSource.saveDiscussionDetail(any()) } returns Unit
+        everySuspend { localDataSource.updateDetailDiscussion(any()) } returns Unit
         everySuspend { localDataSource.deleteDiscussion(any()) } returns Unit
         everySuspend { localDataSource.upsertDiscussion(any()) } returns true
         everySuspend { localDataSource.markClubStaleForSession(any()) } returns Unit
@@ -64,37 +67,89 @@ class DiscussionRepositoryTest {
         myNote = null
     )
 
+    private fun now() = Clock.System.now().toEpochMilliseconds()
+
+    private fun cached(lastFetchedAt: Long?) {
+        everySuspend { localDataSource.getDiscussionDetail("discussion-1") } returns testDetail
+        everySuspend { localDataSource.getDetailLastFetchedAt("discussion-1") } returns lastFetchedAt
+    }
+
     @Test
-    fun `getDiscussionDetail success returns the detail and writes the discussion through`() = runTest {
+    fun `getDiscussionDetail success returns the detail and caches it whole`() = runTest {
         everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.success(testDetail)
 
         val result = repository.getDiscussionDetail("discussion-1")
 
         assertEquals(testDetail, result.getOrNull())
         verifySuspend { localDataSource.upsertDiscussion(testDiscussion) }
+        verifySuspend { localDataSource.saveDiscussionDetail(testDetail) }
     }
 
     @Test
-    fun `getDiscussionDetail success caches the member's note as the server has it`() = runTest {
+    fun `getDiscussionDetail still succeeds when caching the detail fails`() = runTest {
         everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.success(testDetail)
+        everySuspend { localDataSource.saveDiscussionDetail(any()) } throws IllegalStateException("db")
 
-        repository.getDiscussionDetail("discussion-1")
-
-        verifySuspend { noteLocalDataSource.replaceNote("discussion-1", testDetail.myNote) }
+        assertEquals(testDetail, repository.getDiscussionDetail("discussion-1").getOrNull())
     }
 
     @Test
-    fun `getDiscussionDetail not found removes the cached discussion`() = runTest {
-        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.failure(AppError.NotFound())
+    fun `getDiscussionDetail serves a fresh cached detail without the network`() = runTest {
+        cached(now())
 
         val result = repository.getDiscussionDetail("discussion-1")
 
-        assertTrue(result.isFailure)
-        verifySuspend { localDataSource.deleteDiscussion("discussion-1") }
+        assertEquals(testDetail, result.getOrNull())
+        verifySuspend(VerifyMode.not) { remoteDataSource.getDiscussion(any()) }
     }
 
     @Test
-    fun `getDiscussionDetail other failures leave the cache alone`() = runTest {
+    fun `getDiscussionDetail refetches a stale cached detail`() = runTest {
+        cached(0L)
+        val fresh = testDetail.copy(clubId = "club-2")
+        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.success(fresh)
+
+        val result = repository.getDiscussionDetail("discussion-1")
+
+        assertEquals(fresh, result.getOrNull())
+        verifySuspend { localDataSource.saveDiscussionDetail(fresh) }
+    }
+
+    @Test
+    fun `getDiscussionDetail forceRefresh skips a fresh cache`() = runTest {
+        cached(now())
+        val fresh = testDetail.copy(clubId = "club-2")
+        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.success(fresh)
+
+        val result = repository.getDiscussionDetail("discussion-1", forceRefresh = true)
+
+        assertEquals(fresh, result.getOrNull())
+    }
+
+    @Test
+    fun `getDiscussionDetail falls back to the stale cache when the fetch fails`() = runTest {
+        cached(0L)
+        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.failure(AppError.NoConnection)
+
+        val result = repository.getDiscussionDetail("discussion-1")
+
+        assertEquals(testDetail, result.getOrNull())
+        verifySuspend(VerifyMode.not) { localDataSource.deleteDiscussion(any()) }
+    }
+
+    @Test
+    fun `getDiscussionDetail offline serves even a stale cache without trying the network`() = runTest {
+        repository = DiscussionRepositoryImpl(remoteDataSource, localDataSource, CachePolicy(isOffline = { true }))
+        cached(0L)
+
+        val result = repository.getDiscussionDetail("discussion-1")
+
+        assertEquals(testDetail, result.getOrNull())
+        verifySuspend(VerifyMode.not) { remoteDataSource.getDiscussion(any()) }
+    }
+
+    @Test
+    fun `getDiscussionDetail fails when the fetch fails and nothing is cached`() = runTest {
         everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.failure(AppError.NoConnection)
 
         val result = repository.getDiscussionDetail("discussion-1")
@@ -104,17 +159,39 @@ class DiscussionRepositoryTest {
     }
 
     @Test
-    fun `getCachedDiscussion returns the cached discussion`() = runTest {
-        everySuspend { localDataSource.getDiscussion("discussion-1") } returns testDiscussion
+    fun `getDiscussionDetail not found removes everything cached and never serves it`() = runTest {
+        cached(0L)
+        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.failure(AppError.NotFound())
 
-        assertEquals(testDiscussion, repository.getCachedDiscussion("discussion-1"))
+        val result = repository.getDiscussionDetail("discussion-1")
+
+        assertTrue(result.isFailure)
+        verifySuspend { localDataSource.deleteDiscussion("discussion-1") }
     }
 
     @Test
-    fun `getCachedDiscussion returns null when the cache read fails`() = runTest {
-        everySuspend { localDataSource.getDiscussion("discussion-1") } throws IllegalStateException("db")
+    fun `getDiscussionDetail forbidden removes everything cached and never serves it`() = runTest {
+        cached(0L)
+        everySuspend { remoteDataSource.getDiscussion("discussion-1") } returns Result.failure(AppError.Forbidden)
 
-        assertNull(repository.getCachedDiscussion("discussion-1"))
+        val result = repository.getDiscussionDetail("discussion-1")
+
+        assertTrue(result.isFailure)
+        verifySuspend { localDataSource.deleteDiscussion("discussion-1") }
+    }
+
+    @Test
+    fun `getCachedDiscussionDetail returns the cached detail whatever its age`() = runTest {
+        cached(0L)
+
+        assertEquals(testDetail, repository.getCachedDiscussionDetail("discussion-1"))
+    }
+
+    @Test
+    fun `getCachedDiscussionDetail returns null when the cache read fails`() = runTest {
+        everySuspend { localDataSource.getDiscussionDetail("discussion-1") } throws IllegalStateException("db")
+
+        assertNull(repository.getCachedDiscussionDetail("discussion-1"))
     }
 
     @Test

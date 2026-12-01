@@ -52,7 +52,6 @@ import com.ivangarzab.kluvs.designsystem.components.fields.AutosaveStatus
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
-import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
@@ -190,7 +189,7 @@ fun DiscussionScreenContent(
                 isNoConnection = error.isNoConnection,
                 onRetry = onRefresh
             )
-            // Opened with nothing cached: the whole screen waits
+            // Not known yet, from the cache or the server: the whole screen waits
             header == null -> LoadingScreen()
             else -> PullToRefreshContainer(
                 isLoading = state.isRefreshing,
@@ -207,13 +206,7 @@ fun DiscussionScreenContent(
                 ) {
                     DiscussionHeader(header = header)
 
-                    val attendance = state.attendance
-                    if (attendance == null) {
-                        // The header came from the cache; the rest waits for the server
-                        Box(modifier = Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
-                            LoadingSpinner()
-                        }
-                    } else {
+                    state.attendance?.let { attendance ->
                         AttendanceCard(
                             selected = attendance.myStatus?.toOption(),
                             attendees = attendance.attendees.map { it.toAttendee() },
@@ -281,15 +274,13 @@ private fun DiscussionHeader(header: DiscussionHeaderInfo) {
             HeaderRow(icon = IconType.Schedule, text = header.formattedDate)
         }
         header.location?.let { HeaderRow(icon = IconType.Location, text = it) }
-        header.bookTitle?.let { bookTitle ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                HeaderIcon(IconType.Book)
-                Text(
-                    text = bookTitle,
-                    style = KluvsTheme.typography.title.small.feature(),
-                    color = KluvsTheme.colors.content
-                )
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            HeaderIcon(IconType.Book)
+            Text(
+                text = header.bookTitle,
+                style = KluvsTheme.typography.title.small.feature(),
+                color = KluvsTheme.colors.content
+            )
         }
     }
 }

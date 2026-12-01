@@ -122,7 +122,11 @@ internal class DiscussionNoteRepositoryImpl(
 
         result.onSuccess {
             Bark.v("Removing discussion note from cache (ID: $noteId)")
-            discussionNoteLocalDataSource.deleteNote(noteId)
+            try {
+                discussionNoteLocalDataSource.deleteNote(noteId)
+            } catch (e: Exception) {
+                Bark.e("Discussion note cache removal failed. Will fetch from remote if needed.", e)
+            }
         }.onFailure { error ->
             Bark.e("Discussion note deletion failed. Verify note exists and retry.", error)
         }

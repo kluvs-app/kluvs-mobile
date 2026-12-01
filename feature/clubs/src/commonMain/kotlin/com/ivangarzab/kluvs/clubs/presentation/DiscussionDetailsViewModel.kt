@@ -4,7 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
@@ -44,7 +44,8 @@ internal const val AUTOSAVE_RETRY_DELAY_MS = 5_000L
 
 /**
  * The purpose of this ViewModel is to serve the Discussion screen: one discussion's header,
- * attendance and the member's private notes, loaded with a single `GET /discussion`.
+ * attendance and the member's private notes, loaded with a single `GET /discussion`. A detail
+ * that's cached is shown at once, and refreshed in the background when it's stale.
  *
  * It needs only a discussion ID, so the screen opens from any list of discussions. For My Notes it
  * decides only when to save (a pause in typing, focus lost, the screen closing, a retry) and shows
@@ -56,7 +57,7 @@ internal const val AUTOSAVE_RETRY_DELAY_MS = 5_000L
 @OptIn(ExperimentalTime::class)
 class DiscussionDetailsViewModel(
     private val getDiscussionDetail: GetDiscussionDetailUseCase,
-    private val getCachedDiscussion: GetCachedDiscussionUseCase,
+    private val getCachedDiscussionDetail: GetCachedDiscussionDetailUseCase,
     private val getClubMembers: GetClubMembersUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
     private val setAttendanceUseCase: SetAttendanceUseCase,
@@ -97,31 +98,28 @@ class DiscussionDetailsViewModel(
     fun load(discussionId: String) {
         if (this.discussionId == discussionId) return
         this.discussionId = discussionId
-        fetch(discussionId, isRefresh = false)
+        fetch(discussionId, forceRefresh = false)
     }
 
     /** Pull to refresh: calls `GET /discussion` again and keeps what's on screen meanwhile. */
     fun onRefresh() {
         val id = discussionId ?: return
-        fetch(id, isRefresh = currentState.attendance != null)
+        fetch(id, forceRefresh = true)
     }
 
-    private fun fetch(id: String, isRefresh: Boolean) {
+    private fun fetch(id: String, forceRefresh: Boolean) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            if (isRefresh) {
-                updateState { it.copy(isRefreshing = true) }
-            } else {
+            if (currentState.header == null) {
                 updateState { it.copy(isLoading = true, error = null) }
-                if (currentState.header == null) {
-                    getCachedDiscussion(id)?.let { cached ->
-                        updateState { it.copy(header = cached.toHeader(bookTitle = null)) }
-                    }
-                }
+                // Opened before: show it from the cache while the refresh below runs, or not at all
+                getCachedDiscussionDetail(id)?.let { cached -> onDetailLoaded(cached, fromCache = true) }
+            } else if (forceRefresh) {
+                updateState { it.copy(isRefreshing = true) }
             }
 
-            getDiscussionDetail(id)
-                .onSuccess { detail -> onDetailLoaded(detail) }
+            getDiscussionDetail(id, forceRefresh)
+                .onSuccess { detail -> onDetailLoaded(detail, fromCache = false) }
                 .onFailure { error ->
                     Bark.e("Failed to load discussion (ID: $id).", error)
                     when {
@@ -129,7 +127,8 @@ class DiscussionDetailsViewModel(
                             stopSaving()
                             updateState { it.copy(isLoading = false, isRefreshing = false, isNotFound = true) }
                         }
-                        isRefresh -> {
+                        // Content is already on screen: keep it and report the failure
+                        currentState.attendance != null && error.toAppError() !is AppError.Forbidden -> {
                             updateState { it.copy(isRefreshing = false) }
                             send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                         }
@@ -141,9 +140,17 @@ class DiscussionDetailsViewModel(
         }
     }
 
-    private suspend fun onDetailLoaded(detail: DiscussionDetail) {
+    /**
+     * Shows [detail]. One from the cache takes the club's members from the cache too, so it
+     * paints without waiting on the network.
+     */
+    private suspend fun onDetailLoaded(detail: DiscussionDetail, fromCache: Boolean) {
         // Avatars and handles are a nicety: without the club's members the roster shows names only.
-        val clubMembers = getClubMembers(detail.clubId).getOrNull().orEmpty()
+        val clubMembers = if (fromCache) {
+            getClubMembers.cached(detail.clubId).orEmpty()
+        } else {
+            getClubMembers(detail.clubId).getOrNull().orEmpty()
+        }
         val userId = getSignedInUserId()
         val loaded = LoadedDiscussion(
             role = detail.myRole,
@@ -170,6 +177,15 @@ class DiscussionDetailsViewModel(
         }
     }
 
+    /**
+     * A change made while a load is running would be overwritten by that load's older response, so
+     * the load starts over. It then reads the cache, which the change was already written through to.
+     */
+    private fun reloadIfLoading() {
+        val id = discussionId ?: return
+        if (loadJob?.isActive == true) fetch(id, forceRefresh = false)
+    }
+
     // -------------------------------------------------------------------------
     // Attendance
     // -------------------------------------------------------------------------
@@ -181,18 +197,22 @@ class DiscussionDetailsViewModel(
     fun onSetAttendance(status: AttendanceStatus) {
         val id = discussionId ?: return
         val current = loaded?.roster ?: return
+        val memberId = loaded?.myMemberId
         if (isSettingAttendance) return
         isSettingAttendance = true
         val isClearing = current.myStatus == status
         viewModelScope.launch {
             val result: Result<AttendanceStatus?> = if (isClearing) {
-                clearAttendanceUseCase(id).map { null }
+                clearAttendanceUseCase(id, memberId).map { null }
             } else {
-                setAttendanceUseCase(SetAttendanceUseCase.Params(id, status))
+                setAttendanceUseCase(SetAttendanceUseCase.Params(id, status, memberId))
             }
             isSettingAttendance = false
             result
-                .onSuccess { newStatus -> patchMyAttendance(newStatus) }
+                .onSuccess { newStatus ->
+                    patchMyAttendance(newStatus)
+                    reloadIfLoading()
+                }
                 .onFailure { error ->
                     Bark.e("Operation failed: Set attendance. ${error.message}", error)
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
@@ -276,6 +296,7 @@ class DiscussionDetailsViewModel(
                             updateState {
                                 it.copy(noteStatus = NoteSaveStatus.Saved(Clock.System.now().toEpochMilliseconds()))
                             }
+                            reloadIfLoading()
                         }
                         // Nothing to save: a Failed status is resolved, anything else stays as it was
                         SaveDiscussionNoteUseCase.Outcome.Unchanged -> updateState {
@@ -390,7 +411,7 @@ class DiscussionDetailsViewModel(
     // Mapping
     // -------------------------------------------------------------------------
 
-    private fun Discussion.toHeader(bookTitle: String?): DiscussionHeaderInfo {
+    private fun Discussion.toHeader(bookTitle: String): DiscussionHeaderInfo {
         val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
         return DiscussionHeaderInfo(
             discussionId = id,

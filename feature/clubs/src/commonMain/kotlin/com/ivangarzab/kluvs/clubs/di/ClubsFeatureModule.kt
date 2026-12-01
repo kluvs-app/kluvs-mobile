@@ -9,7 +9,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
@@ -41,7 +41,7 @@ val clubsFeatureModule = module {
     factoryOf(::GetCurrentMemberIdUseCase)
     factoryOf(::GetMemberClubsUseCase)
     factoryOf(::GetDiscussionDetailUseCase)
-    factoryOf(::GetCachedDiscussionUseCase)
+    factoryOf(::GetCachedDiscussionDetailUseCase)
     factoryOf(::GetSignedInUserIdUseCase)
 
     // Use Cases — write (self-serve)

@@ -33,6 +33,12 @@ interface ClubRepository {
     suspend fun getClub(clubId: String, serverId: String? = null, forceRefresh: Boolean = false): Result<Club>
 
     /**
+     * Returns the cached club whatever its age, or null if there is none or it isn't complete
+     * (no members loaded). Never touches the network, so a screen can show what's cached at once.
+     */
+    suspend fun getCachedClub(clubId: String): Club?
+
+    /**
      * Creates a new club. The backend resolves the caller from their auth token and makes
      * them the club's owner, so no member data is sent in the request.
      *
@@ -126,6 +132,15 @@ internal class ClubRepositoryImpl(
         // 2. Fetch from remote. The club screen reads the same club from several UseCases at
         // once, so concurrent fetches for one club share a single request.
         return clubFetches.run(clubId to serverId) { fetchClub(clubId, serverId, cachedClub) }
+    }
+
+    override suspend fun getCachedClub(clubId: String): Club? {
+        return try {
+            clubLocalDataSource.getClub(clubId)?.takeIf { it.members != null }
+        } catch (e: Exception) {
+            Bark.e("Failed to read cached club (ID: $clubId).", e)
+            null
+        }
     }
 
     private suspend fun fetchClub(clubId: String, serverId: String?, fallback: Club?): Result<Club> {

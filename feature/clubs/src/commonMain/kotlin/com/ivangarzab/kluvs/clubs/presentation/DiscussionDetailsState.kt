@@ -15,9 +15,9 @@ data class DiscussionDetailsState(
     val isRefreshing: Boolean = false,
     /** A failed first load, shown full screen. A failed refresh keeps the content and shows a snackbar. */
     val error: DisplayError? = null,
-    /** Shown as soon as it's known: from the cache while loading, then from the server. */
+    /** Null until the discussion is known, from the cache or the server. */
     val header: DiscussionHeaderInfo? = null,
-    /** Null until the server answers. */
+    /** Set together with [header]. */
     val attendance: DiscussionAttendanceInfo? = null,
     /** Owners and admins get Edit and Delete in the top bar's overflow. */
     val canManage: Boolean = false,
@@ -57,18 +57,14 @@ sealed class NoteSaveStatus {
     data object Failed : NoteSaveStatus()
 }
 
-/**
- * UI model for the Discussion screen's header.
- *
- * [bookTitle] is null while the header comes from the cache, which doesn't hold the book.
- */
+/** UI model for the Discussion screen's header. */
 data class DiscussionHeaderInfo(
     val discussionId: String,
     val title: String,
     val formattedDate: String,
     val rawDate: LocalDateTime,
     val location: String?,
-    val bookTitle: String?,
+    val bookTitle: String,
     /** Scheduled before now: the screen reads "Past Discussion" and attendance is read-only. */
     val isPast: Boolean
 )

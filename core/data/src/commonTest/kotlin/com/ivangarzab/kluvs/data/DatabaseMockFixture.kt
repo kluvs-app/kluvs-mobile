@@ -6,6 +6,7 @@ import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
+import com.ivangarzab.kluvs.database.dao.DiscussionDetailDao
 import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
 import com.ivangarzab.kluvs.database.dao.MemberDao
@@ -53,6 +54,7 @@ class DatabaseMockFixture {
     val progressDao: ProgressDao = mock<ProgressDao>()
     val discussionNoteDao: DiscussionNoteDao = mock<DiscussionNoteDao>()
     val discussionAttendanceDao: DiscussionAttendanceDao = mock<DiscussionAttendanceDao>()
+    val discussionDetailDao: DiscussionDetailDao = mock<DiscussionDetailDao>()
 
     val database: KluvsDatabase = mock<KluvsDatabase>().also { db ->
         every { db.clubDao() } returns clubDao
@@ -67,6 +69,7 @@ class DatabaseMockFixture {
         every { db.progressDao() } returns progressDao
         every { db.discussionNoteDao() } returns discussionNoteDao
         every { db.discussionAttendanceDao() } returns discussionAttendanceDao
+        every { db.discussionDetailDao() } returns discussionDetailDao
 
         // Transactions just run their block: the DAOs are mocks, so there's nothing to roll back
         everySuspend { db.withTransaction<Any?>(any()) } calls { (block: suspend () -> Any?) -> block() }
@@ -138,6 +141,18 @@ class DatabaseMockFixture {
         everySuspend { discussionAttendanceDao.insertAttendance(any()) } returns Unit
         everySuspend { discussionAttendanceDao.deleteAttendance(any()) } returns Unit
         everySuspend { discussionAttendanceDao.deleteAll() } returns Unit
+        everySuspend { discussionAttendanceDao.deleteAttendanceForDiscussion(any()) } returns Unit
+
+        everySuspend { discussionDetailDao.insertDetail(any()) } returns Unit
+        everySuspend { discussionDetailDao.updateDiscussionFields(any(), any(), any(), any()) } returns Unit
+        everySuspend { discussionDetailDao.markStale(any()) } returns Unit
+        everySuspend { discussionDetailDao.insertResponse(any()) } returns Unit
+        everySuspend { discussionDetailDao.insertResponses(any()) } returns Unit
+        everySuspend { discussionDetailDao.deleteResponse(any(), any()) } returns Unit
+        everySuspend { discussionDetailDao.deleteResponses(any()) } returns Unit
+        everySuspend { discussionDetailDao.deleteDetail(any()) } returns Unit
+        everySuspend { discussionDetailDao.deleteAllDetails() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllResponses() } returns Unit
 
         // Mock read operations to return empty lists by default
         everySuspend { clubDao.getClub(any()) } returns null
@@ -169,5 +184,8 @@ class DatabaseMockFixture {
         everySuspend { discussionNoteDao.getNoteById(any()) } returns null
         everySuspend { discussionNoteDao.deleteNoteForDiscussion(any()) } returns Unit
         everySuspend { discussionAttendanceDao.getAttendance(any()) } returns null
+        everySuspend { discussionDetailDao.getDetail(any()) } returns null
+        everySuspend { discussionDetailDao.getResponses(any()) } returns emptyList()
+        everySuspend { discussionDetailDao.getResponse(any(), any()) } returns null
     }
 }
