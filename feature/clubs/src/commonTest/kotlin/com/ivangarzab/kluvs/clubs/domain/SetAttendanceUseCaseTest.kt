@@ -17,7 +17,7 @@ class SetAttendanceUseCaseTest {
 
     @Test
     fun `invoke returns saved status on success`() = runTest {
-        everySuspend { discussionAttendanceRepository.setAttendance("d1", AttendanceStatus.MAYBE) } returns
+        everySuspend { discussionAttendanceRepository.setAttendance("d1", AttendanceStatus.MAYBE, null) } returns
             Result.success(AttendanceStatus.MAYBE)
 
         val result = useCase(SetAttendanceUseCase.Params("d1", AttendanceStatus.MAYBE))
@@ -28,7 +28,7 @@ class SetAttendanceUseCaseTest {
 
     @Test
     fun `invoke propagates failure`() = runTest {
-        everySuspend { discussionAttendanceRepository.setAttendance("d1", AttendanceStatus.NO) } returns
+        everySuspend { discussionAttendanceRepository.setAttendance("d1", AttendanceStatus.NO, null) } returns
             Result.failure(RuntimeException("Network error"))
 
         val result = useCase(SetAttendanceUseCase.Params("d1", AttendanceStatus.NO))

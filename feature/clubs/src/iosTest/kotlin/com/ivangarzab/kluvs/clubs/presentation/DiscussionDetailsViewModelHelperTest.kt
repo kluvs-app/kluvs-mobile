@@ -3,7 +3,7 @@ package com.ivangarzab.kluvs.clubs.presentation
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
@@ -76,7 +76,7 @@ class DiscussionDetailsViewModelHelperTest {
         val attendanceRepository = mock<DiscussionAttendanceRepository>()
         val noteRepository = mock<DiscussionNoteRepository>()
         val authRepository = mock<AuthRepository>()
-        everySuspend { discussionRepository.getCachedDiscussion(any()) } returns null
+        everySuspend { discussionRepository.getCachedDiscussionDetail(any()) } returns null
         everySuspend { clubRepository.getClub(any(), any(), any()) } returns Result.success(Club(id = "club-1", name = "Club"))
         every { authRepository.currentUser } returns MutableStateFlow(null)
 
@@ -84,7 +84,7 @@ class DiscussionDetailsViewModelHelperTest {
 
         viewModel = DiscussionDetailsViewModel(
             getDiscussionDetail = GetDiscussionDetailUseCase(discussionRepository),
-            getCachedDiscussion = GetCachedDiscussionUseCase(discussionRepository),
+            getCachedDiscussionDetail = GetCachedDiscussionDetailUseCase(discussionRepository),
             getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository),
             getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
             setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
@@ -127,7 +127,7 @@ class DiscussionDetailsViewModelHelperTest {
 
     @Test
     fun `load passes through to the ViewModel`() = runTest {
-        everySuspend { discussionRepository.getDiscussionDetail("d1") } returns Result.success(detail)
+        everySuspend { discussionRepository.getDiscussionDetail("d1", any()) } returns Result.success(detail)
 
         helper.load("d1")
 
@@ -137,7 +137,7 @@ class DiscussionDetailsViewModelHelperTest {
 
     @Test
     fun `discussionDateIso returns the loaded discussion date`() = runTest {
-        everySuspend { discussionRepository.getDiscussionDetail("d1") } returns Result.success(detail)
+        everySuspend { discussionRepository.getDiscussionDetail("d1", any()) } returns Result.success(detail)
         helper.load("d1")
 
         assertEquals("2099-03-01T19:00:00", helper.discussionDateIso())

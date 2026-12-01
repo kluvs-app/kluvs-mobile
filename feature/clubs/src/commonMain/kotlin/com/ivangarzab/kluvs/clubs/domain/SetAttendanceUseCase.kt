@@ -17,12 +17,14 @@ class SetAttendanceUseCase(
 ) {
     data class Params(
         val discussionId: String,
-        val status: AttendanceStatus
+        val status: AttendanceStatus,
+        /** The caller's member ID, if known, to patch their entry in the cached roster. */
+        val memberId: String? = null
     )
 
     suspend operator fun invoke(params: Params): Result<AttendanceStatus> {
         Bark.d("Setting RSVP (Discussion ID: ${params.discussionId}, Status: ${params.status})")
-        return discussionAttendanceRepository.setAttendance(params.discussionId, params.status)
+        return discussionAttendanceRepository.setAttendance(params.discussionId, params.status, params.memberId)
             .onSuccess { Bark.i("RSVP set (Discussion ID: ${params.discussionId}, Status: $it)") }
             .onFailure { Bark.e("Failed to set RSVP (Discussion ID: ${params.discussionId}). Retry.", it) }
     }

@@ -13,8 +13,6 @@ import com.ivangarzab.kluvs.model.DiscussionNote
 interface DiscussionNoteLocalDataSource {
     /** The member's note on [discussionId] as last saved or loaded, or null when there's none. */
     suspend fun getNote(discussionId: String): DiscussionNote?
-    /** Replaces the cached note on [discussionId] with [note]; null clears it. */
-    suspend fun replaceNote(discussionId: String, note: DiscussionNote?)
     suspend fun insertNote(note: DiscussionNote)
     suspend fun deleteNote(noteId: String)
     suspend fun deleteAll()
@@ -31,15 +29,6 @@ class DiscussionNoteLocalDataSourceImpl(
 
     override suspend fun getNote(discussionId: String): DiscussionNote? {
         return discussionNoteDao.getNote(discussionId)?.toDomain()
-    }
-
-    override suspend fun replaceNote(discussionId: String, note: DiscussionNote?) {
-        if (note != null) {
-            insertNote(note)
-        } else {
-            Bark.v("Clearing cached note for discussion (ID: $discussionId)")
-            discussionNoteDao.deleteNoteForDiscussion(discussionId)
-        }
     }
 
     override suspend fun insertNote(note: DiscussionNote) {

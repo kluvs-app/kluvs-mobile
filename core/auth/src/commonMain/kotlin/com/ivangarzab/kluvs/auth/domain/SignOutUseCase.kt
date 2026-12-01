@@ -37,6 +37,8 @@ class SignOutUseCase(
         database.progressDao().deleteAllQueries()
         database.discussionNoteDao().deleteAll()
         database.discussionAttendanceDao().deleteAll()
+        database.discussionDetailDao().deleteAllDetails()
+        database.discussionDetailDao().deleteAllResponses()
         Bark.d("Local database cleared")
     }
 }

@@ -25,6 +25,7 @@ import com.ivangarzab.kluvs.database.dao.BookDao
 import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
+import com.ivangarzab.kluvs.database.dao.DiscussionDetailDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
 import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
@@ -114,6 +115,7 @@ class MeViewModelTest {
         val progressDao = mock<ProgressDao>()
         val discussionNoteDao = mock<DiscussionNoteDao>()
         val discussionAttendanceDao = mock<DiscussionAttendanceDao>()
+        val discussionDetailDao = mock<DiscussionDetailDao>()
 
         database = mock<KluvsDatabase>()
         every { database.clubDao() } returns clubDao
@@ -128,6 +130,7 @@ class MeViewModelTest {
         every { database.progressDao() } returns progressDao
         every { database.discussionNoteDao() } returns discussionNoteDao
         every { database.discussionAttendanceDao() } returns discussionAttendanceDao
+        every { database.discussionDetailDao() } returns discussionDetailDao
 
         // Mock the suspend delete methods to return Unit
         everySuspend { clubDao.deleteAll() } returns Unit
@@ -144,6 +147,8 @@ class MeViewModelTest {
         everySuspend { progressDao.deleteAllQueries() } returns Unit
         everySuspend { discussionNoteDao.deleteAll() } returns Unit
         everySuspend { discussionAttendanceDao.deleteAll() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllDetails() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllResponses() } returns Unit
 
         // Use REAL UseCases with mocked repositories
         getCurrentUserProfile = GetCurrentUserProfileUseCase(memberRepository, formatDateTime, avatarRepository)

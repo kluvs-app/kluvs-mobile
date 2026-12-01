@@ -7,7 +7,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
@@ -135,10 +135,11 @@ class DiscussionDetailsViewModelTest {
         authRepository = mock<AuthRepository>()
         appScope = CoroutineScope(SupervisorJob() + testDispatcher)
 
-        everySuspend { discussionRepository.getCachedDiscussion(DISCUSSION_ID) } returns null
+        everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns null
         savedNote = null
         everySuspend { noteRepository.getSavedNote(DISCUSSION_ID) } calls { savedNote }
         everySuspend { clubRepository.getClub("club-1", any(), any()) } returns Result.success(club)
+        everySuspend { clubRepository.getCachedClub("club-1") } returns club
         every { avatarRepository.getAvatarUrl(any()) } returns null
         every { authRepository.currentUser } returns MutableStateFlow(
             User(id = USER_ID, email = null, displayName = null, avatarUrl = null, provider = AuthProvider.EMAIL)
@@ -156,7 +157,7 @@ class DiscussionDetailsViewModelTest {
 
     private fun createViewModel() = DiscussionDetailsViewModel(
         getDiscussionDetail = GetDiscussionDetailUseCase(discussionRepository),
-        getCachedDiscussion = GetCachedDiscussionUseCase(discussionRepository),
+        getCachedDiscussionDetail = GetCachedDiscussionDetailUseCase(discussionRepository),
         getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository),
         getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
         setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
@@ -171,7 +172,7 @@ class DiscussionDetailsViewModelTest {
     private fun loadWith(detail: DiscussionDetail) {
         // Loading the discussion caches the member's note, as the repository does
         savedNote = detail.myNote
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail)
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.success(detail)
         viewModel.load(DISCUSSION_ID)
     }
 
@@ -201,25 +202,72 @@ class DiscussionDetailsViewModelTest {
         val ana = state.attendance!!.attendees.single()
         assertEquals("ana", ana.handle)
         assertFalse(ana.isMe)
-        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID) }
+        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) }
     }
 
     @Test
-    fun `load shows the cached header while the discussion call runs`() = runTest {
-        everySuspend { discussionRepository.getCachedDiscussion(DISCUSSION_ID) } returns discussion
+    fun `load shows a cached detail at once while the refresh runs`() = runTest {
+        everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns detail(
+            myNote = note("Cached thoughts")
+        )
         val response = CompletableDeferred<Result<DiscussionDetail>>()
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } calls { response.await() }
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } calls { response.await() }
+
+        viewModel.load(DISCUSSION_ID)
+
+        val state = viewModel.state.value
+        assertFalse(state.isLoading)
+        assertEquals("Part One", state.header?.title)
+        assertEquals("Dune", state.header?.bookTitle)
+        assertEquals("Cached thoughts", state.note)
+        assertNotNull(state.attendance)
+
+        response.complete(Result.success(detail(myNote = note("Fresh thoughts"))))
+        assertEquals("Fresh thoughts", viewModel.state.value.note)
+    }
+
+    @Test
+    fun `load shows the full screen spinner when nothing is cached`() = runTest {
+        val response = CompletableDeferred<Result<DiscussionDetail>>()
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } calls { response.await() }
 
         viewModel.load(DISCUSSION_ID)
 
         val state = viewModel.state.value
         assertTrue(state.isLoading)
-        assertEquals("Part One", state.header?.title)
-        assertNull(state.header?.bookTitle)
+        assertNull(state.header)
         assertNull(state.attendance)
+    }
 
-        response.complete(Result.success(detail()))
-        assertEquals("Dune", viewModel.state.value.header?.bookTitle)
+    @Test
+    fun `load not found with a cached detail on screen still signals the screen to pop back`() = runTest {
+        everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns detail()
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.failure(AppError.NotFound())
+
+        viewModel.load(DISCUSSION_ID)
+
+        assertTrue(viewModel.state.value.isNotFound)
+    }
+
+    @Test
+    fun `an RSVP made while the refresh runs is not overwritten by its older response`() = runTest {
+        val stale = detail()
+        everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns stale
+        val response = CompletableDeferred<Result<DiscussionDetail>>()
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } calls { response.await() }
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES, "m1") } returns
+            Result.success(AttendanceStatus.YES)
+        viewModel.load(DISCUSSION_ID)
+
+        viewModel.onSetAttendance(AttendanceStatus.YES)
+        // The load started over: it now reads the cache the RSVP was written through to
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.success(
+            detail(myStatus = AttendanceStatus.YES, responses = listOf(AttendanceResponse("m1", "Me", AttendanceStatus.YES)))
+        )
+        viewModel.onRefresh()
+        response.complete(Result.success(stale))
+
+        assertEquals(AttendanceStatus.YES, viewModel.state.value.attendance?.myStatus)
     }
 
     @Test
@@ -228,7 +276,7 @@ class DiscussionDetailsViewModelTest {
 
         viewModel.load(DISCUSSION_ID)
 
-        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID) }
+        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) }
     }
 
     @Test
@@ -247,7 +295,7 @@ class DiscussionDetailsViewModelTest {
 
     @Test
     fun `load not found signals the screen to pop back`() = runTest {
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.failure(AppError.NotFound())
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.failure(AppError.NotFound())
 
         viewModel.load(DISCUSSION_ID)
 
@@ -258,7 +306,7 @@ class DiscussionDetailsViewModelTest {
 
     @Test
     fun `load failure shows the full screen error`() = runTest {
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.failure(AppError.NoConnection)
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.failure(AppError.NoConnection)
 
         viewModel.load(DISCUSSION_ID)
 
@@ -271,7 +319,7 @@ class DiscussionDetailsViewModelTest {
     @Test
     fun `refresh failure keeps the content on screen`() = runTest {
         loadWith(detail())
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.failure(AppError.NoConnection)
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.failure(AppError.NoConnection)
 
         viewModel.onRefresh()
 
@@ -288,7 +336,7 @@ class DiscussionDetailsViewModelTest {
     @Test
     fun `setting attendance patches my status and adds my entry`() = runTest {
         loadWith(detail())
-        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.MAYBE) } returns
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.MAYBE, any()) } returns
             Result.success(AttendanceStatus.MAYBE)
 
         viewModel.onSetAttendance(AttendanceStatus.MAYBE)
@@ -299,7 +347,8 @@ class DiscussionDetailsViewModelTest {
         assertTrue(me.isMe)
         assertEquals(AttendanceStatus.MAYBE, me.status)
         assertEquals(2, attendance.attendees.size)
-        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID) }
+        verifySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.MAYBE, "m1") }
+        verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) }
     }
 
     @Test
@@ -308,7 +357,7 @@ class DiscussionDetailsViewModelTest {
             myStatus = AttendanceStatus.YES,
             responses = listOf(AttendanceResponse("m1", "Me", AttendanceStatus.YES), AttendanceResponse("m2", "Ana", AttendanceStatus.YES))
         ))
-        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.NO) } returns
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.NO, any()) } returns
             Result.success(AttendanceStatus.NO)
 
         viewModel.onSetAttendance(AttendanceStatus.NO)
@@ -324,20 +373,20 @@ class DiscussionDetailsViewModelTest {
             myStatus = AttendanceStatus.YES,
             responses = listOf(AttendanceResponse("m1", "Me", AttendanceStatus.YES), AttendanceResponse("m2", "Ana", AttendanceStatus.YES))
         ))
-        everySuspend { attendanceRepository.clearAttendance(DISCUSSION_ID) } returns Result.success(Unit)
+        everySuspend { attendanceRepository.clearAttendance(DISCUSSION_ID, any()) } returns Result.success(Unit)
 
         viewModel.onSetAttendance(AttendanceStatus.YES)
 
         val attendance = viewModel.state.value.attendance!!
         assertNull(attendance.myStatus)
         assertTrue(attendance.attendees.none { it.isMe })
-        verifySuspend { attendanceRepository.clearAttendance(DISCUSSION_ID) }
+        verifySuspend { attendanceRepository.clearAttendance(DISCUSSION_ID, any()) }
     }
 
     @Test
     fun `attendance failure leaves the roster unchanged`() = runTest {
         loadWith(detail())
-        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES) } returns
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES, any()) } returns
             Result.failure(AppError.NoConnection)
 
         viewModel.onSetAttendance(AttendanceStatus.YES)
@@ -461,7 +510,7 @@ class DiscussionDetailsViewModelTest {
         val store = ViewModelStore()
         val factory = viewModelFactory { initializer { createViewModel() } }
         val scoped = ViewModelProvider.create(store, factory)[DiscussionDetailsViewModel::class]
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail())
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.success(detail())
         scoped.load(DISCUSSION_ID)
         val response = CompletableDeferred<Result<DiscussionNote>>()
         everySuspend { noteRepository.createNote(DISCUSSION_ID, "Last words") } calls { response.await() }
@@ -479,7 +528,7 @@ class DiscussionDetailsViewModelTest {
         val store = ViewModelStore()
         val factory = viewModelFactory { initializer { createViewModel() } }
         val scoped = ViewModelProvider.create(store, factory)[DiscussionDetailsViewModel::class]
-        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID) } returns Result.success(detail())
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.success(detail())
         scoped.load(DISCUSSION_ID)
         everySuspend { noteRepository.createNote(DISCUSSION_ID, "Last words") } returns Result.failure(AppError.Timeout)
 
