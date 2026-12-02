@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsModal
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -94,6 +95,7 @@ fun ClubsScreen(
     viewModel: ClubDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     val navController = rememberNavController()
 
@@ -167,20 +169,20 @@ fun ClubsScreen(
                         viewModel.selectClub(clubId)
                         navController.navigate("detail/$clubId")
                     },
-                    onAddClub = { viewModel.onOpenSheet(ClubDetailsSheet.CreateClub) },
-                    onJoinWithCode = { viewModel.onOpenSheet(ClubDetailsSheet.JoinClub) }
+                    onAddClub = { viewModel.onOpenModal(ClubDetailsSheet.CreateClub) },
+                    onJoinWithCode = { viewModel.onOpenModal(ClubDetailsSheet.JoinClub) }
                 )
 
-                when (state.activeSheet) {
+                when (activeModal) {
                     ClubDetailsSheet.CreateClub -> CreateClubBottomSheet(
                         onCreate = { name -> viewModel.onCreateClub(userId, name) },
-                        onDismiss = viewModel::onDismissSheet
+                        onDismiss = viewModel::onDismissModal
                     )
                     // Joining runs in JoinViewModel, so this screen closes the sheet itself once it reports back
                     ClubDetailsSheet.JoinClub -> JoinBottomSheet(
-                        onDismiss = viewModel::onDismissSheet,
+                        onDismiss = viewModel::onDismissModal,
                         onJoined = { clubId ->
-                            viewModel.onDismissSheet()
+                            viewModel.onDismissModal()
                             viewModel.selectClub(clubId)
                             navController.navigate("detail/$clubId")
                         }
@@ -192,6 +194,7 @@ fun ClubsScreen(
                 ClubsScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     state = state,
+                    activeModal = activeModal,
                     screenState = screenState,
                     userId = userId,
                     onNavigateBack = { navController.popBackStack() },
@@ -223,14 +226,12 @@ fun ClubsScreen(
                     onRemoveMember = { memberId ->
                         // Without our own member ID there's nothing to send; just close the dialog
                         state.currentMemberId?.let { viewModel.onRemoveMember(memberId, it) }
-                            ?: viewModel.onDismissDialog()
+                            ?: viewModel.onDismissModal()
                     },
                     onLeaveClub = viewModel::onLeaveClub,
                     onTransferOwnership = viewModel::onTransferOwnership,
-                    onOpenSheet = viewModel::onOpenSheet,
-                    onDismissSheet = viewModel::onDismissSheet,
-                    onOpenDialog = viewModel::onOpenDialog,
-                    onDismissDialog = viewModel::onDismissDialog
+                    onOpenModal = viewModel::onOpenModal,
+                    onDismissModal = viewModel::onDismissModal
                 )
             }
         }
@@ -246,6 +247,7 @@ fun ClubsScreen(
 fun ClubsScreenContent(
     modifier: Modifier = Modifier,
     state: ClubDetailsState,
+    activeModal: ClubDetailsModal? = null,
     screenState: ScreenState,
     userId: String = "",
     onRetry: () -> Unit,
@@ -274,10 +276,8 @@ fun ClubsScreenContent(
     onRemoveMember: (memberId: String) -> Unit = {},
     onLeaveClub: () -> Unit = {},
     onTransferOwnership: (memberId: String) -> Unit = {},
-    onOpenSheet: (ClubDetailsSheet) -> Unit = {},
-    onDismissSheet: () -> Unit = {},
-    onOpenDialog: (ClubDetailsDialog) -> Unit = {},
-    onDismissDialog: () -> Unit = {},
+    onOpenModal: (ClubDetailsModal) -> Unit = {},
+    onDismissModal: () -> Unit = {},
 ) {
     val currentUserId = userId
 
@@ -349,15 +349,15 @@ fun ClubsScreenContent(
                                         add(
                                             ActionMenuItem(
                                                 label = "Share",
-                                                onClick = { onOpenSheet(ClubDetailsSheet.ShareClub) }
+                                                onClick = { onOpenModal(ClubDetailsSheet.ShareClub) }
                                             )
                                         )
                                         if (canManageClub) {
-                                            add(ActionMenuItem(label = "Edit", onClick = { onOpenSheet(ClubDetailsSheet.EditClub) }))
+                                            add(ActionMenuItem(label = "Edit", onClick = { onOpenModal(ClubDetailsSheet.EditClub) }))
                                             add(
                                                 ActionMenuItem(
                                                     label = "Delete",
-                                                    onClick = { onOpenDialog(ClubDetailsDialog.DeleteClub) },
+                                                    onClick = { onOpenModal(ClubDetailsDialog.DeleteClub) },
                                                     isDestructive = true
                                                 )
                                             )
@@ -365,7 +365,7 @@ fun ClubsScreenContent(
                                             add(
                                                 ActionMenuItem(
                                                     label = "Leave Club",
-                                                    onClick = { onOpenDialog(ClubDetailsDialog.LeaveClub) },
+                                                    onClick = { onOpenModal(ClubDetailsDialog.LeaveClub) },
                                                     isDestructive = true
                                                 )
                                             )
@@ -469,10 +469,10 @@ fun ClubsScreenContent(
                                         userRole = state.userRole,
                                         members = state.members,
                                         currentMemberId = state.currentMemberId,
-                                        onEditSession = { onOpenSheet(ClubDetailsSheet.EditSession) },
-                                        onEndSession = { onOpenDialog(ClubDetailsDialog.EndSession) },
-                                        onUpdateProgress = { onOpenSheet(ClubDetailsSheet.UpdateProgress) },
-                                        onCreateSession = { onOpenSheet(ClubDetailsSheet.CreateSession) },
+                                        onEditSession = { onOpenModal(ClubDetailsSheet.EditSession) },
+                                        onEndSession = { onOpenModal(ClubDetailsDialog.EndSession) },
+                                        onUpdateProgress = { onOpenModal(ClubDetailsSheet.UpdateProgress) },
+                                        onCreateSession = { onOpenModal(ClubDetailsSheet.CreateSession) },
                                         onToggleParticipation = { isReading ->
                                             val currentMemberId = state.currentMemberId ?: return@OverviewTab
                                             onToggleParticipation(currentMemberId, isReading)
@@ -483,10 +483,10 @@ fun ClubsScreenContent(
                                         modifier = discussionsTabModifier,
                                         sessionDetails = state.activeSession,
                                         userRole = state.userRole,
-                                        onCreateSession = { onOpenSheet(ClubDetailsSheet.CreateSession) },
-                                        onCreateDiscussion = { onOpenSheet(ClubDetailsSheet.CreateDiscussion) },
-                                        onEditDiscussion = { id -> onOpenSheet(ClubDetailsSheet.EditDiscussion(id)) },
-                                        onDeleteDiscussion = { id -> onOpenDialog(ClubDetailsDialog.DeleteDiscussion(id)) },
+                                        onCreateSession = { onOpenModal(ClubDetailsSheet.CreateSession) },
+                                        onCreateDiscussion = { onOpenModal(ClubDetailsSheet.CreateDiscussion) },
+                                        onEditDiscussion = { id -> onOpenModal(ClubDetailsSheet.EditDiscussion(id)) },
+                                        onDeleteDiscussion = { id -> onOpenModal(ClubDetailsDialog.DeleteDiscussion(id)) },
                                         onOpenDiscussion = onOpenDiscussion
                                     )
                                     2 -> MembersTab(
@@ -495,10 +495,10 @@ fun ClubsScreenContent(
                                         participants = state.activeSession?.participants ?: emptyList(),
                                         currentUserId = currentUserId,
                                         userRole = state.userRole,
-                                        onChangeRole = { memberId -> onOpenSheet(ClubDetailsSheet.ChangeRole(memberId)) },
-                                        onRemoveMember = { memberId -> onOpenDialog(ClubDetailsDialog.RemoveMember(memberId)) },
-                                        onTransferOwnership = { memberId -> onOpenDialog(ClubDetailsDialog.TransferOwnership(memberId)) },
-                                        onInviteMember = { onOpenSheet(ClubDetailsSheet.ShareClub) }
+                                        onChangeRole = { memberId -> onOpenModal(ClubDetailsSheet.ChangeRole(memberId)) },
+                                        onRemoveMember = { memberId -> onOpenModal(ClubDetailsDialog.RemoveMember(memberId)) },
+                                        onTransferOwnership = { memberId -> onOpenModal(ClubDetailsDialog.TransferOwnership(memberId)) },
+                                        onInviteMember = { onOpenModal(ClubDetailsSheet.ShareClub) }
                                     )
                                 }
                             }
@@ -508,8 +508,9 @@ fun ClubsScreenContent(
 
                 ClubDetailsSheetHost(
                     state = state,
-                    onDismissSheet = onDismissSheet,
-                    onOpenDialog = onOpenDialog,
+                    sheet = activeModal as? ClubDetailsSheet,
+                    onDismissModal = onDismissModal,
+                    onOpenModal = onOpenModal,
                     onUpdateClubName = onUpdateClubName,
                     onUpdateJoinPolicy = onUpdateJoinPolicy,
                     onRotateInviteLink = onRotateInviteLink,
@@ -527,10 +528,10 @@ fun ClubsScreenContent(
                     onUpdateMemberRole = onUpdateMemberRole,
                 )
 
-                // Drawn after the sheet so a dialog opened over a sheet (delete club) lands on top
                 ClubDetailsDialogHost(
                     state = state,
-                    onDismissDialog = onDismissDialog,
+                    dialog = activeModal as? ClubDetailsDialog,
+                    onDismissModal = onDismissModal,
                     onDeleteClub = onDeleteClub,
                     onLeaveClub = onLeaveClub,
                     onEndSession = onEndSession,
@@ -543,12 +544,13 @@ fun ClubsScreenContent(
     }
 }
 
-/** Draws [ClubDetailsState.activeSheet]. Saves close their sheet from the ViewModel once they succeed. */
+/** Draws [sheet], the open modal when it's a sheet. Saves close their sheet from the ViewModel once they succeed. */
 @Composable
 private fun ClubDetailsSheetHost(
     state: ClubDetailsState,
-    onDismissSheet: () -> Unit,
-    onOpenDialog: (ClubDetailsDialog) -> Unit,
+    sheet: ClubDetailsSheet?,
+    onDismissModal: () -> Unit,
+    onOpenModal: (ClubDetailsModal) -> Unit,
     onUpdateClubName: (String) -> Unit,
     onUpdateJoinPolicy: (JoinPolicy) -> Unit,
     onRotateInviteLink: () -> Unit,
@@ -565,14 +567,14 @@ private fun ClubDetailsSheetHost(
     onUpdateDiscussion: (String, String?, String?, LocalDateTime?) -> Unit,
     onUpdateMemberRole: (memberId: String, newRole: Role) -> Unit,
 ) {
-    when (val sheet = state.activeSheet) {
+    when (sheet) {
         ClubDetailsSheet.EditClub -> EditClubBottomSheet(
             currentName = state.currentClubDetails?.clubName ?: "",
             onSave = onUpdateClubName,
-            onDismiss = onDismissSheet,
+            onDismiss = onDismissModal,
             onDeleteClub = {
-                onDismissSheet()
-                onOpenDialog(ClubDetailsDialog.DeleteClub)
+                onDismissModal()
+                onOpenModal(ClubDetailsDialog.DeleteClub)
             }
         )
 
@@ -585,7 +587,7 @@ private fun ClubDetailsSheetHost(
             onRotate = onRotateInviteLink,
             onCopy = onCopyInviteLink,
             onShare = onShareInviteLink,
-            onDismiss = onDismissSheet
+            onDismiss = onDismissModal
         )
 
         ClubDetailsSheet.CreateSession -> CreateSessionBottomSheet(
@@ -600,13 +602,13 @@ private fun ClubDetailsSheetHost(
             onSelectBook = onSelectBook,
             onClearBook = onClearBook,
             onSave = onCreateSession,
-            onDismiss = onDismissSheet
+            onDismiss = onDismissModal
         )
 
         ClubDetailsSheet.EditSession -> EditSessionBottomSheet(
             initialDueDate = state.activeSession?.rawDueDate,
             onSave = { dueDate -> onUpdateSession(null, dueDate) },
-            onDismiss = onDismissSheet
+            onDismiss = onDismissModal
         )
 
         ClubDetailsSheet.UpdateProgress -> state.activeSession?.let { session ->
@@ -623,14 +625,14 @@ private fun ClubDetailsSheetHost(
                 onSave = { type, currentPage, percentComplete, markFinished ->
                     onSaveProgress(type.toDomain(), currentPage, percentComplete, markFinished)
                 },
-                onDismiss = onDismissSheet
+                onDismiss = onDismissModal
             )
         }
 
         ClubDetailsSheet.CreateDiscussion -> DiscussionBottomSheet(
             bookTitle = state.activeSession?.book?.title,
             onSave = onCreateDiscussion,
-            onDismiss = onDismissSheet
+            onDismiss = onDismissModal
         )
 
         is ClubDetailsSheet.EditDiscussion -> {
@@ -642,7 +644,7 @@ private fun ClubDetailsSheetHost(
                 initialDate = discussion?.rawDate,
                 bookTitle = state.activeSession?.book?.title,
                 onSave = { title, location, date -> onUpdateDiscussion(sheet.discussionId, title, location, date) },
-                onDismiss = onDismissSheet
+                onDismiss = onDismissModal
             )
         }
 
@@ -652,7 +654,7 @@ private fun ClubDetailsSheetHost(
                 memberName = member?.name ?: "",
                 currentRole = member?.role ?: Role.MEMBER,
                 onSave = { newRole -> onUpdateMemberRole(sheet.memberId, newRole) },
-                onDismiss = onDismissSheet
+                onDismiss = onDismissModal
             )
         }
 
@@ -661,11 +663,12 @@ private fun ClubDetailsSheetHost(
     }
 }
 
-/** Draws [ClubDetailsState.activeDialog]. Confirming calls the action, which closes the dialog. */
+/** Draws [dialog], the open modal when it's a dialog. Confirming calls the action, which closes the dialog. */
 @Composable
 private fun ClubDetailsDialogHost(
     state: ClubDetailsState,
-    onDismissDialog: () -> Unit,
+    dialog: ClubDetailsDialog?,
+    onDismissModal: () -> Unit,
     onDeleteClub: () -> Unit,
     onLeaveClub: () -> Unit,
     onEndSession: () -> Unit,
@@ -673,14 +676,14 @@ private fun ClubDetailsDialogHost(
     onRemoveMember: (memberId: String) -> Unit,
     onTransferOwnership: (memberId: String) -> Unit,
 ) {
-    when (val dialog = state.activeDialog) {
+    when (dialog) {
         ClubDetailsDialog.DeleteClub -> ConfirmationDialog(
             title = "Delete Club",
             message = "Are you sure you want to delete \"${state.currentClubDetails?.clubName}\"? This action cannot be undone.",
             confirmLabel = "Delete",
             isDestructive = true,
             onConfirm = onDeleteClub,
-            onDismiss = onDismissDialog
+            onDismiss = onDismissModal
         )
 
         ClubDetailsDialog.LeaveClub -> ConfirmationDialog(
@@ -689,7 +692,7 @@ private fun ClubDetailsDialogHost(
             confirmLabel = "Leave",
             isDestructive = true,
             onConfirm = onLeaveClub,
-            onDismiss = onDismissDialog
+            onDismiss = onDismissModal
         )
 
         ClubDetailsDialog.EndSession -> {
@@ -706,7 +709,7 @@ private fun ClubDetailsDialogHost(
                 confirmLabel = "Confirm End",
                 isDestructive = true,
                 onConfirm = onEndSession,
-                onDismiss = onDismissDialog
+                onDismiss = onDismissModal
             )
         }
 
@@ -716,7 +719,7 @@ private fun ClubDetailsDialogHost(
             confirmLabel = "Delete",
             isDestructive = true,
             onConfirm = { onDeleteDiscussion(dialog.discussionId) },
-            onDismiss = onDismissDialog
+            onDismiss = onDismissModal
         )
 
         is ClubDetailsDialog.RemoveMember -> {
@@ -727,7 +730,7 @@ private fun ClubDetailsDialogHost(
                 confirmLabel = "Remove",
                 isDestructive = true,
                 onConfirm = { onRemoveMember(dialog.memberId) },
-                onDismiss = onDismissDialog
+                onDismiss = onDismissModal
             )
         }
 
@@ -739,7 +742,7 @@ private fun ClubDetailsDialogHost(
                 confirmLabel = "Transfer",
                 isDestructive = true,
                 onConfirm = { onTransferOwnership(dialog.memberId) },
-                onDismiss = onDismissDialog
+                onDismiss = onDismissModal
             )
         }
 

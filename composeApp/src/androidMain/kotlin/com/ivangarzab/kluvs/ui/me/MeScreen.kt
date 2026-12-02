@@ -81,6 +81,7 @@ fun MeScreen(
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(userId) {
@@ -97,10 +98,10 @@ fun MeScreen(
         }
     }
 
-    if (state.activeDialog == MeDialog.SignOut) {
+    if (activeModal == MeDialog.SignOut) {
         LogoutConfirmationDialog(
             onConfirm = viewModel::onSignOutDialogConfirmed,
-            onDismiss = viewModel::onDismissDialog
+            onDismiss = viewModel::onDismissModal
         )
     }
 
@@ -110,9 +111,9 @@ fun MeScreen(
             action = {
                 ActionMenu(
                     items = listOf(
-                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenSheet(MeSheet.ReadingLog) }),
+                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenModal(MeSheet.ReadingLog) }),
                         ActionMenuItem(label = stringResource(R.string.settings), onClick = onNavigateToSettings),
-                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenDialog(MeDialog.SignOut) }, isDestructive = true),
+                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenModal(MeDialog.SignOut) }, isDestructive = true),
                     ),
                     contentDescription = stringResource(R.string.profile_menu)
                 )
@@ -125,7 +126,7 @@ fun MeScreen(
                 state = state,
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
-                onUpdateProgress = { sessionId -> viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId)) },
+                onUpdateProgress = { sessionId -> viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId)) },
                 onOpenDiscussion = onNavigateToDiscussion,
             )
 
@@ -135,7 +136,7 @@ fun MeScreen(
                 snackbar = { KluvsSnackbar(it) }
             )
 
-            when (val sheet = state.activeSheet) {
+            when (val sheet = activeModal as? MeSheet) {
                 is MeSheet.UpdateProgress -> state.shelf.find { it.sessionId == sheet.sessionId }?.let { item ->
                     // ReadingProgressBottomSheet is hollow (design-system primitives migration) — it
                     // reports back in ProgressTrackingMode, translated to the domain ProgressType here.
@@ -149,14 +150,14 @@ fun MeScreen(
                         onSave = { type, currentPage, percentComplete, markFinished ->
                             viewModel.onSaveProgress(item.sessionId, type.toDomain(), currentPage, percentComplete, markFinished)
                         },
-                        onDismiss = viewModel::onDismissSheet
+                        onDismiss = viewModel::onDismissModal
                     )
                 }
 
                 MeSheet.ReadingLog -> ReadingLogBottomSheet(
                     log = state.readingLog,
                     isLoading = state.isReadingLogLoading,
-                    onDismiss = viewModel::onDismissSheet
+                    onDismiss = viewModel::onDismissModal
                 )
 
                 null -> Unit

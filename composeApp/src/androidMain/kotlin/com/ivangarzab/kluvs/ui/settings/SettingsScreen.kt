@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.settings.presentation.EditableProfile
 import com.ivangarzab.kluvs.settings.presentation.SettingsDialog
+import com.ivangarzab.kluvs.settings.presentation.SettingsModal
 import com.ivangarzab.kluvs.settings.presentation.SettingsSheet
 import com.ivangarzab.kluvs.settings.presentation.SettingsState
 import com.ivangarzab.kluvs.settings.presentation.SettingsViewModel
@@ -50,6 +51,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -73,6 +75,7 @@ fun SettingsScreen(
 
     SettingsScreenContent(
         state = state,
+        activeModal = activeModal,
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onNameChanged = viewModel::onNameChanged,
@@ -87,10 +90,8 @@ fun SettingsScreen(
         onConfirmPasswordFieldChange = viewModel::onConfirmPasswordFieldChanged,
         onSubmitChangePassword = viewModel::onSubmitChangePassword,
         onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
-        onOpenSheet = viewModel::onOpenSheet,
-        onDismissSheet = viewModel::onDismissSheet,
-        onOpenDialog = viewModel::onOpenDialog,
-        onDismissDialog = viewModel::onDismissDialog,
+        onOpenModal = viewModel::onOpenModal,
+        onDismissModal = viewModel::onDismissModal,
     )
 }
 
@@ -98,6 +99,7 @@ fun SettingsScreen(
 @Composable
 fun SettingsScreenContent(
     state: SettingsState,
+    activeModal: SettingsModal? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNavigateBack: () -> Unit = {},
     onNameChanged: (String) -> Unit = {},
@@ -108,10 +110,8 @@ fun SettingsScreenContent(
     onConfirmPasswordFieldChange: (String) -> Unit = {},
     onSubmitChangePassword: () -> Unit = {},
     onDeleteAccountConfirmed: () -> Unit = {},
-    onOpenSheet: (SettingsSheet) -> Unit = {},
-    onDismissSheet: () -> Unit = {},
-    onOpenDialog: (SettingsDialog) -> Unit = {},
-    onDismissDialog: () -> Unit = {},
+    onOpenModal: (SettingsModal) -> Unit = {},
+    onDismissModal: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -157,31 +157,31 @@ fun SettingsScreenContent(
             )
 
             AccountSection(
-                onChangePasswordClick = { onOpenSheet(SettingsSheet.ChangePassword) },
-                onDeleteAccountClick = { onOpenDialog(SettingsDialog.DeleteAccount) },
+                onChangePasswordClick = { onOpenModal(SettingsSheet.ChangePassword) },
+                onDeleteAccountClick = { onOpenModal(SettingsDialog.DeleteAccount) },
             )
 
             LegalSection(context = context)
 
-            AboutSection(context = context, onCreditsClick = { onOpenSheet(SettingsSheet.Credits) })
+            AboutSection(context = context, onCreditsClick = { onOpenModal(SettingsSheet.Credits) })
         }
 
-        when (state.activeSheet) {
-            SettingsSheet.Credits -> CreditsSheet(onDismiss = onDismissSheet)
+        when (activeModal as? SettingsSheet) {
+            SettingsSheet.Credits -> CreditsSheet(onDismiss = onDismissModal)
             SettingsSheet.ChangePassword -> ChangePasswordSheet(
                 state = state,
                 onNewPasswordFieldChange = onNewPasswordFieldChange,
                 onConfirmPasswordFieldChange = onConfirmPasswordFieldChange,
                 onSubmit = onSubmitChangePassword,
-                onDismiss = onDismissSheet,
+                onDismiss = onDismissModal,
             )
             null -> Unit
         }
 
-        if (state.activeDialog == SettingsDialog.DeleteAccount) {
+        if (activeModal == SettingsDialog.DeleteAccount) {
             DeleteAccountConfirmationDialog(
                 onConfirm = onDeleteAccountConfirmed,
-                onDismiss = onDismissDialog,
+                onDismiss = onDismissModal,
             )
         }
     }

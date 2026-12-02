@@ -54,6 +54,7 @@ import com.ivangarzab.kluvs.clubs.presentation.BoardAuthorInfo
 import com.ivangarzab.kluvs.clubs.presentation.BoardPostInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionAttendanceInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsDialog
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsModal
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsSheet
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
@@ -128,6 +129,7 @@ fun DiscussionScreen(
     viewModel: DiscussionDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(discussionId) {
@@ -160,6 +162,7 @@ fun DiscussionScreen(
         DiscussionScreenContent(
             modifier = Modifier.fillMaxSize(),
             state = state,
+            activeModal = activeModal,
             onNavigateBack = onNavigateBack,
             onRefresh = viewModel::onRefresh,
             onSetAttendance = viewModel::onSetAttendance,
@@ -176,10 +179,8 @@ fun DiscussionScreen(
             onNoteFocusLost = viewModel::onNoteFocusLost,
             onUpdateDiscussion = viewModel::onUpdateDiscussion,
             onDeleteDiscussion = viewModel::onDeleteDiscussion,
-            onOpenSheet = viewModel::onOpenSheet,
-            onDismissSheet = viewModel::onDismissSheet,
-            onOpenDialog = viewModel::onOpenDialog,
-            onDismissDialog = viewModel::onDismissDialog,
+            onOpenModal = viewModel::onOpenModal,
+            onDismissModal = viewModel::onDismissModal,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -193,6 +194,7 @@ fun DiscussionScreen(
 @Composable
 fun DiscussionScreenContent(
     state: DiscussionDetailsState,
+    activeModal: DiscussionDetailsModal? = null,
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
     onRefresh: () -> Unit = {},
@@ -210,10 +212,8 @@ fun DiscussionScreenContent(
     onNoteFocusLost: () -> Unit = {},
     onUpdateDiscussion: (title: String, location: String, date: LocalDateTime) -> Unit = { _, _, _ -> },
     onDeleteDiscussion: () -> Unit = {},
-    onOpenSheet: (DiscussionDetailsSheet) -> Unit = {},
-    onDismissSheet: () -> Unit = {},
-    onOpenDialog: (DiscussionDetailsDialog) -> Unit = {},
-    onDismissDialog: () -> Unit = {},
+    onOpenModal: (DiscussionDetailsModal) -> Unit = {},
+    onDismissModal: () -> Unit = {},
 ) {
     val header = state.header
     val animatesBoardChange = rememberAnimatesBoardChange(state)
@@ -231,10 +231,10 @@ fun DiscussionScreenContent(
                 if (state.canManage) {
                     ActionMenu(
                         items = listOf(
-                            ActionMenuItem(label = "Edit", onClick = { onOpenSheet(DiscussionDetailsSheet.EditDiscussion) }),
+                            ActionMenuItem(label = "Edit", onClick = { onOpenModal(DiscussionDetailsSheet.EditDiscussion) }),
                             ActionMenuItem(
                                 label = "Delete",
-                                onClick = { onOpenDialog(DiscussionDetailsDialog.DeleteDiscussion) },
+                                onClick = { onOpenModal(DiscussionDetailsDialog.DeleteDiscussion) },
                                 isDestructive = true
                             )
                         ),
@@ -293,7 +293,7 @@ fun DiscussionScreenContent(
                                 attendees = attendance.attendees.map { it.toAttendee() },
                                 isPast = header.isPast,
                                 onSelect = { onSetAttendance(it.toDomain()) },
-                                onOpenRoster = { onOpenSheet(DiscussionDetailsSheet.Roster) },
+                                onOpenRoster = { onOpenModal(DiscussionDetailsSheet.Roster) },
                             )
                         }
                         item(key = "tabs") {
@@ -314,8 +314,7 @@ fun DiscussionScreenContent(
                                 onRevealSpoiler = onRevealSpoiler,
                                 onHideSpoiler = onHideSpoiler,
                                 onExpandPost = onExpandPost,
-                                onOpenSheet = onOpenSheet,
-                                onOpenDialog = onOpenDialog,
+                                onOpenModal = onOpenModal,
                             )
                         } else {
                             item(key = "notes") {
@@ -333,7 +332,7 @@ fun DiscussionScreenContent(
         }
     }
 
-    when (val sheet = state.activeSheet) {
+    when (val sheet = activeModal as? DiscussionDetailsSheet) {
         DiscussionDetailsSheet.EditDiscussion -> header?.let {
             DiscussionBottomSheet(
                 isEditing = true,
@@ -342,12 +341,12 @@ fun DiscussionScreenContent(
                 initialDate = it.rawDate,
                 bookTitle = it.bookTitle,
                 onSave = onUpdateDiscussion,
-                onDismiss = onDismissSheet
+                onDismiss = onDismissModal
             )
         }
         DiscussionDetailsSheet.Roster -> AttendanceRosterSheet(
             attendees = state.attendance?.attendees.orEmpty().map { it.toAttendee() },
-            onDismiss = onDismissSheet
+            onDismiss = onDismissModal
         )
         DiscussionDetailsSheet.ComposePost -> PostComposerSheet(
             isEditing = false,
@@ -370,15 +369,14 @@ fun DiscussionScreenContent(
         null -> Unit
     }
 
-    // Drawn after the sheets so a dialog lands on top
-    when (state.activeDialog) {
+    when (activeModal as? DiscussionDetailsDialog) {
         DiscussionDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
             title = "Delete Discussion",
             message = "Are you sure you want to delete this discussion?",
             confirmLabel = "Delete",
             isDestructive = true,
             onConfirm = onDeleteDiscussion,
-            onDismiss = onDismissDialog
+            onDismiss = onDismissModal
         )
         is DiscussionDetailsDialog.DeletePost -> ConfirmationDialog(
             title = "Delete Post",
@@ -386,7 +384,7 @@ fun DiscussionScreenContent(
             confirmLabel = "Delete",
             isDestructive = true,
             onConfirm = onDeletePost,
-            onDismiss = onDismissDialog
+            onDismiss = onDismissModal
         )
         null -> Unit
     }
@@ -510,8 +508,7 @@ private fun LazyListScope.boardItems(
     onRevealSpoiler: (String) -> Unit,
     onHideSpoiler: (String) -> Unit,
     onExpandPost: (String) -> Unit,
-    onOpenSheet: (DiscussionDetailsSheet) -> Unit,
-    onOpenDialog: (DiscussionDetailsDialog) -> Unit,
+    onOpenModal: (DiscussionDetailsModal) -> Unit,
 ) {
     val boardError = state.boardError
     when {
@@ -528,7 +525,7 @@ private fun LazyListScope.boardItems(
             item(key = "composer") {
                 ComposerTrigger(
                     author = state.me?.toPostAuthor(isOwn = true),
-                    onClick = { onOpenSheet(DiscussionDetailsSheet.ComposePost) },
+                    onClick = { onOpenModal(DiscussionDetailsSheet.ComposePost) },
                     draft = state.postDraft,
                 )
             }
@@ -567,8 +564,8 @@ private fun LazyListScope.boardItems(
                             onRevealSpoiler = { onRevealSpoiler(post.id) },
                             onHideSpoiler = { onHideSpoiler(post.id) },
                             onExpand = { onExpandPost(post.id) },
-                            onEdit = { onOpenSheet(DiscussionDetailsSheet.EditPost(post.id)) },
-                            onDelete = { onOpenDialog(DiscussionDetailsDialog.DeletePost(post.id)) },
+                            onEdit = { onOpenModal(DiscussionDetailsSheet.EditPost(post.id)) },
+                            onDelete = { onOpenModal(DiscussionDetailsDialog.DeletePost(post.id)) },
                         )
                     }
                 }
