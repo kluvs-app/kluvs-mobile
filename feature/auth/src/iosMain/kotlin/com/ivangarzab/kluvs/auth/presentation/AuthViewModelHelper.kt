@@ -4,7 +4,7 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 
 /** iOS bridge to [AuthViewModel]. */
 @Suppress("unused")
-class AuthViewModelHelper : BaseViewModelHelper<AuthScreenState>() {
+class AuthViewModelHelper : BaseViewModelHelper<AuthScreenState, Nothing>() {
 
     override val viewModel: AuthViewModel by viewModel()
 

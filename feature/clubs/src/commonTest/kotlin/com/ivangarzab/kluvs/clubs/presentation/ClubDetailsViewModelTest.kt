@@ -1526,73 +1526,70 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
-    fun `no sheet or dialog is open initially`() {
-        assertNull(viewModel.state.value.activeSheet)
-        assertNull(viewModel.state.value.activeDialog)
+    fun `no modal is open initially`() {
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
-    fun `onOpenSheet opens the sheet and onDismissSheet closes it`() = runTest {
-        viewModel.onOpenSheet(ClubDetailsSheet.ChangeRole("m2"))
-        assertEquals(ClubDetailsSheet.ChangeRole("m2"), viewModel.state.value.activeSheet)
+    fun `onOpenModal opens the sheet and onDismissModal closes it`() = runTest {
+        viewModel.onOpenModal(ClubDetailsSheet.ChangeRole("m2"))
+        assertEquals(ClubDetailsSheet.ChangeRole("m2"), viewModel.activeModal.value)
 
-        viewModel.onDismissSheet()
-        assertNull(viewModel.state.value.activeSheet)
+        viewModel.onDismissModal()
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
-    fun `onOpenDialog stacks on top of the open sheet and onDismissDialog leaves the sheet open`() = runTest {
-        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
-        viewModel.onOpenDialog(ClubDetailsDialog.DeleteClub)
+    fun `a dialog replaces the open sheet and dismissing it leaves no modal`() = runTest {
+        viewModel.onOpenModal(ClubDetailsSheet.EditClub)
+        viewModel.onOpenModal(ClubDetailsDialog.DeleteClub)
 
-        assertEquals(ClubDetailsSheet.EditClub, viewModel.state.value.activeSheet)
-        assertEquals(ClubDetailsDialog.DeleteClub, viewModel.state.value.activeDialog)
+        assertEquals(ClubDetailsDialog.DeleteClub, viewModel.activeModal.value)
 
-        viewModel.onDismissDialog()
+        viewModel.onDismissModal()
 
-        assertNull(viewModel.state.value.activeDialog)
-        assertEquals(ClubDetailsSheet.EditClub, viewModel.state.value.activeSheet)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
     fun `opening Create Session starts from a fresh book search`() = runTest {
         viewModel.onBookSearchQueryChange("leftover")
 
-        viewModel.onOpenSheet(ClubDetailsSheet.CreateSession)
+        viewModel.onOpenModal(ClubDetailsSheet.CreateSession)
 
         assertEquals("", viewModel.state.value.bookSearchQuery)
     }
 
     @Test
     fun `dismissing Create Session clears the book search`() = runTest {
-        viewModel.onOpenSheet(ClubDetailsSheet.CreateSession)
+        viewModel.onOpenModal(ClubDetailsSheet.CreateSession)
         viewModel.onBookSearchQueryChange("dune")
 
-        viewModel.onDismissSheet()
+        viewModel.onDismissModal()
 
-        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.activeModal.value)
         assertEquals("", viewModel.state.value.bookSearchQuery)
     }
 
     @Test
     fun `a successful save closes the sheet it came from`() = runTest {
         stubRename(Result.success(ownedClub("club-1", "New Name")))
-        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+        viewModel.onOpenModal(ClubDetailsSheet.EditClub)
 
         viewModel.onUpdateClubName("New Name")
 
-        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
     fun `a failed save leaves the sheet open`() = runTest {
         val effects = collectScreenEffects()
         stubRename(Result.failure(RuntimeException("Network error")))
-        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+        viewModel.onOpenModal(ClubDetailsSheet.EditClub)
 
         viewModel.onUpdateClubName("New Name")
 
-        assertEquals(ClubDetailsSheet.EditClub, viewModel.state.value.activeSheet)
+        assertEquals(ClubDetailsSheet.EditClub, viewModel.activeModal.value)
         assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
@@ -1608,14 +1605,14 @@ class ClubDetailsViewModelTest {
             Result.success(ownedClub("club-1", "New Name"))
         }
         viewModel.loadUserClubs("u1")
-        viewModel.onOpenSheet(ClubDetailsSheet.EditClub)
+        viewModel.onOpenModal(ClubDetailsSheet.EditClub)
 
         viewModel.onUpdateClubName("New Name")
-        viewModel.onDismissSheet()
-        viewModel.onOpenSheet(ClubDetailsSheet.ShareClub)
+        viewModel.onDismissModal()
+        viewModel.onOpenModal(ClubDetailsSheet.ShareClub)
         advanceUntilIdle()
 
-        assertEquals(ClubDetailsSheet.ShareClub, viewModel.state.value.activeSheet)
+        assertEquals(ClubDetailsSheet.ShareClub, viewModel.activeModal.value)
     }
 
     @Test
@@ -1625,7 +1622,7 @@ class ClubDetailsViewModelTest {
             delay(1_000)
             Result.success(Discussion(id = "d1", sessionId = "session-1", title = "Ch. 1", date = LocalDateTime(2026, 12, 1, 19, 0)))
         }
-        viewModel.onOpenSheet(ClubDetailsSheet.CreateDiscussion)
+        viewModel.onOpenModal(ClubDetailsSheet.CreateDiscussion)
 
         viewModel.onCreateDiscussion("Ch. 1", "Discord", LocalDateTime(2026, 12, 1, 19, 0))
         viewModel.onCreateDiscussion("Ch. 1", "Discord", LocalDateTime(2026, 12, 1, 19, 0))
@@ -1640,11 +1637,11 @@ class ClubDetailsViewModelTest {
         everySuspend {
             progressRepository.createProgress(any(), any(), any(), any(), any())
         } returns Result.success(ownProgress())
-        viewModel.onOpenSheet(ClubDetailsSheet.UpdateProgress)
+        viewModel.onOpenModal(ClubDetailsSheet.UpdateProgress)
 
         viewModel.onSaveProgress(ProgressType.PAGE, currentPage = 50, percentComplete = null, markFinished = false)
 
-        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
@@ -1652,23 +1649,22 @@ class ClubDetailsViewModelTest {
         loadClubWithActiveSession(role = Role.OWNER)
         everySuspend { sessionRepository.finishSession("session-1") } returns
             Result.failure(RuntimeException("Network error"))
-        viewModel.onOpenDialog(ClubDetailsDialog.EndSession)
+        viewModel.onOpenModal(ClubDetailsDialog.EndSession)
 
         viewModel.onEndSession()
 
-        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
-    fun `selecting a club closes any sheet or dialog left from the previous one`() = runTest {
-        viewModel.onOpenSheet(ClubDetailsSheet.ShareClub)
-        viewModel.onOpenDialog(ClubDetailsDialog.LeaveClub)
+    fun `selecting a club closes any modal left from the previous one`() = runTest {
+        viewModel.onOpenModal(ClubDetailsSheet.ShareClub)
+        viewModel.onOpenModal(ClubDetailsDialog.LeaveClub)
         everySuspend { clubRepository.getClub("club-2") } returns Result.success(ownedClub("club-2", "Other"))
 
         viewModel.selectClub("club-2")
 
-        assertNull(viewModel.state.value.activeSheet)
-        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.activeModal.value)
     }
 
     private companion object {

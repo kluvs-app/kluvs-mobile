@@ -15,19 +15,18 @@ data class MeState(
     val upNext: UpNextItem? = null,
     val readingLog: ReadingLog? = null,
     val isReadingLogLoading: Boolean = false,
-    /** The bottom sheet on screen, if any. Opened with `onOpenSheet`, closed by `onDismissSheet` or a successful save. */
-    val activeSheet: MeSheet? = null,
-    /** The confirmation dialog on screen, if any. */
-    val activeDialog: MeDialog? = null,
 )
 
-/** Bottom sheets on the Me screen. At most one is open at a time. */
-sealed class MeSheet {
+/** The Me screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
+sealed class MeModal
+
+/** Bottom sheets on the Me screen. */
+sealed class MeSheet : MeModal() {
     data class UpdateProgress(val sessionId: String) : MeSheet()
     data object ReadingLog : MeSheet()
 }
 
 /** Confirmation dialogs on the Me screen. */
-sealed class MeDialog {
+sealed class MeDialog : MeModal() {
     data object SignOut : MeDialog()
 }

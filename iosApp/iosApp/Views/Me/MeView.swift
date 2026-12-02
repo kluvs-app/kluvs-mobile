@@ -17,14 +17,14 @@ struct MeView: View {
     /// so its snackbar listener is attached again.
     @State private var discussionWasDeleted = false
 
-    /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeSheet`.
+    /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeModal`.
     private var editingShelfItem: Binding<Shared.ShelfItem?> {
         Binding(
             get: {
-                guard let sheet = viewModel.activeSheet as? MeSheet.UpdateProgress else { return nil }
+                guard let sheet = viewModel.activeModal as? MeSheet.UpdateProgress else { return nil }
                 return viewModel.shelf.first { $0.sessionId == sheet.sessionId }
             },
-            set: { if $0 == nil { viewModel.onDismissSheet() } }
+            set: { if $0 == nil { viewModel.onDismissModal() } }
         )
     }
 
@@ -42,9 +42,9 @@ struct MeView: View {
     private var content: some View {
         VStack(spacing: 0) {
             MeTopBar(
-                onReadingLogClick: { viewModel.onOpenSheet(MeSheet.ReadingLog.shared) },
+                onReadingLogClick: { viewModel.onOpenModal(MeSheet.ReadingLog.shared) },
                 onSettingsClick: { showSettings = true },
-                onSignOutClick: { viewModel.onOpenDialog(MeDialog.SignOut.shared) }
+                onSignOutClick: { viewModel.onOpenModal(MeDialog.SignOut.shared) }
             )
 
             ZStack {
@@ -131,7 +131,7 @@ struct MeView: View {
                                     progressMarkFinished = item?.ownProgress?.isCompleted ?? false
                                     progressLastAutoTriggerValue = nil
                                     progressSheetHeader = item?.ownProgress != nil ? "Update Progress" : "Track Progress"
-                                    viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId: sessionId))
+                                    viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId: sessionId))
                                 }
                             )
                         }
@@ -157,13 +157,13 @@ struct MeView: View {
             }
         }
         .kluvsConfirmationDialog(
-            isPresented: Binding(get: { viewModel.activeDialog == MeDialog.SignOut.shared }, set: { _ in }),
+            isPresented: Binding(get: { viewModel.activeModal == MeDialog.SignOut.shared }, set: { _ in }),
             title: NSLocalizedString("logout_confirmation_title", comment: ""),
             message: NSLocalizedString("logout_confirmation_message", comment: ""),
             confirmLabel: NSLocalizedString("yes", comment: ""),
             dismissLabel: NSLocalizedString("no", comment: ""),
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onSignOutDialogConfirmed() }
         )
         .sheet(isPresented: $showSettings) {
@@ -204,14 +204,14 @@ struct MeView: View {
                         markFinished: progressMarkFinished
                     )
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: canSave
             )
         }
         .kluvsBottomSheet(
             isPresented: Binding(
-                get: { viewModel.activeSheet == MeSheet.ReadingLog.shared },
-                set: { if !$0 { viewModel.onDismissSheet() } }
+                get: { viewModel.activeModal == MeSheet.ReadingLog.shared },
+                set: { if !$0 { viewModel.onDismissModal() } }
             ),
             header: "Reading Log"
         ) {

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.settings.presentation.EditableProfile
 import com.ivangarzab.kluvs.settings.presentation.SettingsDialog
+import com.ivangarzab.kluvs.settings.presentation.SettingsModal
 import com.ivangarzab.kluvs.settings.presentation.SettingsSheet
 import com.ivangarzab.kluvs.settings.presentation.SettingsState
 import com.ivangarzab.kluvs.settings.presentation.SettingsViewModel
@@ -50,6 +51,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -83,15 +85,10 @@ fun SettingsScreen(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         },
-        onNewPasswordFieldChange = viewModel::onNewPasswordFieldChanged,
-        onConfirmPasswordFieldChange = viewModel::onConfirmPasswordFieldChanged,
-        onSubmitChangePassword = viewModel::onSubmitChangePassword,
-        onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
-        onOpenSheet = viewModel::onOpenSheet,
-        onDismissSheet = viewModel::onDismissSheet,
-        onOpenDialog = viewModel::onOpenDialog,
-        onDismissDialog = viewModel::onDismissDialog,
+        onOpenModal = viewModel::onOpenModal,
     )
+
+    SettingsModalHost(modal = activeModal, state = state, viewModel = viewModel)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,14 +101,7 @@ fun SettingsScreenContent(
     onHandleChanged: (String) -> Unit = {},
     onSaveProfile: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
-    onNewPasswordFieldChange: (String) -> Unit = {},
-    onConfirmPasswordFieldChange: (String) -> Unit = {},
-    onSubmitChangePassword: () -> Unit = {},
-    onDeleteAccountConfirmed: () -> Unit = {},
-    onOpenSheet: (SettingsSheet) -> Unit = {},
-    onDismissSheet: () -> Unit = {},
-    onOpenDialog: (SettingsDialog) -> Unit = {},
-    onDismissDialog: () -> Unit = {},
+    onOpenModal: (SettingsModal) -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -157,32 +147,13 @@ fun SettingsScreenContent(
             )
 
             AccountSection(
-                onChangePasswordClick = { onOpenSheet(SettingsSheet.ChangePassword) },
-                onDeleteAccountClick = { onOpenDialog(SettingsDialog.DeleteAccount) },
+                onChangePasswordClick = { onOpenModal(SettingsSheet.ChangePassword) },
+                onDeleteAccountClick = { onOpenModal(SettingsDialog.DeleteAccount) },
             )
 
             LegalSection(context = context)
 
-            AboutSection(context = context, onCreditsClick = { onOpenSheet(SettingsSheet.Credits) })
-        }
-
-        when (state.activeSheet) {
-            SettingsSheet.Credits -> CreditsSheet(onDismiss = onDismissSheet)
-            SettingsSheet.ChangePassword -> ChangePasswordSheet(
-                state = state,
-                onNewPasswordFieldChange = onNewPasswordFieldChange,
-                onConfirmPasswordFieldChange = onConfirmPasswordFieldChange,
-                onSubmit = onSubmitChangePassword,
-                onDismiss = onDismissSheet,
-            )
-            null -> Unit
-        }
-
-        if (state.activeDialog == SettingsDialog.DeleteAccount) {
-            DeleteAccountConfirmationDialog(
-                onConfirm = onDeleteAccountConfirmed,
-                onDismiss = onDismissDialog,
-            )
+            AboutSection(context = context, onCreditsClick = { onOpenModal(SettingsSheet.Credits) })
         }
     }
 }

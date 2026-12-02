@@ -20,16 +20,34 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BaseViewModelTest {
 
     private data class TestState(val count: Int = 0)
 
-    private class TestViewModel : BaseViewModel<TestState>(TestState()) {
+    private sealed class TestModal {
+        data object First : TestModal()
+        data object Second : TestModal()
+    }
+
+    private class TestViewModel : BaseViewModel<TestState, TestModal>(TestState()) {
+        val opened = mutableListOf<TestModal>()
+        val closed = mutableListOf<TestModal>()
+
         fun increment() = updateState { it.copy(count = currentState.count + 1) }
         fun openUrl(url: String) = send(PlatformEffect.OpenUrl(url))
         fun notify(effect: ScreenEffect) = send(effect)
+        fun saveSucceeded(from: TestModal) = closeModal(ifShowing = from)
+
+        override fun onModalOpened(modal: TestModal) {
+            opened += modal
+        }
+
+        override fun onModalClosed(modal: TestModal) {
+            closed += modal
+        }
     }
 
     private class RecordingHandler : PlatformEffectHandler {
@@ -104,5 +122,74 @@ class BaseViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(collected) }
 
         assertEquals(emptyList(), collected)
+    }
+
+    @Test
+    fun `no modal is open at first`() {
+        assertNull(TestViewModel().activeModal.value)
+    }
+
+    @Test
+    fun `onOpenModal opens the modal and runs the open hook`() {
+        val viewModel = TestViewModel()
+
+        viewModel.onOpenModal(TestModal.First)
+
+        assertEquals(TestModal.First, viewModel.activeModal.value)
+        assertEquals(listOf<TestModal>(TestModal.First), viewModel.opened)
+    }
+
+    @Test
+    fun `onOpenModal replaces the open modal without running its close hook`() {
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.First)
+
+        viewModel.onOpenModal(TestModal.Second)
+
+        assertEquals(TestModal.Second, viewModel.activeModal.value)
+        assertEquals(emptyList(), viewModel.closed)
+    }
+
+    @Test
+    fun `onDismissModal closes the modal and runs the close hook`() {
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.First)
+
+        viewModel.onDismissModal()
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<TestModal>(TestModal.First), viewModel.closed)
+    }
+
+    @Test
+    fun `onDismissModal with nothing open does nothing`() {
+        val viewModel = TestViewModel()
+
+        viewModel.onDismissModal()
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(emptyList(), viewModel.closed)
+    }
+
+    @Test
+    fun `closeModal closes the modal it was given`() {
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.First)
+
+        viewModel.saveSucceeded(from = TestModal.First)
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<TestModal>(TestModal.First), viewModel.closed)
+    }
+
+    @Test
+    fun `closeModal leaves alone a modal the user switched to`() {
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.Second)
+
+        viewModel.saveSucceeded(from = TestModal.First)
+
+        assertEquals(TestModal.Second, viewModel.activeModal.value)
+        assertEquals(emptyList(), viewModel.closed)
     }
 }

@@ -32,7 +32,7 @@ class AuthViewModel(
     private val signInWithGoogleOAuth: SignInWithGoogleUseCase,
     private val signInWithAppleIdToken: SignInWithAppleUseCase,
     private val completeOAuthSignIn: HandleOAuthCallbackUseCase,
-) : BaseViewModel<AuthScreenState>(AuthScreenState()) {
+) : BaseViewModel<AuthScreenState, Nothing>(AuthScreenState()) {
 
     init {
         Bark.d("AuthViewModel initializing")

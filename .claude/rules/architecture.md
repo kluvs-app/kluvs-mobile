@@ -27,9 +27,9 @@ paths:
 - UI: the only way a failure becomes text is `Throwable.toDisplayMessage()` (`core:presentation`). Log the raw throwable with Bark separately. Don't call `toAppError().toUserMessage()` directly from a ViewModel.
 
 ## ViewModel state
-- Every screen ViewModel extends `BaseViewModel<{Screen}State>` (`core/presentation/.../presentation/viewmodel/`), which owns the screen's one `state: StateFlow<S>`. Subclasses read it with `currentState` and change it with `updateState { it.copy(...) }`, never their own `MutableStateFlow`. User intents are `on<Event>()` functions.
+- Every screen ViewModel extends `BaseViewModel<{Screen}State, {Screen}Modal>` (`core/presentation/.../presentation/viewmodel/`), which owns the screen's one `state: StateFlow<S>` and its open modal (see "Modals" below). A screen with no modals passes `Nothing` as the modal type; adding one later only swaps that for a real type. Subclasses read it with `currentState` and change it with `updateState { it.copy(...) }`, never their own `MutableStateFlow`. User intents are `on<Event>()` functions.
   - The app-level coordinators in `shared/.../app/` (`AppCoordinator`, `ConnectivityCoordinator`, `PendingJoinCoordinator`) aren't screens, so they stay plain `ViewModel()`s that own their own flows. They're singletons that outlive every screen, and no screen-effect listener is attached to them. `AppCoordinator` also owns its `EffectChannel`.
-  - `S` is bound to `Any` so Kotlin/Native exports it to Swift as a typed generic (checked in the KT-363 spike). Keep the base's generics at class level: generic *functions* lose their types in Swift.
+  - `S` and `M` are bound to `Any` so Kotlin/Native exports them to Swift as typed generics (checked in the KT-363 spike). Keep the base's generics at class level: generic *functions* lose their types in Swift.
 - **Side effects** are one-shot things a ViewModel wants to happen. There are three categories, named after who handles them. To pick one: could it run with no screen on top? It's a platform effect. Does it need this screen and disappear once it happens? It's a screen effect. Does it stay on screen? It's state.
 
   | | Platform effect | Screen effect | State |
@@ -45,12 +45,14 @@ paths:
   - Snackbars follow `design-system/docs/states.md` § Snackbar: the tone (success or danger) is the only style choice; duration and dismissal come from the design system, not from parameters. There are no toasts.
   - A snackbar's message is either text from Kotlin (`toDisplayMessage()` errors) or a shared key that each listener maps to its own string resource (success notices, and auth failures: `AuthError` has localized platform strings, so `toAuthErrorSnackbar()` in `feature/auth` maps it to a `NoticeKey.AUTH_*` key).
   - Screens that haven't migrated yet still use state flags cleared by an `onDismiss<X>()` intent. Don't add new ones.
-- **Sheets and dialogs are ViewModel state**, never `remember` / `@State` flags, so the same tap opens the same sheet on both platforms and it survives rotation.
-  - Each screen's state has `activeSheet: {Screen}Sheet?` and `activeDialog: {Screen}Dialog?`. Both are sealed classes with one case per sheet or dialog; a case carries the ID it's about (`EditDiscussion(discussionId)`). See `ClubDetailsState`.
-  - Intents are always `onOpenSheet(sheet)`, `onDismissSheet()`, `onOpenDialog(dialog)` and `onDismissDialog()`, with these exact names (KT-363 moves them into the base ViewModel). Every way of closing calls the dismiss intent: Cancel, the close button, swipe down, back, a tap outside.
-  - A dialog can sit on top of a sheet. Draw dialogs after sheets so they land on top.
-  - A form sheet closes from the ViewModel when its save succeeds, via a private `closeSheet(ifShowing = …)` that leaves alone a sheet the user swapped to mid-save. A failed save leaves the sheet open. Because the sheet stays open while saving, ignore a repeat save while one is running.
-  - Confirming a dialog closes it right away: the action intent (`onDeleteClub()`) clears `activeDialog` first.
+- **Modals (sheets and dialogs) are ViewModel state**, never `remember` / `@State` flags, so the same tap opens the same sheet on both platforms and it survives rotation.
+  - `BaseViewModel` owns them: `activeModal: StateFlow<M?>`, kept apart from `state`, and the intents `onOpenModal(modal)` and `onDismissModal()`. Screens never define their own. The flow is lazy, so a `Nothing` screen never creates it.
+  - At most one modal is open: opening one replaces any other. To go from a sheet to a dialog (Edit Club → Delete Club), dismiss the sheet, then open the dialog.
+  - Each screen has a sealed `{Screen}Modal` with two sealed subclasses, `{Screen}Sheet` and `{Screen}Dialog`, one case per sheet or dialog; a case carries the ID it's about (`EditDiscussion(discussionId)`). See `ClubDetailsState`.
+  - Every way of closing calls `onDismissModal()`: Cancel, the close button, swipe down, back, a tap outside.
+  - Work tied to a modal opening or closing goes in the `onModalOpened` / `onModalClosed` hooks (Create Session resets its book search, Change Password clears its fields), never in a redefined intent. `onModalClosed` runs however the modal closed; replacing a modal doesn't run it.
+  - A form sheet closes from the ViewModel when its save succeeds, via the base's `closeModal(ifShowing = …)`, which leaves alone a modal the user swapped to mid-save. A failed save leaves the sheet open. Because the sheet stays open while saving, ignore a repeat save while one is running.
+  - Confirming a dialog closes it right away: the action intent (`onDeleteClub()`) calls `onDismissModal()` first.
   - What the user is typing inside a sheet can stay in local UI state.
 - Sheets are never navigation destinations: a sheet is a layer over its screen and uses that screen's ViewModel. Only screens can be deep linked into. If a sheet ever needs a deep link, its own ViewModel or its own data, promote it to a full screen destination instead (see `JoinBottomSheet` vs. `JoinScreen`).
 - When a refresh fails, keep the content already on screen and report the failure via a snackbar, not an error page (see `ClubDetailsViewModel`, `MeViewModel`).
@@ -63,7 +65,7 @@ paths:
 - Screen state models stay in the feature's `{Screen}State.kt` (`feature/*/presentation/`).
 
 ## iOS bridge
-- Each shared ViewModel gets a `{Name}ViewModelHelper` in `feature/{name}/src/iosMain/.../presentation/`. It extends `BaseViewModelHelper<{Screen}State>` (`core/presentation/src/iosMain/`), which provides `observeState(callback): Closeable`, and adds only 1:1 action passthroughs. Swift sees the concrete state type through the generic base.
+- Each shared ViewModel gets a `{Name}ViewModelHelper` in `feature/{name}/src/iosMain/.../presentation/`. It extends `BaseViewModelHelper<{Screen}State, {Screen}Modal>` (`core/presentation/src/iosMain/`), which provides `observeState(callback): Closeable`, `observeModal(callback): Closeable`, `onOpenModal` and `onDismissModal`, and adds only 1:1 action passthroughs. Swift sees the concrete state and modal types through the generic base.
 - The Helper owns its ViewModel's lifetime: declare it `override val viewModel: XViewModel by viewModel()`, never `by inject()`. That puts the ViewModel in the Helper's `ViewModelStore`, and `close()` clears it (cancels `viewModelScope`, runs `onCleared()`), as popping a `NavBackStackEntry` does on Android.
 - SwiftUI consumes it through `iosApp/iosApp/Helpers/{Name}ViewModelWrapper.swift`, which mirrors state into `@Published` properties. Its `deinit` closes its `Closeable`s, then calls `helper.close()`.
 - Screen effects: the wrapper exposes `screenEffectSource` (its Helper, as the non-generic `ScreenEffectSource`), and the view attaches `.screenEffects(viewModel.screenEffectSource)` once (`iosApp/iosApp/Components/ScreenEffectsModifier.swift`). That's the iOS counterpart of Android's `ScreenEffectHost`. It listens only while the view is on screen.

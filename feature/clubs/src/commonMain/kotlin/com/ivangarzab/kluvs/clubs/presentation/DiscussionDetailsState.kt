@@ -64,9 +64,7 @@ data class DiscussionDetailsState(
      */
     val deletedDiscussionId: String? = null,
     /** The discussion no longer exists on the server: the UI navigates back, with no confirmation. */
-    val isNotFound: Boolean = false,
-    val activeSheet: DiscussionDetailsSheet? = null,
-    val activeDialog: DiscussionDetailsDialog? = null
+    val isNotFound: Boolean = false
 ) {
     /**
      * Whether going from the [from] posts to [posts] adds an entry in [enteringPostIds] or removes
@@ -82,8 +80,11 @@ data class DiscussionDetailsState(
     }
 }
 
-/** Bottom sheets on the Discussion screen. At most one is open at a time. */
-sealed class DiscussionDetailsSheet {
+/** The Discussion screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
+sealed class DiscussionDetailsModal
+
+/** Bottom sheets on the Discussion screen. */
+sealed class DiscussionDetailsSheet : DiscussionDetailsModal() {
     data object EditDiscussion : DiscussionDetailsSheet()
     data object Roster : DiscussionDetailsSheet()
     /** The composer, writing a new Board post. */
@@ -93,7 +94,7 @@ sealed class DiscussionDetailsSheet {
 }
 
 /** Confirmation dialogs on the Discussion screen. */
-sealed class DiscussionDetailsDialog {
+sealed class DiscussionDetailsDialog : DiscussionDetailsModal() {
     data object DeleteDiscussion : DiscussionDetailsDialog()
     /** "Delete this post?" for the Board post [postId]. */
     data class DeletePost(val postId: String) : DiscussionDetailsDialog()

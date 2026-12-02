@@ -74,7 +74,7 @@ class ClubDetailsViewModel(
     private val saveProgressUseCase: SaveProgressUseCase,
     private val finishSessionUseCase: FinishSessionUseCase,
     private val toggleSessionParticipationUseCase: ToggleSessionParticipationUseCase
-) : BaseViewModel<ClubDetailsState>(ClubDetailsState()) {
+) : BaseViewModel<ClubDetailsState, ClubDetailsModal>(ClubDetailsState()) {
 
     private var currentClubId: String? = null
     private var currentUserId: String? = null
@@ -141,7 +141,8 @@ class ClubDetailsViewModel(
 
     fun selectClub(clubId: String) {
         val role = currentState.availableClubs.find { it.id == clubId }?.role
-        updateState { it.copy(selectedClubId = clubId, userRole = role, activeSheet = null, activeDialog = null) }
+        onDismissModal()
+        updateState { it.copy(selectedClubId = clubId, userRole = role) }
         loadClubData(clubId)
     }
 
@@ -284,7 +285,7 @@ class ClubDetailsViewModel(
                         )
                     }
                     send(ScreenEffect.ShowSnackbar.success("Club created"))
-                    closeSheet(ifShowing = ClubDetailsSheet.CreateClub)
+                    closeModal(ifShowing = ClubDetailsSheet.CreateClub)
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Create club. ${error.message}", error)
@@ -324,7 +325,7 @@ class ClubDetailsViewModel(
      * the now-gone club's detail screen.
      */
     fun onDeleteClub() {
-        onDismissDialog()
+        onDismissModal()
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
         viewModelScope.launch {
@@ -337,10 +338,10 @@ class ClubDetailsViewModel(
                             isOperationInProgress = false,
                             availableClubs = it.availableClubs.filterNot { club -> club.id == clubId },
                             deletedClubId = clubId,
-                            selectedClubId = null,
-                            activeSheet = null
+                            selectedClubId = null
                         )
                     }
+                    onDismissModal()
                     send(ScreenEffect.ShowSnackbar.success("Club deleted"))
                 }
                 .onFailure { error ->
@@ -538,7 +539,7 @@ class ClubDetailsViewModel(
                         )
                     }
                     send(ScreenEffect.ShowSnackbar.success("Progress updated"))
-                    closeSheet(ifShowing = ClubDetailsSheet.UpdateProgress)
+                    closeModal(ifShowing = ClubDetailsSheet.UpdateProgress)
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Progress update. ${error.message}", error)
@@ -554,7 +555,7 @@ class ClubDetailsViewModel(
      * its no-active-session state.
      */
     fun onEndSession() {
-        onDismissDialog()
+        onDismissModal()
         val role = currentState.userRole ?: return
         val sessionId = currentState.activeSession?.sessionId ?: return
         viewModelScope.launch {
@@ -656,7 +657,7 @@ class ClubDetailsViewModel(
     }
 
     fun onDeleteDiscussion(discussionId: String) {
-        onDismissDialog()
+        onDismissModal()
         val role = currentState.userRole ?: return
         currentState.activeSession ?: return
         launchMutation("Discussion deleted", refreshFromCache = true) {
@@ -677,7 +678,7 @@ class ClubDetailsViewModel(
     }
 
     fun onRemoveMember(memberId: String, currentMemberId: String) {
-        onDismissDialog()
+        onDismissModal()
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
         launchMutation("Member removed") {
@@ -692,7 +693,7 @@ class ClubDetailsViewModel(
      * club's detail screen, mirroring [onDeleteClub].
      */
     fun onLeaveClub() {
-        onDismissDialog()
+        onDismissModal()
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
         val memberId = currentState.currentMemberId ?: return
@@ -706,10 +707,10 @@ class ClubDetailsViewModel(
                             isOperationInProgress = false,
                             availableClubs = it.availableClubs.filterNot { club -> club.id == clubId },
                             leftClubId = clubId,
-                            selectedClubId = null,
-                            activeSheet = null
+                            selectedClubId = null
                         )
                     }
+                    onDismissModal()
                     send(ScreenEffect.ShowSnackbar.success("Left club"))
                 }
                 .onFailure { error ->
@@ -721,7 +722,7 @@ class ClubDetailsViewModel(
     }
 
     fun onTransferOwnership(newOwnerId: String) {
-        onDismissDialog()
+        onDismissModal()
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
         val currentMemberId = currentState.currentMemberId ?: return
@@ -731,29 +732,17 @@ class ClubDetailsViewModel(
     }
 
     // -------------------------------------------------------------------------
-    // Sheets and dialogs
+    // Modals
     // -------------------------------------------------------------------------
 
-    /** Opens [sheet], replacing any sheet already open. Create Session always opens with a fresh book search. */
-    fun onOpenSheet(sheet: ClubDetailsSheet) {
-        if (sheet == ClubDetailsSheet.CreateSession) onResetBookSearch()
-        updateState { it.copy(activeSheet = sheet) }
+    /** Create Session always opens with a fresh book search. */
+    override fun onModalOpened(modal: ClubDetailsModal) {
+        if (modal == ClubDetailsSheet.CreateSession) onResetBookSearch()
     }
 
-    /** Closes the open sheet: Cancel, the close button, swipe down, back, or a tap outside. */
-    fun onDismissSheet() {
-        if (currentState.activeSheet == ClubDetailsSheet.CreateSession) onResetBookSearch()
-        updateState { it.copy(activeSheet = null) }
-    }
-
-    /** Opens [dialog] on top of the screen, or on top of the open sheet. */
-    fun onOpenDialog(dialog: ClubDetailsDialog) {
-        updateState { it.copy(activeDialog = dialog) }
-    }
-
-    /** Closes the open dialog. Confirming a dialog closes it too. */
-    fun onDismissDialog() {
-        updateState { it.copy(activeDialog = null) }
+    /** Create Session leaves no book search behind, however it closed. */
+    override fun onModalClosed(modal: ClubDetailsModal) {
+        if (modal == ClubDetailsSheet.CreateSession) onResetBookSearch()
     }
 
     // -------------------------------------------------------------------------
@@ -773,7 +762,7 @@ class ClubDetailsViewModel(
      * (discussions): the reload reads the cache instead of forcing a full refetch. Every other
      * mutation forces one.
      *
-     * [closingSheet] is the sheet the save came from; it closes on success (see [closeSheet]).
+     * [closingSheet] is the sheet the save came from; it closes on success (see [closeModal]).
      * Sheets stay open while saving, so a sheet save is ignored while another operation runs,
      * which stops a double tap from creating something twice.
      */
@@ -793,7 +782,7 @@ class ClubDetailsViewModel(
                     // on until the follow-up refetch lands; otherwise the screen sits unchanged
                     // (and looks like nothing happened) while the club reloads.
                     send(ScreenEffect.ShowSnackbar.success(successMessage))
-                    closingSheet?.let { closeSheet(ifShowing = it) }
+                    closingSheet?.let { closeModal(ifShowing = it) }
                     refresh(forceRefresh = !refreshFromCache)
                     loadClubDataJob?.join()
                     updateState { it.copy(isOperationInProgress = false) }
@@ -804,15 +793,5 @@ class ClubDetailsViewModel(
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
-    }
-
-    /**
-     * Closes the open sheet after a successful save, but only if it's still [ifShowing]. The user
-     * may have dismissed it mid-save and opened another one, which must stay open.
-     */
-    private fun closeSheet(ifShowing: ClubDetailsSheet) {
-        if (currentState.activeSheet != ifShowing) return
-        if (ifShowing == ClubDetailsSheet.CreateSession) onResetBookSearch()
-        updateState { it.copy(activeSheet = null) }
     }
 }

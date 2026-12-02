@@ -32,7 +32,7 @@ class BookDetailsViewModel(
     private val removeFromShelf: RemoveFromShelfUseCase,
     private val toggleLike: ToggleLikeUseCase,
     private val registerBook: RegisterBookUseCase
-) : BaseViewModel<BookDetailsState>(BookDetailsState()) {
+) : BaseViewModel<BookDetailsState, Nothing>(BookDetailsState()) {
 
     /** Registered books have a server-assigned numeric [Book.id]; others can't be shelved/liked yet. */
     val isRegistered: Boolean

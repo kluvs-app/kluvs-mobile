@@ -26,20 +26,19 @@ data class SettingsState(
     val isChangingPassword: Boolean = false,
     val changePasswordGeneralError: AuthError? = null,
     // Delete account state
-    val isDeletingAccount: Boolean = false,
-    /** The bottom sheet on screen, if any. Opened with `onOpenSheet`, closed by `onDismissSheet` or a successful save. */
-    val activeSheet: SettingsSheet? = null,
-    /** The confirmation dialog on screen, if any. */
-    val activeDialog: SettingsDialog? = null
+    val isDeletingAccount: Boolean = false
 )
 
-/** Bottom sheets on the Settings screen. At most one is open at a time. */
-sealed class SettingsSheet {
+/** The Settings screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
+sealed class SettingsModal
+
+/** Bottom sheets on the Settings screen. */
+sealed class SettingsSheet : SettingsModal() {
     data object ChangePassword : SettingsSheet()
     data object Credits : SettingsSheet()
 }
 
 /** Confirmation dialogs on the Settings screen. */
-sealed class SettingsDialog {
+sealed class SettingsDialog : SettingsModal() {
     data object DeleteAccount : SettingsDialog()
 }

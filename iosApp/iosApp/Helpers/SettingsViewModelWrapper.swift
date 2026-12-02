@@ -23,9 +23,8 @@ class SettingsViewModelWrapper: ObservableObject {
     @Published var confirmPasswordError: String? = nil
     @Published var isChangingPassword: Bool = false
     @Published var changePasswordGeneralError: Shared.AuthError? = nil
-    // Sheets and dialogs — owned by the shared ViewModel, see SettingsState.activeSheet
-    @Published var activeSheet: Shared.SettingsSheet? = nil
-    @Published var activeDialog: Shared.SettingsDialog? = nil
+    // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
+    @Published var activeModal: Shared.SettingsModal? = nil
     @Published var isDeletingAccount: Bool = false
 
     private let helper: SettingsViewModelHelper
@@ -58,12 +57,17 @@ class SettingsViewModelWrapper: ObservableObject {
                 self.confirmPasswordError = state.confirmPasswordError
                 self.isChangingPassword = state.isChangingPassword
                 self.changePasswordGeneralError = state.changePasswordGeneralError
-                self.activeSheet = state.activeSheet
-                self.activeDialog = state.activeDialog
                 self.isDeletingAccount = state.isDeletingAccount
             }
         }
         cancellables.append(stateCancellable)
+
+        let modalCancellable = helper.observeModal { [weak self] modal in
+            Task { @MainActor [weak self] in
+                self?.activeModal = modal
+            }
+        }
+        cancellables.append(modalCancellable)
     }
 
     func loadProfile(userId: String) {
@@ -99,10 +103,8 @@ class SettingsViewModelWrapper: ObservableObject {
     }
 
     // Sheets and dialogs
-    func onOpenSheet(_ sheet: Shared.SettingsSheet) { helper.onOpenSheet(sheet: sheet) }
-    func onDismissSheet() { helper.onDismissSheet() }
-    func onOpenDialog(_ dialog: Shared.SettingsDialog) { helper.onOpenDialog(dialog: dialog) }
-    func onDismissDialog() { helper.onDismissDialog() }
+    func onOpenModal(_ modal: Shared.SettingsModal) { helper.onOpenModal(modal: modal) }
+    func onDismissModal() { helper.onDismissModal() }
 
     func onNewPasswordFieldChanged(_ value: String) {
         helper.onNewPasswordFieldChanged(value: value)

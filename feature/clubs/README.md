@@ -12,7 +12,8 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
 
 - **`ClubDetailsViewModel`**: single `state: StateFlow<ClubDetailsState>` for the whole screen;
   loads club details, active session, members and own progress, and exposes `on<Event>()`
-  intents for every action.
+  intents for every action. Its sheets and dialogs are `ClubDetailsModal` cases, opened and
+  closed through the base's `activeModal`.
 - **UseCases** (`domain/`), e.g.:
   - `GetClubDetailsUseCase`, `GetActiveSessionUseCase`, `GetMemberClubsUseCase`
   - `GetClubMembersUseCase`: members sorted by role (owners, then admins, then members)

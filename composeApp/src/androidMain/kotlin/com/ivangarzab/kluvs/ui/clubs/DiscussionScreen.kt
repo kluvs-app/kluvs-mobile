@@ -35,8 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -54,6 +54,7 @@ import com.ivangarzab.kluvs.clubs.presentation.BoardAuthorInfo
 import com.ivangarzab.kluvs.clubs.presentation.BoardPostInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionAttendanceInfo
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsDialog
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsModal
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsSheet
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
@@ -66,7 +67,6 @@ import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceCard
-import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceRosterSheet
 import com.ivangarzab.kluvs.designsystem.components.fields.AutosaveStatus
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
@@ -76,7 +76,6 @@ import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
-import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.designsystem.components.pills.TogglePill
 import com.ivangarzab.kluvs.designsystem.components.posts.ComposerTrigger
 import com.ivangarzab.kluvs.designsystem.components.posts.Post
@@ -128,6 +127,7 @@ fun DiscussionScreen(
     viewModel: DiscussionDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(discussionId) {
@@ -169,18 +169,11 @@ fun DiscussionScreen(
             onRevealSpoiler = viewModel::onRevealSpoiler,
             onHideSpoiler = viewModel::onHideSpoiler,
             onExpandPost = viewModel::onExpandPost,
-            onSubmitPost = viewModel::onSubmitPost,
-            onCloseComposer = viewModel::onCloseComposer,
-            onDeletePost = viewModel::onDeletePost,
             onNoteChange = viewModel::onNoteChange,
             onNoteFocusLost = viewModel::onNoteFocusLost,
-            onUpdateDiscussion = viewModel::onUpdateDiscussion,
-            onDeleteDiscussion = viewModel::onDeleteDiscussion,
-            onOpenSheet = viewModel::onOpenSheet,
-            onDismissSheet = viewModel::onDismissSheet,
-            onOpenDialog = viewModel::onOpenDialog,
-            onDismissDialog = viewModel::onDismissDialog,
+            onOpenModal = viewModel::onOpenModal,
         )
+        DiscussionModalHost(modal = activeModal, state = state, viewModel = viewModel)
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -203,17 +196,9 @@ fun DiscussionScreenContent(
     onRevealSpoiler: (String) -> Unit = {},
     onHideSpoiler: (String) -> Unit = {},
     onExpandPost: (String) -> Unit = {},
-    onSubmitPost: (content: String, hasSpoilers: Boolean) -> Unit = { _, _ -> },
-    onCloseComposer: (content: String, hasSpoilers: Boolean) -> Unit = { _, _ -> },
-    onDeletePost: () -> Unit = {},
     onNoteChange: (String) -> Unit = {},
     onNoteFocusLost: () -> Unit = {},
-    onUpdateDiscussion: (title: String, location: String, date: LocalDateTime) -> Unit = { _, _, _ -> },
-    onDeleteDiscussion: () -> Unit = {},
-    onOpenSheet: (DiscussionDetailsSheet) -> Unit = {},
-    onDismissSheet: () -> Unit = {},
-    onOpenDialog: (DiscussionDetailsDialog) -> Unit = {},
-    onDismissDialog: () -> Unit = {},
+    onOpenModal: (DiscussionDetailsModal) -> Unit = {},
 ) {
     val header = state.header
     val animatesBoardChange = rememberAnimatesBoardChange(state)
@@ -231,10 +216,10 @@ fun DiscussionScreenContent(
                 if (state.canManage) {
                     ActionMenu(
                         items = listOf(
-                            ActionMenuItem(label = "Edit", onClick = { onOpenSheet(DiscussionDetailsSheet.EditDiscussion) }),
+                            ActionMenuItem(label = "Edit", onClick = { onOpenModal(DiscussionDetailsSheet.EditDiscussion) }),
                             ActionMenuItem(
                                 label = "Delete",
-                                onClick = { onOpenDialog(DiscussionDetailsDialog.DeleteDiscussion) },
+                                onClick = { onOpenModal(DiscussionDetailsDialog.DeleteDiscussion) },
                                 isDestructive = true
                             )
                         ),
@@ -293,7 +278,7 @@ fun DiscussionScreenContent(
                                 attendees = attendance.attendees.map { it.toAttendee() },
                                 isPast = header.isPast,
                                 onSelect = { onSetAttendance(it.toDomain()) },
-                                onOpenRoster = { onOpenSheet(DiscussionDetailsSheet.Roster) },
+                                onOpenRoster = { onOpenModal(DiscussionDetailsSheet.Roster) },
                             )
                         }
                         item(key = "tabs") {
@@ -314,8 +299,7 @@ fun DiscussionScreenContent(
                                 onRevealSpoiler = onRevealSpoiler,
                                 onHideSpoiler = onHideSpoiler,
                                 onExpandPost = onExpandPost,
-                                onOpenSheet = onOpenSheet,
-                                onOpenDialog = onOpenDialog,
+                                onOpenModal = onOpenModal,
                             )
                         } else {
                             item(key = "notes") {
@@ -331,64 +315,6 @@ fun DiscussionScreenContent(
                 }
             }
         }
-    }
-
-    when (val sheet = state.activeSheet) {
-        DiscussionDetailsSheet.EditDiscussion -> header?.let {
-            DiscussionBottomSheet(
-                isEditing = true,
-                initialTitle = it.title,
-                initialLocation = it.location.orEmpty(),
-                initialDate = it.rawDate,
-                bookTitle = it.bookTitle,
-                onSave = onUpdateDiscussion,
-                onDismiss = onDismissSheet
-            )
-        }
-        DiscussionDetailsSheet.Roster -> AttendanceRosterSheet(
-            attendees = state.attendance?.attendees.orEmpty().map { it.toAttendee() },
-            onDismiss = onDismissSheet
-        )
-        DiscussionDetailsSheet.ComposePost -> PostComposerSheet(
-            isEditing = false,
-            initialContent = state.postDraft,
-            initialHasSpoilers = state.postDraftHasSpoilers,
-            isSubmitting = state.isOperationInProgress,
-            onSubmit = onSubmitPost,
-            onClose = onCloseComposer,
-        )
-        is DiscussionDetailsSheet.EditPost -> state.posts.find { it.id == sheet.postId }?.let { post ->
-            PostComposerSheet(
-                isEditing = true,
-                initialContent = post.content.orEmpty(),
-                initialHasSpoilers = post.hasSpoilers,
-                isSubmitting = state.isOperationInProgress,
-                onSubmit = onSubmitPost,
-                onClose = onCloseComposer,
-            )
-        }
-        null -> Unit
-    }
-
-    // Drawn after the sheets so a dialog lands on top
-    when (state.activeDialog) {
-        DiscussionDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
-            title = "Delete Discussion",
-            message = "Are you sure you want to delete this discussion?",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = onDeleteDiscussion,
-            onDismiss = onDismissDialog
-        )
-        is DiscussionDetailsDialog.DeletePost -> ConfirmationDialog(
-            title = "Delete Post",
-            message = "Are you sure you want to delete this post?",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = onDeletePost,
-            onDismiss = onDismissDialog
-        )
-        null -> Unit
     }
 }
 
@@ -510,8 +436,7 @@ private fun LazyListScope.boardItems(
     onRevealSpoiler: (String) -> Unit,
     onHideSpoiler: (String) -> Unit,
     onExpandPost: (String) -> Unit,
-    onOpenSheet: (DiscussionDetailsSheet) -> Unit,
-    onOpenDialog: (DiscussionDetailsDialog) -> Unit,
+    onOpenModal: (DiscussionDetailsModal) -> Unit,
 ) {
     val boardError = state.boardError
     when {
@@ -528,7 +453,7 @@ private fun LazyListScope.boardItems(
             item(key = "composer") {
                 ComposerTrigger(
                     author = state.me?.toPostAuthor(isOwn = true),
-                    onClick = { onOpenSheet(DiscussionDetailsSheet.ComposePost) },
+                    onClick = { onOpenModal(DiscussionDetailsSheet.ComposePost) },
                     draft = state.postDraft,
                 )
             }
@@ -567,8 +492,8 @@ private fun LazyListScope.boardItems(
                             onRevealSpoiler = { onRevealSpoiler(post.id) },
                             onHideSpoiler = { onHideSpoiler(post.id) },
                             onExpand = { onExpandPost(post.id) },
-                            onEdit = { onOpenSheet(DiscussionDetailsSheet.EditPost(post.id)) },
-                            onDelete = { onOpenDialog(DiscussionDetailsDialog.DeletePost(post.id)) },
+                            onEdit = { onOpenModal(DiscussionDetailsSheet.EditPost(post.id)) },
+                            onDelete = { onOpenModal(DiscussionDetailsDialog.DeletePost(post.id)) },
                         )
                     }
                 }

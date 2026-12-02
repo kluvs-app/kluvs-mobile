@@ -588,11 +588,11 @@ class DiscussionDetailsViewModelTest {
     fun `deleting the discussion closes the dialog and signals the screen to pop back`() = runTest {
         loadWith(detail(myRole = Role.OWNER))
         everySuspend { discussionRepository.deleteDiscussion(DISCUSSION_ID) } returns Result.success(Unit)
-        viewModel.onOpenDialog(DiscussionDetailsDialog.DeleteDiscussion)
+        viewModel.onOpenModal(DiscussionDetailsDialog.DeleteDiscussion)
 
         viewModel.onDeleteDiscussion()
 
-        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.activeModal.value)
         assertEquals(DISCUSSION_ID, viewModel.state.value.deletedDiscussionId)
 
         viewModel.onConsumeDeletedDiscussionId()
@@ -626,12 +626,12 @@ class DiscussionDetailsViewModelTest {
         val newDate = LocalDateTime(2099, 4, 2, 18, 30)
         everySuspend { discussionRepository.updateDiscussion(DISCUSSION_ID, "Part Two", newDate, "Cafe") } returns
             Result.success(discussion.copy(title = "Part Two", date = newDate, location = "Cafe"))
-        viewModel.onOpenSheet(DiscussionDetailsSheet.EditDiscussion)
+        viewModel.onOpenModal(DiscussionDetailsSheet.EditDiscussion)
 
         viewModel.onUpdateDiscussion("Part Two", "Cafe", newDate)
 
         val state = viewModel.state.value
-        assertNull(state.activeSheet)
+        assertNull(viewModel.activeModal.value)
         assertEquals("Part Two", state.header?.title)
         assertEquals("Cafe", state.header?.location)
         assertEquals("Dune", state.header?.bookTitle)
@@ -772,12 +772,12 @@ class DiscussionDetailsViewModelTest {
         loadWith(detail())
         everySuspend { boardRepository.createPost(DISCUSSION_ID, "Hello", true) } returns
             Result.success(boardPost("p2", authorId = "m1", content = "Hello"))
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         viewModel.onSubmitPost("Hello", hasSpoilers = true)
 
         val state = viewModel.state.value
-        assertNull(state.activeSheet)
+        assertNull(viewModel.activeModal.value)
         assertEquals(listOf("p2", "p1"), state.posts.map { it.id })
         assertTrue(state.posts.first().isMine)
     }
@@ -786,24 +786,24 @@ class DiscussionDetailsViewModelTest {
     fun `a failed post keeps the composer open`() = runTest {
         loadWith(detail())
         everySuspend { boardRepository.createPost(any(), any(), any()) } returns Result.failure(AppError.ServerError)
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         viewModel.onSubmitPost("Hello", hasSpoilers = false)
 
-        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.state.value.activeSheet)
+        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.activeModal.value)
         assertFalse(viewModel.state.value.isOperationInProgress)
     }
 
     @Test
     fun `posting empty or too long text makes no call`() = runTest {
         loadWith(detail())
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         viewModel.onSubmitPost("   ", hasSpoilers = false)
         viewModel.onSubmitPost("a".repeat(2_001), hasSpoilers = false)
 
         verifySuspend(VerifyMode.not) { boardRepository.createPost(any(), any(), any()) }
-        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.state.value.activeSheet)
+        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.activeModal.value)
     }
 
     @Test
@@ -812,12 +812,12 @@ class DiscussionDetailsViewModelTest {
         loadWith(detail())
         everySuspend { boardRepository.updatePost("p2", "Changed", false) } returns
             Result.success(boardPost("p2", authorId = "m1", content = "Changed", editedAt = LocalDateTime(2026, 12, 1, 9, 0)))
-        viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p2"))
+        viewModel.onOpenModal(DiscussionDetailsSheet.EditPost("p2"))
 
         viewModel.onSubmitPost("Changed", hasSpoilers = false)
 
         val state = viewModel.state.value
-        assertNull(state.activeSheet)
+        assertNull(viewModel.activeModal.value)
         assertEquals(listOf("p1", "p2", "p3"), state.posts.map { it.id })
         assertEquals("Changed", state.posts[1].content)
         assertTrue(state.posts[1].isEdited)
@@ -828,12 +828,12 @@ class DiscussionDetailsViewModelTest {
         boardReturns(page(boardPost("p1", authorId = "m1"), boardPost("p2")))
         loadWith(detail())
         everySuspend { boardRepository.deletePost("p1") } returns Result.success(Unit)
-        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+        viewModel.onOpenModal(DiscussionDetailsDialog.DeletePost("p1"))
 
         viewModel.onDeletePost()
 
         val state = viewModel.state.value
-        assertNull(state.activeDialog)
+        assertNull(viewModel.activeModal.value)
         assertEquals(listOf("p2"), state.posts.map { it.id })
     }
 
@@ -842,7 +842,7 @@ class DiscussionDetailsViewModelTest {
         boardReturns(page(boardPost("p1", authorId = "m1")))
         loadWith(detail())
         everySuspend { boardRepository.deletePost("p1") } returns Result.failure(AppError.ServerError)
-        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+        viewModel.onOpenModal(DiscussionDetailsDialog.DeletePost("p1"))
 
         viewModel.onDeletePost()
 
@@ -852,20 +852,19 @@ class DiscussionDetailsViewModelTest {
     @Test
     fun `closing the new post composer keeps the text and spoiler switch as a draft`() = runTest {
         loadWith(detail())
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         viewModel.onCloseComposer("Half a thought", hasSpoilers = true)
 
         var state = viewModel.state.value
-        assertNull(state.activeSheet)
-        assertNull(state.activeDialog)
+        assertNull(viewModel.activeModal.value)
         assertEquals("Half a thought", state.postDraft)
         assertTrue(state.postDraftHasSpoilers)
 
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         state = viewModel.state.value
-        assertEquals(DiscussionDetailsSheet.ComposePost, state.activeSheet)
+        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.activeModal.value)
         assertEquals("Half a thought", state.postDraft)
         assertTrue(state.postDraftHasSpoilers)
     }
@@ -875,9 +874,9 @@ class DiscussionDetailsViewModelTest {
         loadWith(detail())
         everySuspend { boardRepository.createPost(DISCUSSION_ID, "Hello", true) } returns
             Result.success(boardPost("p2", authorId = "m1", content = "Hello"))
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
         viewModel.onCloseComposer("Hello", hasSpoilers = true)
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         viewModel.onSubmitPost("Hello", hasSpoilers = true)
 
@@ -890,9 +889,9 @@ class DiscussionDetailsViewModelTest {
     fun `a failed post keeps the draft`() = runTest {
         loadWith(detail())
         everySuspend { boardRepository.createPost(any(), any(), any()) } returns Result.failure(AppError.ServerError)
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
         viewModel.onCloseComposer("Hello", hasSpoilers = false)
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         viewModel.onSubmitPost("Hello", hasSpoilers = false)
 
@@ -903,15 +902,14 @@ class DiscussionDetailsViewModelTest {
     fun `closing an edit just closes and leaves the new post draft alone`() = runTest {
         boardReturns(page(boardPost("p1", authorId = "m1", content = "Original")))
         loadWith(detail())
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
         viewModel.onCloseComposer("My draft", hasSpoilers = true)
-        viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p1"))
+        viewModel.onOpenModal(DiscussionDetailsSheet.EditPost("p1"))
 
         viewModel.onCloseComposer("Original but changed", hasSpoilers = false)
 
         val state = viewModel.state.value
-        assertNull(state.activeSheet)
-        assertNull(state.activeDialog)
+        assertNull(viewModel.activeModal.value)
         assertEquals("My draft", state.postDraft)
         assertTrue(state.postDraftHasSpoilers)
         assertEquals("Original", state.posts.single().content)
@@ -953,7 +951,7 @@ class DiscussionDetailsViewModelTest {
             Result.success(boardPost("p2", authorId = "m1", content = "Hello"))
         everySuspend { boardRepository.setReady(DISCUSSION_ID) } returns
             Result.success(boardPost("r1", authorId = "m1", kind = BoardPostKind.READY))
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         var before = viewModel.state.value.posts
         viewModel.onSubmitPost("Hello", hasSpoilers = false)
@@ -971,7 +969,7 @@ class DiscussionDetailsViewModelTest {
         loadWith(detail())
         val response = CompletableDeferred<Result<Unit>>()
         everySuspend { boardRepository.deletePost("p1") } calls { response.await() }
-        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+        viewModel.onOpenModal(DiscussionDetailsDialog.DeletePost("p1"))
         val before = viewModel.state.value.posts
 
         viewModel.onDeletePost()
@@ -988,7 +986,7 @@ class DiscussionDetailsViewModelTest {
         boardReturns(page(boardPost("p1", authorId = "m1")))
         loadWith(detail())
         everySuspend { boardRepository.deletePost("p1") } returns Result.failure(AppError.ServerError)
-        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+        viewModel.onOpenModal(DiscussionDetailsDialog.DeletePost("p1"))
 
         viewModel.onDeletePost()
 
@@ -1021,14 +1019,14 @@ class DiscussionDetailsViewModelTest {
             Result.success(boardPost("p3", authorId = "m1", content = "Hello"))
         everySuspend { boardRepository.updatePost("p1", "Changed", false) } returns
             Result.success(boardPost("p1", authorId = "m1", content = "Changed"))
-        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onOpenModal(DiscussionDetailsSheet.ComposePost)
         viewModel.onSubmitPost("Hello", hasSpoilers = false)
 
         var before = viewModel.state.value.posts
         viewModel.onLoadMoreBoard()
         assertFalse(viewModel.state.value.animatesBoardChange(from = before))
 
-        viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p1"))
+        viewModel.onOpenModal(DiscussionDetailsSheet.EditPost("p1"))
         before = viewModel.state.value.posts
         viewModel.onSubmitPost("Changed", hasSpoilers = false)
         assertFalse(viewModel.state.value.animatesBoardChange(from = before))

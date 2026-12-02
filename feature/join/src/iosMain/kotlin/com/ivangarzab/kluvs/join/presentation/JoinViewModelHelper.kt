@@ -7,7 +7,7 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
  * use and access on the iOS side.
  */
 @Suppress("unused")
-class JoinViewModelHelper : BaseViewModelHelper<JoinState>() {
+class JoinViewModelHelper : BaseViewModelHelper<JoinState, Nothing>() {
 
     override val viewModel: JoinViewModel by viewModel()
 

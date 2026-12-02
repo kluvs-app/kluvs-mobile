@@ -41,7 +41,6 @@ import com.ivangarzab.kluvs.member.presentation.ShelfItem
 import com.ivangarzab.kluvs.member.presentation.UpNextItem
 import com.ivangarzab.kluvs.member.presentation.UserProfile
 import com.ivangarzab.kluvs.member.presentation.UserStatistics
-import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
@@ -52,22 +51,8 @@ import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContain
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
-import com.ivangarzab.kluvs.designsystem.components.ProgressTrackingMode
-import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
-import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import org.koin.compose.viewmodel.koinViewModel
-
-/** Translation at the boundary into the hollow [ReadingProgressBottomSheet] — see its call site below. */
-private fun ProgressType.toTrackingMode(): ProgressTrackingMode = when (this) {
-    ProgressType.PAGE -> ProgressTrackingMode.PAGE
-    ProgressType.PERCENT -> ProgressTrackingMode.PERCENT
-}
-
-private fun ProgressTrackingMode.toDomain(): ProgressType = when (this) {
-    ProgressTrackingMode.PAGE -> ProgressType.PAGE
-    ProgressTrackingMode.PERCENT -> ProgressType.PERCENT
-}
 
 @Composable
 fun MeScreen(
@@ -81,6 +66,7 @@ fun MeScreen(
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(userId) {
@@ -97,22 +83,15 @@ fun MeScreen(
         }
     }
 
-    if (state.activeDialog == MeDialog.SignOut) {
-        LogoutConfirmationDialog(
-            onConfirm = viewModel::onSignOutDialogConfirmed,
-            onDismiss = viewModel::onDismissDialog
-        )
-    }
-
     Column(modifier = modifier.background(color = KluvsTheme.colors.background)) {
         TopAppBar(
             header = stringResource(R.string.me),
             action = {
                 ActionMenu(
                     items = listOf(
-                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenSheet(MeSheet.ReadingLog) }),
+                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenModal(MeSheet.ReadingLog) }),
                         ActionMenuItem(label = stringResource(R.string.settings), onClick = onNavigateToSettings),
-                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenDialog(MeDialog.SignOut) }, isDestructive = true),
+                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenModal(MeDialog.SignOut) }, isDestructive = true),
                     ),
                     contentDescription = stringResource(R.string.profile_menu)
                 )
@@ -125,7 +104,7 @@ fun MeScreen(
                 state = state,
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
-                onUpdateProgress = { sessionId -> viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId)) },
+                onUpdateProgress = { sessionId -> viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId)) },
                 onOpenDiscussion = onNavigateToDiscussion,
             )
 
@@ -134,50 +113,10 @@ fun MeScreen(
                 modifier = Modifier.align(Alignment.BottomCenter),
                 snackbar = { KluvsSnackbar(it) }
             )
-
-            when (val sheet = state.activeSheet) {
-                is MeSheet.UpdateProgress -> state.shelf.find { it.sessionId == sheet.sessionId }?.let { item ->
-                    // ReadingProgressBottomSheet is hollow (design-system primitives migration) — it
-                    // reports back in ProgressTrackingMode, translated to the domain ProgressType here.
-                    ReadingProgressBottomSheet(
-                        bookTitle = item.bookTitle,
-                        pageCount = item.bookPageCount,
-                        initialType = (item.ownProgress?.type ?: ProgressType.PAGE).toTrackingMode(),
-                        initialCurrentPage = item.ownProgress?.currentPage,
-                        initialPercentComplete = item.ownProgress?.percentComplete,
-                        initialMarkFinished = item.ownProgress?.isCompleted ?: false,
-                        onSave = { type, currentPage, percentComplete, markFinished ->
-                            viewModel.onSaveProgress(item.sessionId, type.toDomain(), currentPage, percentComplete, markFinished)
-                        },
-                        onDismiss = viewModel::onDismissSheet
-                    )
-                }
-
-                MeSheet.ReadingLog -> ReadingLogBottomSheet(
-                    log = state.readingLog,
-                    isLoading = state.isReadingLogLoading,
-                    onDismiss = viewModel::onDismissSheet
-                )
-
-                null -> Unit
-            }
         }
     }
-}
 
-@Composable
-fun LogoutConfirmationDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ConfirmationDialog(
-        title = stringResource(R.string.logout_confirmation_title),
-        message = stringResource(R.string.logout_confirmation_message),
-        confirmLabel = stringResource(R.string.sign_out),
-        isDestructive = true,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
+    MeModalHost(modal = activeModal, state = state, viewModel = viewModel)
 }
 
 @Composable

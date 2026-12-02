@@ -10,7 +10,7 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
  * use and access on the iOS side.
  */
 @Suppress("unused")
-class BookDetailsViewModelHelper : BaseViewModelHelper<BookDetailsState>() {
+class BookDetailsViewModelHelper : BaseViewModelHelper<BookDetailsState, Nothing>() {
 
     override val viewModel: BookDetailsViewModel by viewModel()
 
