@@ -121,7 +121,7 @@ kotlin {
 ```
 
 **ViewModel**
-- Extends `BaseViewModel<{Name}State>({Name}State())` (`core/presentation/.../presentation/viewmodel/`), which owns the one `state: StateFlow`. Never declare its own `MutableStateFlow`.
+- Extends `BaseViewModel<{Name}State, Nothing>({Name}State())` (`core/presentation/.../presentation/viewmodel/`), which owns the one `state: StateFlow` and the open modal. A screen with no sheets or dialogs passes `Nothing`; one with modals passes its sealed `{Name}Modal` instead (see "Modals" in `.claude/rules/architecture.md`). Never declare its own `MutableStateFlow`.
 - Reads state with `currentState`, updates it with `updateState { it.copy(...) }`
 - Platform and screen effects go through the base's `send(...)`. Never take a `PlatformEffectHandler` or wire a channel (see `.claude/rules/architecture.md` § ViewModel state)
 - Parallel data loading with `async` / `await`
@@ -148,11 +148,11 @@ val {name}FeatureModule = module {
 
 **iOS Helper**
 ```kotlin
-class {Name}ViewModelHelper : BaseViewModelHelper<{Name}State>() {
+class {Name}ViewModelHelper : BaseViewModelHelper<{Name}State, Nothing>() {
 
     override val viewModel: {Name}ViewModel by viewModel()
 
-    // 1:1 passthroughs for the ViewModel's public intents only; observeState comes from the base
+    // 1:1 passthroughs for the ViewModel's public intents only; observeState (and observeModal) come from the base
 }
 ```
 `by viewModel()`, never `by inject()`: the Helper owns the ViewModel's lifetime (see `JoinViewModelHelper`).
@@ -160,5 +160,6 @@ class {Name}ViewModelHelper : BaseViewModelHelper<{Name}State>() {
 **Android Screen**
 - Outer composable: receives params + `viewModel = koinViewModel()`
 - Inner composable (`ScreenContent`): pure UI, receives state + lambdas
+- Sheets and dialogs, if any: a `{Name}Modals.kt` with a `{Name}ModalHost`, called from the outer composable (see `.claude/rules/ui-components.md` § Sheets and modals)
 - Use `AnimatedContent` for Loading / Error / Empty / Content transitions
 - Call `viewModel.loadData(id)` inside `LaunchedEffect(id)`
