@@ -1,6 +1,22 @@
 import SwiftUI
 import UIKit
 
+// design-system tokens.json § component.input-field.counter-threshold
+private let counterThreshold = 200
+
+/// "1,962 / 2,000" in Fine print, right-aligned under the field; `danger` once over the limit.
+private struct CharacterCounter: View {
+    let count: Int
+    let maxLength: Int
+
+    var body: some View {
+        Text("\(count.formatted()) / \(maxLength.formatted())")
+            .kluvsStyle(KluvsTheme.typography.finePrint)
+            .foregroundColor(count > maxLength ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+    }
+}
+
 /// Editable form-field primitive covering every real editable shape found across the app
 /// (design-system "Inputs", see design-system/docs/inputs.md) — plain text, prefix/suffix-
 /// decorated (e.g. "#" page number, "%" percentage), and multiline — as parameter combinations
@@ -22,6 +38,10 @@ import UIKit
 ///   - textStyle: the typed text's type rung; Body M by default.
 ///   - autosaveStatus: for a field with no Save button that saves itself: shows the
 ///     `AutosaveStatusLine` under the field.
+///   - maxLength: a hard character limit: shows the character counter under the field within the
+///     last 200 characters, and the danger border once the text is over it. The text past the
+///     limit is kept; the form disables its own submit action.
+///   - lineLimit: the lines a multiline field grows between before it scrolls.
 ///   - onFocusChange: called with `false` when the field loses focus (an autosaving field saves then).
 public struct InputField: View {
     let label: String?
@@ -37,6 +57,8 @@ public struct InputField: View {
     var onSubmit: () -> Void
     var textStyle: KluvsTextStyle
     var autosaveStatus: AutosaveStatus?
+    var maxLength: Int?
+    var lineLimit: ClosedRange<Int>
     var onFocusChange: ((Bool) -> Void)?
 
     @FocusState private var isFocused: Bool
@@ -55,6 +77,8 @@ public struct InputField: View {
         onSubmit: @escaping () -> Void = {},
         textStyle: KluvsTextStyle = KluvsTheme.typography.body.medium,
         autosaveStatus: AutosaveStatus? = nil,
+        maxLength: Int? = nil,
+        lineLimit: ClosedRange<Int> = 3...6,
         onFocusChange: ((Bool) -> Void)? = nil
     ) {
         self.label = label
@@ -70,10 +94,14 @@ public struct InputField: View {
         self.onSubmit = onSubmit
         self.textStyle = textStyle
         self.autosaveStatus = autosaveStatus
+        self.maxLength = maxLength
+        self.lineLimit = lineLimit
         self.onFocusChange = onFocusChange
     }
 
-    private var borderColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
+    /// Over `maxLength`, counted in UTF-16 units like the backend and Kotlin's `String.length`.
+    private var isOverLimit: Bool { maxLength.map { value.utf16.count > $0 } ?? false }
+    private var borderColor: Color { error != nil || isOverLimit ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
     private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
 
     public var body: some View {
@@ -97,7 +125,7 @@ public struct InputField: View {
                             .onSubmit(onSubmit)
                     } else {
                         TextField("", text: $value, axis: .vertical)
-                            .lineLimit(3...6)
+                            .lineLimit(lineLimit)
                     }
                 }
                 .focused($isFocused)
@@ -127,6 +155,10 @@ public struct InputField: View {
 
             if let autosaveStatus {
                 AutosaveStatusLine(status: autosaveStatus)
+            }
+
+            if let maxLength, maxLength - value.utf16.count <= counterThreshold {
+                CharacterCounter(count: value.utf16.count, maxLength: maxLength)
             }
         }
         .onChange(of: isFocused) { _, focused in onFocusChange?(focused) }

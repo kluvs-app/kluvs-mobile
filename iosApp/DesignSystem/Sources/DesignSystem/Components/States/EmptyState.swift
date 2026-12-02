@@ -13,54 +13,68 @@ private let bodyMaxWidth: CGFloat = 240
 ///
 /// Sizing is the caller's job: give it the space to fill. The content scrolls when that space
 /// is too short for it (landscape, or a tab with content above), so the action stays reachable.
-/// Mirrors Android's `EmptyState` composable.
+/// `inline` is a state inside one section, with other content above it (e.g. an empty Board): the
+/// illustration uses its inline size, and the state takes only the height it needs, so it can sit
+/// in a scrolling list. Mirrors Android's `EmptyState` composable.
 public struct EmptyState<Action: View>: View {
     private let heading: String
     private let bodyText: String
     private let illustration: IllustrationType?
+    private let inline: Bool
     private let action: Action
 
     public init(
         heading: String,
         body: String,
         illustration: IllustrationType? = nil,
+        inline: Bool = false,
         @ViewBuilder action: () -> Action = { EmptyView() }
     ) {
         self.heading = heading
         self.bodyText = body
         self.illustration = illustration
+        self.inline = inline
         self.action = action()
     }
 
     public var body: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: 0) {
-                    if let illustration {
-                        Illustration(type: illustration)
-                            .padding(.bottom, illustrationGap)
-                    }
-                    VStack(spacing: 10) {
-                        Text(heading)
-                            .kluvsStyle(KluvsTheme.typography.title.large, feature: true)
-                            .foregroundColor(KluvsTheme.colors.labelVariant)
-                            .multilineTextAlignment(.center)
-                        Text(bodyText)
-                            .kluvsStyle(KluvsTheme.typography.body.medium)
-                            .foregroundColor(KluvsTheme.colors.contentMuted)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: bodyMaxWidth)
-                        action
-                            .padding(.top, 6)
-                    }
+        if inline {
+            stateContent
+                .frame(maxWidth: .infinity)
+        } else {
+            GeometryReader { geometry in
+                ScrollView {
+                    stateContent
+                        .frame(width: geometry.size.width)
+                        .frame(minHeight: geometry.size.height)
                 }
-                .padding(.horizontal, 40)
-                .padding(.vertical, 24)
-                .frame(width: geometry.size.width)
-                .frame(minHeight: geometry.size.height)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
+    }
+
+    private var stateContent: some View {
+        VStack(spacing: 0) {
+            if let illustration {
+                Illustration(type: illustration, inline: inline)
+                    .padding(.bottom, illustrationGap)
+            }
+            VStack(spacing: 10) {
+                Text(heading)
+                    .kluvsStyle(KluvsTheme.typography.title.large, feature: true)
+                    .foregroundColor(KluvsTheme.colors.labelVariant)
+                    .multilineTextAlignment(.center)
+                Text(bodyText)
+                    .kluvsStyle(KluvsTheme.typography.body.medium)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: bodyMaxWidth)
+                action
+                    .padding(.top, 6)
+            }
+        }
+        .padding(.horizontal, 40)
+        .padding(.vertical, 24)
     }
 }
 

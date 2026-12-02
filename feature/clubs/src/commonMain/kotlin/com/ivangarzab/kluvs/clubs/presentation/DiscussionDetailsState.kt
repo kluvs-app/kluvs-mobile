@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.model.AttendanceStatus
+import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -21,6 +22,24 @@ data class DiscussionDetailsState(
     val attendance: DiscussionAttendanceInfo? = null,
     /** Owners and admins get Edit and Delete in the top bar's overflow. */
     val canManage: Boolean = false,
+    /** The Board's entries loaded so far, newest first. */
+    val posts: List<BoardPostInfo> = emptyList(),
+    /** Where the next Board page starts; null once the last page is loaded. */
+    val nextCursor: String? = null,
+    /** True while the Board's first page loads: only the Board shows the spinner. */
+    val isLoadingBoard: Boolean = true,
+    /** True while the next Board page loads, at the end of the feed. */
+    val isLoadingMore: Boolean = false,
+    /** The Board couldn't load: a section-level error in its place, with the composer and Ready row hidden. */
+    val boardError: DisplayError? = null,
+    /** Whether the member marked themselves ready. */
+    val myReady: Boolean = false,
+    /** The member, for the composer trigger's avatar. Null until the club's members are known. */
+    val me: BoardAuthorInfo? = null,
+    /** Spoiler posts this reader revealed. In memory only: covered again the next time the screen opens. */
+    val revealedSpoilerIds: Set<String> = emptySet(),
+    /** Long posts this reader expanded with "Read more". In memory only. */
+    val expandedPostIds: Set<String> = emptySet(),
     /** What's in the My Notes field. */
     val note: String = "",
     val noteStatus: NoteSaveStatus = NoteSaveStatus.Idle,
@@ -40,11 +59,19 @@ data class DiscussionDetailsState(
 sealed class DiscussionDetailsSheet {
     data object EditDiscussion : DiscussionDetailsSheet()
     data object Roster : DiscussionDetailsSheet()
+    /** The composer, writing a new Board post. */
+    data object ComposePost : DiscussionDetailsSheet()
+    /** The composer, editing the member's own Board post [postId]. */
+    data class EditPost(val postId: String) : DiscussionDetailsSheet()
 }
 
 /** Confirmation dialogs on the Discussion screen. */
 sealed class DiscussionDetailsDialog {
     data object DeleteDiscussion : DiscussionDetailsDialog()
+    /** "Delete this post?" for the Board post [postId]. */
+    data class DeletePost(val postId: String) : DiscussionDetailsDialog()
+    /** "Discard this post?" when the composer closes with unsaved text. */
+    data object DiscardPost : DiscussionDetailsDialog()
 }
 
 /** Where the My Notes autosave stands. Nothing shows before the first edit ([Idle]). */
@@ -89,6 +116,34 @@ data class AttendeeInfo(
     val isMe: Boolean
 )
 
+/** UI model for one Board entry: a written post or a Ready notice. */
+data class BoardPostInfo(
+    val id: String,
+    val kind: BoardPostKind,
+    val author: BoardAuthorInfo,
+    /** The post's text; null for Ready entries. */
+    val content: String?,
+    val hasSpoilers: Boolean,
+    /** When it was added, for [postTimeLabel]; null when the server's time couldn't be read. */
+    val createdAtEpochMillis: Long?,
+    /** Changed after posting: the sub line adds "edited". */
+    val isEdited: Boolean,
+    /** Added by the member: a Ready entry reads "You are ready…". */
+    val isMine: Boolean,
+    /** Edit in the overflow menu: the member's own written posts. */
+    val canEdit: Boolean,
+    /** Delete in the overflow menu: own written posts, and everyone's for owners and admins. */
+    val canDelete: Boolean
+)
+
+/** The member behind a Board entry, or the member writing one. */
+data class BoardAuthorInfo(
+    val memberId: String,
+    val name: String,
+    val handle: String?,
+    val avatarUrl: String?
+)
+
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val MILLIS_PER_HOUR = 60 * MILLIS_PER_MINUTE
 
@@ -115,3 +170,10 @@ fun savedAgeLabel(savedAtEpochMillis: Long, nowEpochMillis: Long): String {
         else -> "${MONTH_ABBREVIATIONS[saved.month.ordinal]} ${saved.day}, ${saved.year}"
     }
 }
+
+/**
+ * A Board entry's time (design-system/docs/posts.md § Time): "Just now" under a minute, then "5m",
+ * "3h", "Yesterday", then the date ("Dec 4"), with the year once it's not the current year.
+ */
+fun postTimeLabel(createdAtEpochMillis: Long, nowEpochMillis: Long): String =
+    savedAgeLabel(createdAtEpochMillis, nowEpochMillis).replaceFirstChar { it.uppercaseChar() }

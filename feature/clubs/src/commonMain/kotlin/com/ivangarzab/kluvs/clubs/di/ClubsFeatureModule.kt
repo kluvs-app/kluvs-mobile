@@ -1,14 +1,19 @@
 package com.ivangarzab.kluvs.clubs.di
 
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
+import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
@@ -21,8 +26,10 @@ import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
+import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
@@ -43,11 +50,19 @@ val clubsFeatureModule = module {
     factoryOf(::GetDiscussionDetailUseCase)
     factoryOf(::GetCachedDiscussionDetailUseCase)
     factoryOf(::GetSignedInUserIdUseCase)
+    factoryOf(::GetBoardPageUseCase)
+    factoryOf(::GetAvatarUrlUseCase)
 
     // Use Cases — write (self-serve)
     factoryOf(::SetAttendanceUseCase)
     factoryOf(::ClearAttendanceUseCase)
     factoryOf(::SaveDiscussionNoteUseCase)
+    factoryOf(::SetReadyUseCase)
+    factoryOf(::ClearReadyUseCase)
+    factoryOf(::CreateBoardPostUseCase)
+    factoryOf(::UpdateBoardPostUseCase)
+    // Authors and owners/admins (BoardPostRules); the backend enforces it
+    factoryOf(::DeleteBoardPostUseCase)
     factoryOf(::LeaveClubUseCase)
 
     // Use Cases — write (admin operations)

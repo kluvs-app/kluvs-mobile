@@ -6,15 +6,23 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
+import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
+import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
@@ -24,6 +32,10 @@ import com.ivangarzab.kluvs.model.AttendanceResponse
 import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.AuthProvider
+import com.ivangarzab.kluvs.model.BoardFeedPage
+import com.ivangarzab.kluvs.model.BoardPost
+import com.ivangarzab.kluvs.model.BoardPostAuthor
+import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.model.BookSummary
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.ClubMember
@@ -83,6 +95,7 @@ class DiscussionDetailsViewModelTest {
     /** The note as the repository's cache has it: seeded by loads, kept current by saves. */
     private var savedNote: DiscussionNote? = null
     private lateinit var clubRepository: ClubRepository
+    private lateinit var boardRepository: BoardRepository
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var authRepository: AuthRepository
     private lateinit var appScope: CoroutineScope
@@ -131,11 +144,14 @@ class DiscussionDetailsViewModelTest {
         attendanceRepository = mock<DiscussionAttendanceRepository>()
         noteRepository = mock<DiscussionNoteRepository>()
         clubRepository = mock<ClubRepository>()
+        boardRepository = mock<BoardRepository>()
         avatarRepository = mock<AvatarRepository>()
         authRepository = mock<AuthRepository>()
         appScope = CoroutineScope(SupervisorJob() + testDispatcher)
 
         everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns null
+        everySuspend { boardRepository.getFeedPage(DISCUSSION_ID, any(), any()) } returns
+            Result.success(BoardFeedPage(posts = emptyList(), nextCursor = null, myReady = false))
         savedNote = null
         everySuspend { noteRepository.getSavedNote(DISCUSSION_ID) } calls { savedNote }
         everySuspend { clubRepository.getClub("club-1", any(), any()) } returns Result.success(club)
@@ -165,6 +181,13 @@ class DiscussionDetailsViewModelTest {
         updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
         deleteDiscussionUseCase = DeleteDiscussionUseCase(discussionRepository),
         saveDiscussionNote = SaveDiscussionNoteUseCase(noteRepository),
+        getBoardPage = GetBoardPageUseCase(boardRepository),
+        createBoardPost = CreateBoardPostUseCase(boardRepository),
+        updateBoardPost = UpdateBoardPostUseCase(boardRepository),
+        deleteBoardPost = DeleteBoardPostUseCase(boardRepository),
+        setReady = SetReadyUseCase(boardRepository),
+        clearReady = ClearReadyUseCase(boardRepository),
+        getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
         formatDateTime = FormatDateTimeUseCase(),
         appScope = appScope,
     )
@@ -612,6 +635,340 @@ class DiscussionDetailsViewModelTest {
         assertEquals("Part Two", state.header?.title)
         assertEquals("Cafe", state.header?.location)
         assertEquals("Dune", state.header?.bookTitle)
+    }
+
+    // -------------------------------------------------------------------------
+    // Board
+    // -------------------------------------------------------------------------
+
+    private fun boardPost(
+        id: String,
+        authorId: String = "m2",
+        kind: BoardPostKind = BoardPostKind.POST,
+        content: String? = if (kind == BoardPostKind.POST) "Post $id" else null,
+        editedAt: LocalDateTime? = null
+    ) = BoardPost(
+        id = id,
+        clubId = "club-1",
+        discussionId = DISCUSSION_ID,
+        kind = kind,
+        content = content,
+        hasSpoilers = false,
+        author = BoardPostAuthor(memberId = authorId, name = if (authorId == "m1") "Me" else "Ana", handle = "h", avatarPath = null),
+        createdAt = LocalDateTime(2026, 11, 30, 10, 0),
+        editedAt = editedAt
+    )
+
+    private fun page(vararg posts: BoardPost, nextCursor: String? = null, myReady: Boolean = false) =
+        Result.success(BoardFeedPage(posts = posts.toList(), nextCursor = nextCursor, myReady = myReady))
+
+    private fun boardReturns(result: Result<BoardFeedPage>, cursor: String? = null) {
+        everySuspend { boardRepository.getFeedPage(DISCUSSION_ID, any(), cursor) } returns result
+    }
+
+    @Test
+    fun `load shows the header and attendance without waiting for the Board`() = runTest {
+        val board = CompletableDeferred<Result<BoardFeedPage>>()
+        everySuspend { boardRepository.getFeedPage(DISCUSSION_ID, any(), null) } calls { board.await() }
+
+        loadWith(detail())
+
+        val state = viewModel.state.value
+        assertEquals("Part One", state.header?.title)
+        assertNotNull(state.attendance)
+        assertTrue(state.isLoadingBoard)
+
+        board.complete(page(boardPost("p1")))
+        assertFalse(viewModel.state.value.isLoadingBoard)
+        assertEquals(listOf("p1"), viewModel.state.value.posts.map { it.id })
+    }
+
+    @Test
+    fun `load fetches the Board while the discussion is still loading`() = runTest {
+        boardReturns(page(boardPost("p1"), myReady = true))
+        val response = CompletableDeferred<Result<DiscussionDetail>>()
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } calls { response.await() }
+
+        viewModel.load(DISCUSSION_ID)
+
+        val state = viewModel.state.value
+        assertTrue(state.isLoading)
+        assertEquals(listOf("p1"), state.posts.map { it.id })
+        assertTrue(state.myReady)
+        verifySuspend(VerifyMode.exactly(1)) { boardRepository.getFeedPage(DISCUSSION_ID, GetBoardPageUseCase.PAGE_SIZE, null) }
+    }
+
+    @Test
+    fun `a Board failure shows a section error and keeps the rest of the screen`() = runTest {
+        boardReturns(Result.failure(AppError.NoConnection))
+
+        loadWith(detail())
+
+        val state = viewModel.state.value
+        assertNotNull(state.boardError)
+        assertFalse(state.isLoadingBoard)
+        assertNull(state.error)
+        assertNotNull(state.header)
+    }
+
+    @Test
+    fun `retrying the Board loads its first page again`() = runTest {
+        boardReturns(Result.failure(AppError.NoConnection))
+        loadWith(detail())
+        boardReturns(page(boardPost("p1")))
+
+        viewModel.onRetryBoard()
+
+        assertNull(viewModel.state.value.boardError)
+        assertEquals(listOf("p1"), viewModel.state.value.posts.map { it.id })
+    }
+
+    @Test
+    fun `loading more appends the next page until there is no cursor`() = runTest {
+        boardReturns(page(boardPost("p1"), nextCursor = "c1"))
+        boardReturns(page(boardPost("p2"), nextCursor = null), cursor = "c1")
+        loadWith(detail())
+
+        viewModel.onLoadMoreBoard()
+        viewModel.onLoadMoreBoard()
+
+        val state = viewModel.state.value
+        assertEquals(listOf("p1", "p2"), state.posts.map { it.id })
+        assertNull(state.nextCursor)
+        assertFalse(state.isLoadingMore)
+        verifySuspend(VerifyMode.exactly(1)) { boardRepository.getFeedPage(DISCUSSION_ID, any(), "c1") }
+    }
+
+    @Test
+    fun `pull to refresh reloads the discussion and the Board from the first page`() = runTest {
+        boardReturns(page(boardPost("p1"), nextCursor = "c1"))
+        boardReturns(page(boardPost("p2")), cursor = "c1")
+        loadWith(detail())
+        viewModel.onLoadMoreBoard()
+        boardReturns(page(boardPost("p3"), boardPost("p1")))
+
+        viewModel.onRefresh()
+
+        assertEquals(listOf("p3", "p1"), viewModel.state.value.posts.map { it.id })
+        verifySuspend(VerifyMode.exactly(2)) { boardRepository.getFeedPage(DISCUSSION_ID, any(), null) }
+        verifySuspend(VerifyMode.exactly(2)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) }
+    }
+
+    @Test
+    fun `a failed Board refresh keeps the posts on screen`() = runTest {
+        boardReturns(page(boardPost("p1")))
+        loadWith(detail())
+        boardReturns(Result.failure(AppError.NoConnection))
+
+        viewModel.onRefresh()
+
+        assertNull(viewModel.state.value.boardError)
+        assertEquals(listOf("p1"), viewModel.state.value.posts.map { it.id })
+    }
+
+    @Test
+    fun `posting puts the new post at the top and closes the composer`() = runTest {
+        boardReturns(page(boardPost("p1")))
+        loadWith(detail())
+        everySuspend { boardRepository.createPost(DISCUSSION_ID, "Hello", true) } returns
+            Result.success(boardPost("p2", authorId = "m1", content = "Hello"))
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        viewModel.onSubmitPost("Hello", hasSpoilers = true)
+
+        val state = viewModel.state.value
+        assertNull(state.activeSheet)
+        assertEquals(listOf("p2", "p1"), state.posts.map { it.id })
+        assertTrue(state.posts.first().isMine)
+    }
+
+    @Test
+    fun `a failed post keeps the composer open`() = runTest {
+        loadWith(detail())
+        everySuspend { boardRepository.createPost(any(), any(), any()) } returns Result.failure(AppError.ServerError)
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        viewModel.onSubmitPost("Hello", hasSpoilers = false)
+
+        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.state.value.activeSheet)
+        assertFalse(viewModel.state.value.isOperationInProgress)
+    }
+
+    @Test
+    fun `posting empty or too long text makes no call`() = runTest {
+        loadWith(detail())
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        viewModel.onSubmitPost("   ", hasSpoilers = false)
+        viewModel.onSubmitPost("a".repeat(2_001), hasSpoilers = false)
+
+        verifySuspend(VerifyMode.not) { boardRepository.createPost(any(), any(), any()) }
+        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `editing a post replaces it in place and marks it edited`() = runTest {
+        boardReturns(page(boardPost("p1"), boardPost("p2", authorId = "m1"), boardPost("p3")))
+        loadWith(detail())
+        everySuspend { boardRepository.updatePost("p2", "Changed", false) } returns
+            Result.success(boardPost("p2", authorId = "m1", content = "Changed", editedAt = LocalDateTime(2026, 12, 1, 9, 0)))
+        viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p2"))
+
+        viewModel.onSubmitPost("Changed", hasSpoilers = false)
+
+        val state = viewModel.state.value
+        assertNull(state.activeSheet)
+        assertEquals(listOf("p1", "p2", "p3"), state.posts.map { it.id })
+        assertEquals("Changed", state.posts[1].content)
+        assertTrue(state.posts[1].isEdited)
+    }
+
+    @Test
+    fun `deleting a post asks first then removes it from the feed`() = runTest {
+        boardReturns(page(boardPost("p1", authorId = "m1"), boardPost("p2")))
+        loadWith(detail())
+        everySuspend { boardRepository.deletePost("p1") } returns Result.success(Unit)
+        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+
+        viewModel.onDeletePost()
+
+        val state = viewModel.state.value
+        assertNull(state.activeDialog)
+        assertEquals(listOf("p2"), state.posts.map { it.id })
+    }
+
+    @Test
+    fun `a failed delete keeps the post`() = runTest {
+        boardReturns(page(boardPost("p1", authorId = "m1")))
+        loadWith(detail())
+        everySuspend { boardRepository.deletePost("p1") } returns Result.failure(AppError.ServerError)
+        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+
+        viewModel.onDeletePost()
+
+        assertEquals(listOf("p1"), viewModel.state.value.posts.map { it.id })
+    }
+
+    @Test
+    fun `closing the composer with text asks to discard and closing it empty does not`() = runTest {
+        loadWith(detail())
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        viewModel.onCloseComposer("Half a thought")
+        assertEquals(DiscussionDetailsDialog.DiscardPost, viewModel.state.value.activeDialog)
+        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.state.value.activeSheet)
+
+        viewModel.onDiscardPost()
+        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.state.value.activeSheet)
+
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onCloseComposer("  ")
+        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `closing an unchanged edit does not ask to discard`() = runTest {
+        boardReturns(page(boardPost("p1", authorId = "m1", content = "Original")))
+        loadWith(detail())
+        viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p1"))
+
+        viewModel.onCloseComposer("Original")
+
+        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.state.value.activeSheet)
+    }
+
+    @Test
+    fun `turning Ready on puts my entry at the top`() = runTest {
+        boardReturns(page(boardPost("p1")))
+        loadWith(detail())
+        everySuspend { boardRepository.setReady(DISCUSSION_ID) } returns
+            Result.success(boardPost("r1", authorId = "m1", kind = BoardPostKind.READY))
+
+        viewModel.onToggleReady()
+
+        val state = viewModel.state.value
+        assertTrue(state.myReady)
+        assertEquals(listOf("r1", "p1"), state.posts.map { it.id })
+        assertTrue(state.posts.first().isMine)
+    }
+
+    @Test
+    fun `turning Ready off removes my entry`() = runTest {
+        boardReturns(page(boardPost("r1", authorId = "m1", kind = BoardPostKind.READY), boardPost("r2", kind = BoardPostKind.READY), myReady = true))
+        loadWith(detail())
+        everySuspend { boardRepository.clearReady(DISCUSSION_ID) } returns Result.success(Unit)
+
+        viewModel.onToggleReady()
+
+        val state = viewModel.state.value
+        assertFalse(state.myReady)
+        assertEquals(listOf("r2"), state.posts.map { it.id })
+    }
+
+    @Test
+    fun `a Ready conflict reloads the discussion and keeps the entry as it was`() = runTest {
+        boardReturns(page(boardPost("r1", authorId = "m1", kind = BoardPostKind.READY), myReady = true))
+        loadWith(detail())
+        everySuspend { boardRepository.clearReady(DISCUSSION_ID) } returns Result.failure(AppError.Conflict())
+        everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns
+            Result.success(detail(date = LocalDateTime(2020, 1, 1, 19, 0)))
+
+        viewModel.onToggleReady()
+
+        val state = viewModel.state.value
+        assertTrue(state.myReady)
+        assertEquals(listOf("r1"), state.posts.map { it.id })
+        assertTrue(state.header!!.isPast)
+        assertFalse(state.isRefreshing)
+        verifySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, true) }
+    }
+
+    @Test
+    fun `a member gets the overflow only on their own written posts`() = runTest {
+        boardReturns(page(boardPost("mine", authorId = "m1"), boardPost("theirs"), boardPost("ready", authorId = "m1", kind = BoardPostKind.READY)))
+        loadWith(detail(myRole = Role.MEMBER))
+
+        val posts = viewModel.state.value.posts.associateBy { it.id }
+        assertTrue(posts.getValue("mine").canEdit)
+        assertTrue(posts.getValue("mine").canDelete)
+        assertFalse(posts.getValue("theirs").canEdit)
+        assertFalse(posts.getValue("theirs").canDelete)
+        assertFalse(posts.getValue("ready").canEdit)
+        assertFalse(posts.getValue("ready").canDelete)
+    }
+
+    @Test
+    fun `owners and admins can delete other members posts but not edit them`() = runTest {
+        boardReturns(page(boardPost("theirs"), boardPost("ready", kind = BoardPostKind.READY)))
+        loadWith(detail(myRole = Role.ADMIN))
+
+        val posts = viewModel.state.value.posts.associateBy { it.id }
+        assertFalse(posts.getValue("theirs").canEdit)
+        assertTrue(posts.getValue("theirs").canDelete)
+        assertFalse(posts.getValue("ready").canDelete)
+    }
+
+    @Test
+    fun `revealed spoilers and expanded posts are kept per post`() = runTest {
+        loadWith(detail())
+
+        viewModel.onRevealSpoiler("p1")
+        viewModel.onExpandPost("p2")
+        assertEquals(setOf("p1"), viewModel.state.value.revealedSpoilerIds)
+        assertEquals(setOf("p2"), viewModel.state.value.expandedPostIds)
+
+        viewModel.onHideSpoiler("p1")
+        assertTrue(viewModel.state.value.revealedSpoilerIds.isEmpty())
+    }
+
+    @Test
+    fun `postTimeLabel capitalizes just now`() {
+        val now = 1_800_000_000_000L
+        assertEquals("Just now", postTimeLabel(now - 30_000, now))
+        assertEquals("5m", postTimeLabel(now - 5 * 60_000, now))
     }
 
     // -------------------------------------------------------------------------

@@ -2,20 +2,32 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.clubs.domain.BoardPostAction
+import com.ivangarzab.kluvs.clubs.domain.BoardPostRules
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
+import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse
 import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.AttendanceStatus
+import com.ivangarzab.kluvs.model.BoardFeedPage
+import com.ivangarzab.kluvs.model.BoardPost
+import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.DiscussionNote
@@ -34,6 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 
 /** `component.input-field.autosave-delay`: the pause in typing before My Notes saves itself. */
@@ -46,6 +59,9 @@ internal const val AUTOSAVE_RETRY_DELAY_MS = 5_000L
  * The purpose of this ViewModel is to serve the Discussion screen: one discussion's header,
  * attendance and the member's private notes, loaded with a single `GET /discussion`. A detail
  * that's cached is shown at once, and refreshed in the background when it's stale.
+ *
+ * The Board (posts and Ready entries) loads in parallel from `GET /board-post`, a page at a time,
+ * and is never cached: the header and attendance never wait for it.
  *
  * It needs only a discussion ID, so the screen opens from any list of discussions. For My Notes it
  * decides only when to save (a pause in typing, focus lost, the screen closing, a retry) and shows
@@ -65,6 +81,13 @@ class DiscussionDetailsViewModel(
     private val updateDiscussionUseCase: UpdateDiscussionUseCase,
     private val deleteDiscussionUseCase: DeleteDiscussionUseCase,
     private val saveDiscussionNote: SaveDiscussionNoteUseCase,
+    private val getBoardPage: GetBoardPageUseCase,
+    private val createBoardPost: CreateBoardPostUseCase,
+    private val updateBoardPost: UpdateBoardPostUseCase,
+    private val deleteBoardPost: DeleteBoardPostUseCase,
+    private val setReady: SetReadyUseCase,
+    private val clearReady: ClearReadyUseCase,
+    private val getAvatarUrl: GetAvatarUrlUseCase,
     private val formatDateTime: FormatDateTimeUseCase,
     private val appScope: CoroutineScope,
 ) : BaseViewModel<DiscussionDetailsState>(DiscussionDetailsState()) {
@@ -86,6 +109,11 @@ class DiscussionDetailsViewModel(
     private var discussionId: String? = null
     private var loaded: LoadedDiscussion? = null
     private var isSettingAttendance = false
+    /** The Board's entries as loaded; [DiscussionDetailsState.posts] is built from these and [loaded]. */
+    private var boardPosts: List<BoardPost> = emptyList()
+    private var boardJob: Job? = null
+    private var loadMoreJob: Job? = null
+    private var isSettingReady = false
     /** Deleted here or gone on the server: My Notes never saves again. */
     private var isGone = false
     private var loadJob: Job? = null
@@ -99,22 +127,28 @@ class DiscussionDetailsViewModel(
         if (this.discussionId == discussionId) return
         this.discussionId = discussionId
         fetch(discussionId, forceRefresh = false)
+        fetchBoard(discussionId)
     }
 
-    /** Pull to refresh: calls `GET /discussion` again and keeps what's on screen meanwhile. */
+    /**
+     * Pull to refresh: calls `GET /discussion` and the Board's first page again, and keeps what's
+     * on screen meanwhile.
+     */
     fun onRefresh() {
         val id = discussionId ?: return
         fetch(id, forceRefresh = true)
+        fetchBoard(id)
     }
 
-    private fun fetch(id: String, forceRefresh: Boolean) {
+    /** @param showsRefreshing whether a forced refresh shows the pull-to-refresh indicator. */
+    private fun fetch(id: String, forceRefresh: Boolean, showsRefreshing: Boolean = forceRefresh) {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (currentState.header == null) {
                 updateState { it.copy(isLoading = true, error = null) }
                 // Opened before: show it from the cache while the refresh below runs, or not at all
                 getCachedDiscussionDetail(id)?.let { cached -> onDetailLoaded(cached, fromCache = true) }
-            } else if (forceRefresh) {
+            } else if (showsRefreshing) {
                 updateState { it.copy(isRefreshing = true) }
             }
 
@@ -166,6 +200,8 @@ class DiscussionDetailsViewModel(
         this.loaded = loaded
         updateState {
             it.copy(
+                posts = boardInfo(),
+                me = loaded.myMemberId?.let { id -> loaded.members[id] }?.toAuthorInfo(),
                 isLoading = false,
                 isRefreshing = false,
                 error = null,
@@ -184,6 +220,219 @@ class DiscussionDetailsViewModel(
     private fun reloadIfLoading() {
         val id = discussionId ?: return
         if (loadJob?.isActive == true) fetch(id, forceRefresh = false)
+    }
+
+    // -------------------------------------------------------------------------
+    // Board
+    // -------------------------------------------------------------------------
+
+    /** The Board's section-level error: Retry loads its first page again. */
+    fun onRetryBoard() {
+        val id = discussionId ?: return
+        fetchBoard(id)
+    }
+
+    /**
+     * Loads the Board's first page, replacing what's loaded. With entries already on screen (a pull
+     * to refresh) they stay up meanwhile, and a failure only shows a snackbar.
+     */
+    private fun fetchBoard(id: String) {
+        boardJob?.cancel()
+        loadMoreJob?.cancel()
+        boardJob = viewModelScope.launch {
+            val hasContent = !currentState.isLoadingBoard && currentState.boardError == null
+            updateState {
+                if (hasContent) it.copy(isLoadingMore = false)
+                else it.copy(isLoadingBoard = true, boardError = null, isLoadingMore = false)
+            }
+            getBoardPage(GetBoardPageUseCase.Params(discussionId = id))
+                .onSuccess { page ->
+                    boardPosts = page.posts
+                    updateState {
+                        it.copy(
+                            posts = boardInfo(),
+                            nextCursor = page.nextCursor,
+                            myReady = page.myReady,
+                            isLoadingBoard = false,
+                            boardError = null
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    Bark.e("Failed to load the Board (Discussion ID: $id).", error)
+                    if (hasContent) {
+                        send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                    } else {
+                        updateState { it.copy(isLoadingBoard = false, boardError = error.toDisplayError()) }
+                    }
+                }
+        }
+    }
+
+    /** The end of the feed is near: loads the next page, unless it's loading or there's none. */
+    fun onLoadMoreBoard() {
+        val id = discussionId ?: return
+        val cursor = currentState.nextCursor ?: return
+        // A first-page load (or refresh) replaces the feed: a page from the old cursor would be stale
+        if (currentState.isLoadingBoard || currentState.isLoadingMore || boardJob?.isActive == true) return
+        loadMoreJob = viewModelScope.launch {
+            updateState { it.copy(isLoadingMore = true) }
+            getBoardPage(GetBoardPageUseCase.Params(discussionId = id, cursor = cursor))
+                .onSuccess { page: BoardFeedPage ->
+                    boardPosts = (boardPosts + page.posts).distinctBy { it.id }
+                    updateState {
+                        it.copy(posts = boardInfo(), nextCursor = page.nextCursor, isLoadingMore = false)
+                    }
+                }
+                .onFailure { error ->
+                    Bark.e("Failed to load the next Board page (Discussion ID: $id).", error)
+                    updateState { it.copy(isLoadingMore = false) }
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                }
+        }
+    }
+
+    /**
+     * Posts the composer's text: a new post from [DiscussionDetailsSheet.ComposePost], or the
+     * edited one from [DiscussionDetailsSheet.EditPost]. A new post goes at the top, an edited one
+     * is replaced in place, and the sheet closes. A failure keeps the sheet and its text.
+     */
+    fun onSubmitPost(content: String, hasSpoilers: Boolean) {
+        val id = discussionId ?: return
+        val sheet = currentState.activeSheet
+        if (sheet != DiscussionDetailsSheet.ComposePost && sheet !is DiscussionDetailsSheet.EditPost) return
+        // The sheet stays open while posting, so ignore a second tap on Post
+        if (currentState.isOperationInProgress) return
+        viewModelScope.launch {
+            updateState { it.copy(isOperationInProgress = true) }
+            val result = if (sheet is DiscussionDetailsSheet.EditPost) {
+                updateBoardPost(UpdateBoardPostUseCase.Params(sheet.postId, content, hasSpoilers))
+            } else {
+                createBoardPost(CreateBoardPostUseCase.Params(id, content, hasSpoilers))
+            }
+            result
+                .onSuccess { post ->
+                    boardPosts = if (sheet is DiscussionDetailsSheet.EditPost) {
+                        boardPosts.map { if (it.id == post.id) post else it }
+                    } else {
+                        listOf(post) + boardPosts.filterNot { it.id == post.id }
+                    }
+                    updateState { it.copy(isOperationInProgress = false, posts = boardInfo()) }
+                    closeSheet(ifShowing = sheet)
+                }
+                .onFailure { error ->
+                    Bark.e("Operation failed: Submit Board post. ${error.message}", error)
+                    updateState { it.copy(isOperationInProgress = false) }
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                }
+        }
+    }
+
+    /**
+     * The composer is closing (Cancel, swipe down, back) with [text] in it. Unsaved text asks first
+     * with [DiscussionDetailsDialog.DiscardPost]; otherwise the sheet just closes.
+     */
+    fun onCloseComposer(text: String) {
+        val original = when (val sheet = currentState.activeSheet) {
+            is DiscussionDetailsSheet.EditPost -> boardPosts.find { it.id == sheet.postId }?.content.orEmpty()
+            else -> ""
+        }
+        if (text.trim() == original.trim()) {
+            onDismissSheet()
+        } else {
+            onOpenDialog(DiscussionDetailsDialog.DiscardPost)
+        }
+    }
+
+    /** "Discard this post?" confirmed: closes the dialog and the composer, dropping the text. */
+    fun onDiscardPost() {
+        onDismissDialog()
+        onDismissSheet()
+    }
+
+    /** Deletes the post that [DiscussionDetailsDialog.DeletePost] asked about, then removes it from the feed. */
+    fun onDeletePost() {
+        val dialog = currentState.activeDialog as? DiscussionDetailsDialog.DeletePost ?: return
+        onDismissDialog()
+        viewModelScope.launch {
+            updateState { it.copy(isOperationInProgress = true) }
+            deleteBoardPost(dialog.postId)
+                .onSuccess { removePost(dialog.postId) }
+                .onFailure { error ->
+                    Bark.e("Operation failed: Delete Board post. ${error.message}", error)
+                    updateState { it.copy(isOperationInProgress = false) }
+                    // Already gone on the server: it goes from the feed too
+                    if (error.toAppError() is AppError.NotFound) {
+                        removePost(dialog.postId)
+                    } else {
+                        send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                    }
+                }
+        }
+    }
+
+    private fun removePost(postId: String) {
+        boardPosts = boardPosts.filterNot { it.id == postId }
+        updateState {
+            it.copy(
+                isOperationInProgress = false,
+                posts = boardInfo(),
+                revealedSpoilerIds = it.revealedSpoilerIds - postId,
+                expandedPostIds = it.expandedPostIds - postId
+            )
+        }
+    }
+
+    /**
+     * The Ready pill: on adds the member's Ready entry at the top of the feed, off removes it. A 409
+     * means the discussion just started: it reloads the discussion, which hides the Ready row, and
+     * leaves the entry as it was.
+     */
+    fun onToggleReady() {
+        val id = discussionId ?: return
+        if (isSettingReady) return
+        isSettingReady = true
+        val turningOn = !currentState.myReady
+        viewModelScope.launch {
+            val result = if (turningOn) {
+                setReady(id).map { entry ->
+                    boardPosts = listOf(entry) + boardPosts.filterNot { it.id == entry.id }
+                }
+            } else {
+                clearReady(id).map {
+                    val myMemberId = loaded?.myMemberId
+                    boardPosts = boardPosts.filterNot {
+                        it.kind == BoardPostKind.READY && it.author.memberId == myMemberId
+                    }
+                }
+            }
+            isSettingReady = false
+            result
+                .onSuccess { updateState { it.copy(myReady = turningOn, posts = boardInfo()) } }
+                .onFailure { error ->
+                    Bark.e("Operation failed: Set ready. ${error.message}", error)
+                    if (error.toAppError() is AppError.Conflict) {
+                        fetch(id, forceRefresh = true, showsRefreshing = false)
+                    } else {
+                        send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                    }
+                }
+        }
+    }
+
+    /** The reader tapped a spoiler cover: the post shows, for this reader and this visit only. */
+    fun onRevealSpoiler(postId: String) {
+        updateState { it.copy(revealedSpoilerIds = it.revealedSpoilerIds + postId) }
+    }
+
+    /** "Hide" on a revealed spoiler post: covers it again. */
+    fun onHideSpoiler(postId: String) {
+        updateState { it.copy(revealedSpoilerIds = it.revealedSpoilerIds - postId) }
+    }
+
+    /** "Read more" on a long post: expands it in place. There is no collapsing back. */
+    fun onExpandPost(postId: String) {
+        updateState { it.copy(expandedPostIds = it.expandedPostIds + postId) }
     }
 
     // -------------------------------------------------------------------------
@@ -391,6 +640,11 @@ class DiscussionDetailsViewModel(
     // Sheets and dialogs
     // -------------------------------------------------------------------------
 
+    /** Closes [ifShowing] once its save succeeds, leaving alone a sheet the user swapped to meanwhile. */
+    private fun closeSheet(ifShowing: DiscussionDetailsSheet) {
+        updateState { if (it.activeSheet == ifShowing) it.copy(activeSheet = null) else it }
+    }
+
     fun onOpenSheet(sheet: DiscussionDetailsSheet) {
         updateState { it.copy(activeSheet = sheet) }
     }
@@ -423,6 +677,40 @@ class DiscussionDetailsViewModel(
             isPast = date < now
         )
     }
+
+    /** The Board's entries for the screen, with what the member may do to each. */
+    private fun boardInfo(): List<BoardPostInfo> {
+        val myMemberId = loaded?.myMemberId
+        val role = loaded?.role
+        return boardPosts.map { post ->
+            val actions = BoardPostRules.actionsFor(post, myMemberId, role)
+            val member = loaded?.members?.get(post.author.memberId)
+            BoardPostInfo(
+                id = post.id,
+                kind = post.kind,
+                author = BoardAuthorInfo(
+                    memberId = post.author.memberId,
+                    name = post.author.name,
+                    handle = post.author.handle.takeIf { it.isNotBlank() },
+                    avatarUrl = member?.avatarUrl ?: getAvatarUrl(post.author.avatarPath)
+                ),
+                content = post.content,
+                hasSpoilers = post.hasSpoilers,
+                createdAtEpochMillis = post.createdAt?.toInstant(TimeZone.UTC)?.toEpochMilliseconds(),
+                isEdited = post.editedAt != null,
+                isMine = myMemberId != null && post.author.memberId == myMemberId,
+                canEdit = BoardPostAction.EDIT in actions,
+                canDelete = BoardPostAction.DELETE in actions
+            )
+        }
+    }
+
+    private fun MemberListItemInfo.toAuthorInfo() = BoardAuthorInfo(
+        memberId = memberId,
+        name = name,
+        handle = handle.takeIf { it.isNotBlank() },
+        avatarUrl = avatarUrl
+    )
 
     private fun LoadedDiscussion.attendanceInfo(): DiscussionAttendanceInfo {
         val attendees = roster.responses.map { response ->

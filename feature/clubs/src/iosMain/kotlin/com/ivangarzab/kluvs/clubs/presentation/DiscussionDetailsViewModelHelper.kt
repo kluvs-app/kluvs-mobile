@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.clubs.domain.BoardPostRules
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 import kotlinx.datetime.LocalDateTime
@@ -21,6 +22,19 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
     fun onRefresh() = viewModel.onRefresh()
 
     fun onSetAttendance(status: AttendanceStatus) = viewModel.onSetAttendance(status)
+
+    // ── Board ─────────────────────────────────────────────────────────────────
+
+    fun onRetryBoard() = viewModel.onRetryBoard()
+    fun onLoadMoreBoard() = viewModel.onLoadMoreBoard()
+    fun onSubmitPost(content: String, hasSpoilers: Boolean) = viewModel.onSubmitPost(content, hasSpoilers)
+    fun onCloseComposer(text: String) = viewModel.onCloseComposer(text)
+    fun onDiscardPost() = viewModel.onDiscardPost()
+    fun onDeletePost() = viewModel.onDeletePost()
+    fun onToggleReady() = viewModel.onToggleReady()
+    fun onRevealSpoiler(postId: String) = viewModel.onRevealSpoiler(postId)
+    fun onHideSpoiler(postId: String) = viewModel.onHideSpoiler(postId)
+    fun onExpandPost(postId: String) = viewModel.onExpandPost(postId)
 
     fun onNoteChange(text: String) = viewModel.onNoteChange(text)
     fun onNoteFocusLost() = viewModel.onNoteFocusLost()
@@ -49,6 +63,16 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
     /** The autosave status line's age for a save at [savedAtEpochMillis], e.g. "just now", "5m". */
     fun savedAgeLabel(savedAtEpochMillis: Long, nowEpochMillis: Long): String =
         com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel(savedAtEpochMillis, nowEpochMillis)
+
+    /** A Board entry's time for [createdAtEpochMillis], e.g. "Just now", "5m", "Dec 4". */
+    fun postTimeLabel(createdAtEpochMillis: Long, nowEpochMillis: Long): String =
+        com.ivangarzab.kluvs.clubs.presentation.postTimeLabel(createdAtEpochMillis, nowEpochMillis)
+
+    /** Whether the composer's [text] can be posted: not empty after trimming, and within the limit. */
+    fun canPost(text: String): Boolean = BoardPostRules.isValidContent(text)
+
+    /** The most characters a post may have. */
+    fun postMaxLength(): Int = BoardPostRules.MAX_LENGTH
 
     // ── Private helpers ───────────────────────────────────────────────────────
 
