@@ -19,7 +19,7 @@ import kotlinx.datetime.toInstant
  * where kotlinx.datetime types do not bridge cleanly.
  */
 @Suppress("unused")
-class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
+class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDetailsModal>() {
 
     override val viewModel: ClubDetailsViewModel by viewModel()
 
@@ -80,13 +80,6 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     fun onLeaveClub() = viewModel.onLeaveClub()
     fun onConsumeLeftClubId() = viewModel.onConsumeLeftClubId()
     fun onTransferOwnership(newOwnerId: String) = viewModel.onTransferOwnership(newOwnerId)
-
-    // ── Sheets and dialogs ────────────────────────────────────────────────────
-
-    fun onOpenSheet(sheet: ClubDetailsSheet) = viewModel.onOpenSheet(sheet)
-    fun onDismissSheet() = viewModel.onDismissSheet()
-    fun onOpenDialog(dialog: ClubDetailsDialog) = viewModel.onOpenDialog(dialog)
-    fun onDismissDialog() = viewModel.onDismissDialog()
 
     // ── Date helpers ──────────────────────────────────────────────────────────
 

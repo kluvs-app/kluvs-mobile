@@ -14,7 +14,7 @@ import kotlinx.datetime.LocalDateTime
  * same as [ClubDetailsViewModelHelper].
  */
 @Suppress("unused")
-class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsState>() {
+class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsState, DiscussionDetailsModal>() {
 
     override val viewModel: DiscussionDetailsViewModel by viewModel()
 
@@ -42,13 +42,6 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
         viewModel.onUpdateDiscussion(title, location, dateIso?.toLocalDateTime())
     fun onDeleteDiscussion() = viewModel.onDeleteDiscussion()
     fun onConsumeDeletedDiscussionId() = viewModel.onConsumeDeletedDiscussionId()
-
-    // ── Sheets and dialogs ────────────────────────────────────────────────────
-
-    fun onOpenSheet(sheet: DiscussionDetailsSheet) = viewModel.onOpenSheet(sheet)
-    fun onDismissSheet() = viewModel.onDismissSheet()
-    fun onOpenDialog(dialog: DiscussionDetailsDialog) = viewModel.onOpenDialog(dialog)
-    fun onDismissDialog() = viewModel.onDismissDialog()
 
     // ── Date helpers ──────────────────────────────────────────────────────────
 

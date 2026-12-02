@@ -36,15 +36,14 @@ data class ClubDetailsState(
     val bookSearchError: String? = null,
     /** The book chosen (and registered, with a real server-assigned ID) for the session being created. */
     val selectedBook: Book? = null,
-    val isRegisteringBook: Boolean = false,
-    /** The bottom sheet on screen, if any. Opened with `onOpenSheet`, closed by `onDismissSheet` or a successful save. */
-    val activeSheet: ClubDetailsSheet? = null,
-    /** The confirmation dialog on screen, if any. It can sit on top of [activeSheet]. */
-    val activeDialog: ClubDetailsDialog? = null
+    val isRegisteringBook: Boolean = false
 )
 
-/** Bottom sheets on the Clubs list and club detail screens. At most one is open at a time. */
-sealed class ClubDetailsSheet {
+/** The Clubs list and club detail screens' modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
+sealed class ClubDetailsModal
+
+/** Bottom sheets on the Clubs list and club detail screens. */
+sealed class ClubDetailsSheet : ClubDetailsModal() {
     data object CreateClub : ClubDetailsSheet()
     data object JoinClub : ClubDetailsSheet()
     data object EditClub : ClubDetailsSheet()
@@ -57,8 +56,8 @@ sealed class ClubDetailsSheet {
     data class ChangeRole(val memberId: String) : ClubDetailsSheet()
 }
 
-/** Confirmation dialogs on the club detail screen. At most one is open at a time. */
-sealed class ClubDetailsDialog {
+/** Confirmation dialogs on the club detail screen. */
+sealed class ClubDetailsDialog : ClubDetailsModal() {
     data object DeleteClub : ClubDetailsDialog()
     data object LeaveClub : ClubDetailsDialog()
     data object EndSession : ClubDetailsDialog()

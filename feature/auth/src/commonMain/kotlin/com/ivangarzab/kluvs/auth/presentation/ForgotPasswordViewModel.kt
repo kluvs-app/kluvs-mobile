@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 class ForgotPasswordViewModel(
     private val validateCredentials: ValidateCredentialsUseCase,
     private val resetPassword: ResetPasswordUseCase,
-) : BaseViewModel<ForgotPasswordState>(ForgotPasswordState()) {
+) : BaseViewModel<ForgotPasswordState, Nothing>(ForgotPasswordState()) {
 
     fun onEmailFieldChanged(value: String) {
         updateState { it.copy(emailField = value, emailError = null) }

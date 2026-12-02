@@ -90,7 +90,7 @@ class DiscussionDetailsViewModel(
     private val getAvatarUrl: GetAvatarUrlUseCase,
     private val formatDateTime: FormatDateTimeUseCase,
     private val appScope: CoroutineScope,
-) : BaseViewModel<DiscussionDetailsState>(DiscussionDetailsState()) {
+) : BaseViewModel<DiscussionDetailsState, DiscussionDetailsModal>(DiscussionDetailsState()) {
 
     /**
      * What the last `GET /discussion` returned that the screen doesn't show as is: the inputs for
@@ -303,7 +303,7 @@ class DiscussionDetailsViewModel(
      */
     fun onSubmitPost(content: String, hasSpoilers: Boolean) {
         val id = discussionId ?: return
-        val sheet = currentState.activeSheet
+        val sheet = currentModal
         if (sheet != DiscussionDetailsSheet.ComposePost && sheet !is DiscussionDetailsSheet.EditPost) return
         // The sheet stays open while posting, so ignore a second tap on Post
         if (currentState.isOperationInProgress) return
@@ -331,7 +331,7 @@ class DiscussionDetailsViewModel(
                             )
                         }
                     }
-                    closeSheet(ifShowing = sheet)
+                    closeModal(ifShowing = sheet)
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Submit Board post. ${error.message}", error)
@@ -347,10 +347,10 @@ class DiscussionDetailsViewModel(
      * the composer reopens with, and an edit is simply dropped, leaving that draft alone.
      */
     fun onCloseComposer(content: String, hasSpoilers: Boolean) {
-        if (currentState.activeSheet == DiscussionDetailsSheet.ComposePost) {
+        if (currentModal == DiscussionDetailsSheet.ComposePost) {
             updateState { it.copy(postDraft = content, postDraftHasSpoilers = hasSpoilers) }
         }
-        onDismissSheet()
+        onDismissModal()
     }
 
     /**
@@ -358,8 +358,8 @@ class DiscussionDetailsViewModel(
      * the feed. It's marked as leaving before the call, so it animates out once gone.
      */
     fun onDeletePost() {
-        val dialog = currentState.activeDialog as? DiscussionDetailsDialog.DeletePost ?: return
-        onDismissDialog()
+        val dialog = currentModal as? DiscussionDetailsDialog.DeletePost ?: return
+        onDismissModal()
         viewModelScope.launch {
             updateState {
                 it.copy(isOperationInProgress = true, leavingPostIds = it.leavingPostIds + dialog.postId)
@@ -619,10 +619,10 @@ class DiscussionDetailsViewModel(
                     updateState {
                         it.copy(
                             isOperationInProgress = false,
-                            header = discussion.toHeader(loaded.bookTitle),
-                            activeSheet = if (it.activeSheet == DiscussionDetailsSheet.EditDiscussion) null else it.activeSheet
+                            header = discussion.toHeader(loaded.bookTitle)
                         )
                     }
+                    closeModal(ifShowing = DiscussionDetailsSheet.EditDiscussion)
                     send(ScreenEffect.ShowSnackbar.success("Discussion updated"))
                 }
                 .onFailure { error ->
@@ -638,7 +638,7 @@ class DiscussionDetailsViewModel(
      * back. The success snackbar belongs to the screen it returns to: this one is gone by then.
      */
     fun onDeleteDiscussion() {
-        onDismissDialog()
+        onDismissModal()
         val id = discussionId ?: return
         val role = loaded?.role ?: return
         viewModelScope.launch {
@@ -658,31 +658,6 @@ class DiscussionDetailsViewModel(
 
     fun onConsumeDeletedDiscussionId() {
         updateState { it.copy(deletedDiscussionId = null) }
-    }
-
-    // -------------------------------------------------------------------------
-    // Sheets and dialogs
-    // -------------------------------------------------------------------------
-
-    /** Closes [ifShowing] once its save succeeds, leaving alone a sheet the user swapped to meanwhile. */
-    private fun closeSheet(ifShowing: DiscussionDetailsSheet) {
-        updateState { if (it.activeSheet == ifShowing) it.copy(activeSheet = null) else it }
-    }
-
-    fun onOpenSheet(sheet: DiscussionDetailsSheet) {
-        updateState { it.copy(activeSheet = sheet) }
-    }
-
-    fun onDismissSheet() {
-        updateState { it.copy(activeSheet = null) }
-    }
-
-    fun onOpenDialog(dialog: DiscussionDetailsDialog) {
-        updateState { it.copy(activeDialog = dialog) }
-    }
-
-    fun onDismissDialog() {
-        updateState { it.copy(activeDialog = null) }
     }
 
     // -------------------------------------------------------------------------

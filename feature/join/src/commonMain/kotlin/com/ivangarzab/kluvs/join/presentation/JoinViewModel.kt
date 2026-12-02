@@ -24,7 +24,7 @@ class JoinViewModel(
     private val previewInvite: PreviewInviteUseCase,
     private val joinClub: JoinClubUseCase,
     private val observeIsAuthenticated: ObserveIsAuthenticatedUseCase
-) : BaseViewModel<JoinState>(JoinState()) {
+) : BaseViewModel<JoinState, Nothing>(JoinState()) {
 
     init {
         val isAuthenticatedFlow = observeIsAuthenticated()

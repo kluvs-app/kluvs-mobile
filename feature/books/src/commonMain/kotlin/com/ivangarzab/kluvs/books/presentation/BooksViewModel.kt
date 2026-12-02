@@ -25,7 +25,7 @@ class BooksViewModel(
     private val removeFromShelf: RemoveFromShelfUseCase,
     private val toggleLike: ToggleLikeUseCase,
     private val searchBooks: SearchBooksUseCase
-) : BaseViewModel<BooksState>(BooksState()) {
+) : BaseViewModel<BooksState, Nothing>(BooksState()) {
 
     fun loadShelf(forceRefresh: Boolean = false) {
         viewModelScope.launch {

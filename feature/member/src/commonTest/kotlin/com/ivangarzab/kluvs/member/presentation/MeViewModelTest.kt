@@ -487,7 +487,7 @@ class MeViewModelTest {
         )
         everySuspend { progressRepository.createProgress(any(), any(), any(), any(), any()) } returns Result.success(updatedProgress)
 
-        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+        viewModel.onOpenModal(MeSheet.UpdateProgress("s1"))
 
         // When
         viewModel.onSaveProgress("s1", ProgressType.PAGE, 100, null, false)
@@ -496,7 +496,7 @@ class MeViewModelTest {
         val item = viewModel.state.value.shelf.first { it.sessionId == "s1" }
         assertEquals("p1", item.ownProgress?.progressId)
         assertEquals("100 of 200 pages", item.ownProgress?.label)
-        assertNull(viewModel.state.value.activeSheet, "A successful save closes the progress sheet")
+        assertNull(viewModel.activeModal.value, "A successful save closes the progress sheet")
     }
 
     @Test
@@ -511,11 +511,11 @@ class MeViewModelTest {
         viewModel.loadUserData(userId)
         everySuspend { progressRepository.createProgress(any(), any(), any(), any(), any()) } returns
             Result.failure(AppError.Timeout)
-        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+        viewModel.onOpenModal(MeSheet.UpdateProgress("s1"))
 
         viewModel.onSaveProgress("s1", ProgressType.PAGE, 100, null, false)
 
-        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.state.value.activeSheet)
+        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.activeModal.value)
         assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
     }
 
@@ -538,40 +538,40 @@ class MeViewModelTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.success(log)
 
         // When
-        viewModel.onOpenSheet(MeSheet.ReadingLog)
+        viewModel.onOpenModal(MeSheet.ReadingLog)
 
         // Then
         val state = viewModel.state.value
-        assertEquals(MeSheet.ReadingLog, state.activeSheet)
+        assertEquals(MeSheet.ReadingLog, viewModel.activeModal.value)
         assertEquals(log, state.readingLog)
         assertFalse(state.isReadingLogLoading)
     }
 
     @Test
-    fun `onDismissSheet hides the reading log`() = runTest {
+    fun `onDismissModal hides the reading log`() = runTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.success(ReadingLog(emptyList(), emptyList()))
-        viewModel.onOpenSheet(MeSheet.ReadingLog)
+        viewModel.onOpenModal(MeSheet.ReadingLog)
 
-        viewModel.onDismissSheet()
+        viewModel.onDismissModal()
 
-        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
     fun `opening the progress sheet does not load the reading log`() = runTest {
-        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+        viewModel.onOpenModal(MeSheet.UpdateProgress("s1"))
 
-        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.state.value.activeSheet)
+        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.activeModal.value)
         verifySuspend(VerifyMode.not) { sessionRepository.getReadingLog() }
     }
 
     @Test
-    fun `onOpenDialog shows the sign-out confirmation and onDismissDialog hides it`() = runTest {
-        viewModel.onOpenDialog(MeDialog.SignOut)
-        assertEquals(MeDialog.SignOut, viewModel.state.value.activeDialog)
+    fun `onOpenModal shows the sign-out confirmation and onDismissModal hides it`() = runTest {
+        viewModel.onOpenModal(MeDialog.SignOut)
+        assertEquals(MeDialog.SignOut, viewModel.activeModal.value)
 
-        viewModel.onDismissDialog()
-        assertNull(viewModel.state.value.activeDialog)
+        viewModel.onDismissModal()
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
@@ -581,7 +581,7 @@ class MeViewModelTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.failure(AppError.Timeout)
 
         // When
-        viewModel.onOpenSheet(MeSheet.ReadingLog)
+        viewModel.onOpenModal(MeSheet.ReadingLog)
 
         // Then
         assertEquals(ScreenEffect.ShowSnackbar.error("That took too long. Please try again."), effects.single())

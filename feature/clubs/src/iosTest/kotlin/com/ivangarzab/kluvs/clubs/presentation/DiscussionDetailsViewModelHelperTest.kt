@@ -164,33 +164,15 @@ class DiscussionDetailsViewModelHelperTest {
     }
 
     @Test
-    fun `onOpenSheet and onDismissSheet pass through to the ViewModel`() = runTest {
-        helper.onOpenSheet(DiscussionDetailsSheet.Roster)
-        assertEquals(DiscussionDetailsSheet.Roster, viewModel.state.value.activeSheet)
-
-        helper.onDismissSheet()
-        assertNull(viewModel.state.value.activeSheet)
-    }
-
-    @Test
     fun `onCloseComposer keeps the new post draft in the ViewModel`() = runTest {
-        helper.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        helper.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
         helper.onCloseComposer(content = "Half a thought", hasSpoilers = true)
 
         val state = viewModel.state.value
-        assertNull(state.activeSheet)
+        assertNull(viewModel.activeModal.value)
         assertEquals("Half a thought", state.postDraft)
         assertTrue(state.postDraftHasSpoilers)
-    }
-
-    @Test
-    fun `onOpenDialog and onDismissDialog pass through to the ViewModel`() = runTest {
-        helper.onOpenDialog(DiscussionDetailsDialog.DeleteDiscussion)
-        assertEquals(DiscussionDetailsDialog.DeleteDiscussion, viewModel.state.value.activeDialog)
-
-        helper.onDismissDialog()
-        assertNull(viewModel.state.value.activeDialog)
     }
 
     @Test

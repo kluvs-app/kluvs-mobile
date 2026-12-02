@@ -8,7 +8,7 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
  * Wraps the shared ViewModel so SwiftUI can observe state and invoke actions.
  */
 @Suppress("unused")
-class SettingsViewModelHelper : BaseViewModelHelper<SettingsState>() {
+class SettingsViewModelHelper : BaseViewModelHelper<SettingsState, SettingsModal>() {
 
     override val viewModel: SettingsViewModel by viewModel()
 
@@ -23,14 +23,6 @@ class SettingsViewModelHelper : BaseViewModelHelper<SettingsState>() {
     fun uploadAvatar(imageData: ByteArray) = viewModel.uploadAvatar(imageData)
 
     fun onAvatarPickFailed(reason: String?) = viewModel.onAvatarPickFailed(reason)
-
-    fun onOpenSheet(sheet: SettingsSheet) = viewModel.onOpenSheet(sheet)
-
-    fun onDismissSheet() = viewModel.onDismissSheet()
-
-    fun onOpenDialog(dialog: SettingsDialog) = viewModel.onOpenDialog(dialog)
-
-    fun onDismissDialog() = viewModel.onDismissDialog()
 
     fun onNewPasswordFieldChanged(value: String) = viewModel.onNewPasswordFieldChanged(value)
 
