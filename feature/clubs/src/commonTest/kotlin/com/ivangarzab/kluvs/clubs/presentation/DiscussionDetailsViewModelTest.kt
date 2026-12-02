@@ -850,34 +850,71 @@ class DiscussionDetailsViewModelTest {
     }
 
     @Test
-    fun `closing the composer with text asks to discard and closing it empty does not`() = runTest {
+    fun `closing the new post composer keeps the text and spoiler switch as a draft`() = runTest {
         loadWith(detail())
         viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
 
-        viewModel.onCloseComposer("Half a thought")
-        assertEquals(DiscussionDetailsDialog.DiscardPost, viewModel.state.value.activeDialog)
-        assertEquals(DiscussionDetailsSheet.ComposePost, viewModel.state.value.activeSheet)
+        viewModel.onCloseComposer("Half a thought", hasSpoilers = true)
 
-        viewModel.onDiscardPost()
-        assertNull(viewModel.state.value.activeDialog)
-        assertNull(viewModel.state.value.activeSheet)
+        var state = viewModel.state.value
+        assertNull(state.activeSheet)
+        assertNull(state.activeDialog)
+        assertEquals("Half a thought", state.postDraft)
+        assertTrue(state.postDraftHasSpoilers)
 
         viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
-        viewModel.onCloseComposer("  ")
-        assertNull(viewModel.state.value.activeDialog)
-        assertNull(viewModel.state.value.activeSheet)
+
+        state = viewModel.state.value
+        assertEquals(DiscussionDetailsSheet.ComposePost, state.activeSheet)
+        assertEquals("Half a thought", state.postDraft)
+        assertTrue(state.postDraftHasSpoilers)
     }
 
     @Test
-    fun `closing an unchanged edit does not ask to discard`() = runTest {
+    fun `posting clears the draft`() = runTest {
+        loadWith(detail())
+        everySuspend { boardRepository.createPost(DISCUSSION_ID, "Hello", true) } returns
+            Result.success(boardPost("p2", authorId = "m1", content = "Hello"))
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onCloseComposer("Hello", hasSpoilers = true)
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        viewModel.onSubmitPost("Hello", hasSpoilers = true)
+
+        val state = viewModel.state.value
+        assertEquals("", state.postDraft)
+        assertFalse(state.postDraftHasSpoilers)
+    }
+
+    @Test
+    fun `a failed post keeps the draft`() = runTest {
+        loadWith(detail())
+        everySuspend { boardRepository.createPost(any(), any(), any()) } returns Result.failure(AppError.ServerError)
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onCloseComposer("Hello", hasSpoilers = false)
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        viewModel.onSubmitPost("Hello", hasSpoilers = false)
+
+        assertEquals("Hello", viewModel.state.value.postDraft)
+    }
+
+    @Test
+    fun `closing an edit just closes and leaves the new post draft alone`() = runTest {
         boardReturns(page(boardPost("p1", authorId = "m1", content = "Original")))
         loadWith(detail())
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onCloseComposer("My draft", hasSpoilers = true)
         viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p1"))
 
-        viewModel.onCloseComposer("Original")
+        viewModel.onCloseComposer("Original but changed", hasSpoilers = false)
 
-        assertNull(viewModel.state.value.activeDialog)
-        assertNull(viewModel.state.value.activeSheet)
+        val state = viewModel.state.value
+        assertNull(state.activeSheet)
+        assertNull(state.activeDialog)
+        assertEquals("My draft", state.postDraft)
+        assertTrue(state.postDraftHasSpoilers)
+        assertEquals("Original", state.posts.single().content)
     }
 
     @Test
@@ -906,6 +943,103 @@ class DiscussionDetailsViewModelTest {
         val state = viewModel.state.value
         assertFalse(state.myReady)
         assertEquals(listOf("r2"), state.posts.map { it.id })
+    }
+
+    @Test
+    fun `a new post and Ready on animate in`() = runTest {
+        boardReturns(page(boardPost("p1")))
+        loadWith(detail())
+        everySuspend { boardRepository.createPost(DISCUSSION_ID, "Hello", false) } returns
+            Result.success(boardPost("p2", authorId = "m1", content = "Hello"))
+        everySuspend { boardRepository.setReady(DISCUSSION_ID) } returns
+            Result.success(boardPost("r1", authorId = "m1", kind = BoardPostKind.READY))
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+
+        var before = viewModel.state.value.posts
+        viewModel.onSubmitPost("Hello", hasSpoilers = false)
+        assertTrue(viewModel.state.value.animatesBoardChange(from = before))
+
+        before = viewModel.state.value.posts
+        viewModel.onToggleReady()
+        assertTrue(viewModel.state.value.animatesBoardChange(from = before))
+        assertEquals(setOf("p2", "r1"), viewModel.state.value.enteringPostIds)
+    }
+
+    @Test
+    fun `a deleted post is marked as leaving before the call and animates out`() = runTest {
+        boardReturns(page(boardPost("p1", authorId = "m1"), boardPost("p2")))
+        loadWith(detail())
+        val response = CompletableDeferred<Result<Unit>>()
+        everySuspend { boardRepository.deletePost("p1") } calls { response.await() }
+        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+        val before = viewModel.state.value.posts
+
+        viewModel.onDeletePost()
+        assertEquals(setOf("p1"), viewModel.state.value.leavingPostIds)
+        assertEquals(listOf("p1", "p2"), viewModel.state.value.posts.map { it.id })
+
+        response.complete(Result.success(Unit))
+        assertEquals(listOf("p2"), viewModel.state.value.posts.map { it.id })
+        assertTrue(viewModel.state.value.animatesBoardChange(from = before))
+    }
+
+    @Test
+    fun `a failed delete unmarks the post`() = runTest {
+        boardReturns(page(boardPost("p1", authorId = "m1")))
+        loadWith(detail())
+        everySuspend { boardRepository.deletePost("p1") } returns Result.failure(AppError.ServerError)
+        viewModel.onOpenDialog(DiscussionDetailsDialog.DeletePost("p1"))
+
+        viewModel.onDeletePost()
+
+        assertTrue(viewModel.state.value.leavingPostIds.isEmpty())
+    }
+
+    @Test
+    fun `Ready off animates my entry out and a failed one unmarks it`() = runTest {
+        boardReturns(page(boardPost("r1", authorId = "m1", kind = BoardPostKind.READY), myReady = true))
+        loadWith(detail())
+        everySuspend { boardRepository.clearReady(DISCUSSION_ID) } returns Result.failure(AppError.ServerError)
+
+        viewModel.onToggleReady()
+        assertTrue(viewModel.state.value.leavingPostIds.isEmpty())
+
+        everySuspend { boardRepository.clearReady(DISCUSSION_ID) } returns Result.success(Unit)
+        val before = viewModel.state.value.posts
+        viewModel.onToggleReady()
+
+        assertTrue(viewModel.state.value.posts.isEmpty())
+        assertTrue(viewModel.state.value.animatesBoardChange(from = before))
+    }
+
+    @Test
+    fun `refresh paging and edits never animate`() = runTest {
+        boardReturns(page(boardPost("p1", authorId = "m1"), nextCursor = "c1"))
+        boardReturns(page(boardPost("p2")), cursor = "c1")
+        loadWith(detail())
+        everySuspend { boardRepository.createPost(DISCUSSION_ID, "Hello", false) } returns
+            Result.success(boardPost("p3", authorId = "m1", content = "Hello"))
+        everySuspend { boardRepository.updatePost("p1", "Changed", false) } returns
+            Result.success(boardPost("p1", authorId = "m1", content = "Changed"))
+        viewModel.onOpenSheet(DiscussionDetailsSheet.ComposePost)
+        viewModel.onSubmitPost("Hello", hasSpoilers = false)
+
+        var before = viewModel.state.value.posts
+        viewModel.onLoadMoreBoard()
+        assertFalse(viewModel.state.value.animatesBoardChange(from = before))
+
+        viewModel.onOpenSheet(DiscussionDetailsSheet.EditPost("p1"))
+        before = viewModel.state.value.posts
+        viewModel.onSubmitPost("Changed", hasSpoilers = false)
+        assertFalse(viewModel.state.value.animatesBoardChange(from = before))
+
+        boardReturns(page(boardPost("p4"), boardPost("p1", authorId = "m1")))
+        before = viewModel.state.value.posts
+        viewModel.onRefresh()
+        val state = viewModel.state.value
+        assertFalse(state.animatesBoardChange(from = before))
+        assertTrue(state.enteringPostIds.isEmpty())
+        assertTrue(state.leavingPostIds.isEmpty())
     }
 
     @Test

@@ -3,14 +3,12 @@ package com.ivangarzab.kluvs.ui.clubs
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,11 +26,11 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 /**
  * The Board's composer (design-system/docs/posts.md § 4, mobile): a sheet titled "New Post" (or
  * "Edit Post", with "Save"), the post's field with its character counter, the "Contains spoilers"
- * switch, and Cancel / Post. Post is disabled while the text is empty or over the limit.
+ * switch, and Close / Post. Post is disabled while the text is empty or over the limit.
  *
- * Every way of closing (Cancel, swipe down, back, a tap outside) goes through [onClose] with the
- * text, so the screen can ask "Discard this post?" first; the sheet stays up until the screen
- * closes it. A successful [onSubmit] closes it from the ViewModel too.
+ * Every way of closing (Close, swipe down, back, a tap outside) goes through [onClose] with the
+ * text and switch, which a new post keeps as its draft. It never asks first. A successful
+ * [onSubmit] closes it from the ViewModel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,36 +40,24 @@ fun PostComposerSheet(
     initialHasSpoilers: Boolean,
     isSubmitting: Boolean,
     onSubmit: (content: String, hasSpoilers: Boolean) -> Unit,
-    onClose: (content: String) -> Unit,
+    onClose: (content: String, hasSpoilers: Boolean) -> Unit,
 ) {
     var content by rememberSaveable { mutableStateOf(initialContent) }
     var hasSpoilers by rememberSaveable { mutableStateOf(initialHasSpoilers) }
-    val currentContent by rememberUpdatedState(content)
-    val currentOnClose by rememberUpdatedState(onClose)
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-        // Swipe down, back and a tap outside all try to hide the sheet: hand that to the screen
-        confirmValueChange = { target ->
-            if (target == SheetValue.Hidden) {
-                currentOnClose(currentContent)
-                false
-            } else {
-                true
-            }
-        },
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     BottomSheet(
         header = if (isEditing) "Edit Post" else "New Post",
-        onDismiss = { onClose(content) },
+        onDismiss = { onClose(content, hasSpoilers) },
         sheetState = sheetState,
         footer = {
             BottomSheetFooter(
                 actionLabel = if (isEditing) "Save" else "Post",
                 onAction = { onSubmit(content, hasSpoilers) },
-                onCancel = { onClose(content) },
+                onCancel = { onClose(content, hasSpoilers) },
+                cancelLabel = "Close",
                 actionEnabled = !isSubmitting && BoardPostRules.isValidContent(content),
             )
         },

@@ -23,6 +23,11 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     @Published var me: Shared.BoardAuthorInfo? = nil
     @Published var revealedSpoilerIds: Set<String> = []
     @Published var expandedPostIds: Set<String> = []
+    /// Counts the Board changes that animate (the reader's own adds and removes); the view
+    /// animates the feed whenever it changes, and nothing else does.
+    @Published var animatedBoardChanges: Int = 0
+    @Published var postDraft: String = ""
+    @Published var postDraftHasSpoilers: Bool = false
     @Published var note: String = ""
     @Published var noteStatus: Shared.NoteSaveStatus = Shared.NoteSaveStatus.Idle.shared
     @Published var isOperationInProgress: Bool = false
@@ -53,6 +58,7 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
                 self.header = state.header
                 self.attendance = state.attendance
                 self.canManage = state.canManage
+                if state.animatesBoardChange(from: self.posts) { self.animatedBoardChanges += 1 }
                 self.posts = state.posts
                 self.nextCursor = state.nextCursor
                 self.isLoadingBoard = state.isLoadingBoard
@@ -62,6 +68,8 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
                 self.me = state.me
                 self.revealedSpoilerIds = state.revealedSpoilerIds
                 self.expandedPostIds = state.expandedPostIds
+                self.postDraft = state.postDraft
+                self.postDraftHasSpoilers = state.postDraftHasSpoilers
                 self.note = state.note
                 self.noteStatus = state.noteStatus
                 self.isOperationInProgress = state.isOperationInProgress
@@ -83,8 +91,7 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     func onRetryBoard() { helper.onRetryBoard() }
     func onLoadMoreBoard() { helper.onLoadMoreBoard() }
     func onSubmitPost(content: String, hasSpoilers: Bool) { helper.onSubmitPost(content: content, hasSpoilers: hasSpoilers) }
-    func onCloseComposer(text: String) { helper.onCloseComposer(text: text) }
-    func onDiscardPost() { helper.onDiscardPost() }
+    func onCloseComposer(content: String, hasSpoilers: Bool) { helper.onCloseComposer(content: content, hasSpoilers: hasSpoilers) }
     func onDeletePost() { helper.onDeletePost() }
     func onToggleReady() { helper.onToggleReady() }
     func onRevealSpoiler(_ postId: String) { helper.onRevealSpoiler(postId: postId) }

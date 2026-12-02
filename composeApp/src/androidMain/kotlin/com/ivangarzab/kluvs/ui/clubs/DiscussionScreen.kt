@@ -1,5 +1,7 @@
 package com.ivangarzab.kluvs.ui.clubs
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,6 +33,7 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -44,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.clubs.presentation.AttendeeInfo
 import com.ivangarzab.kluvs.clubs.presentation.BoardAuthorInfo
@@ -79,6 +83,8 @@ import com.ivangarzab.kluvs.designsystem.components.posts.Post
 import com.ivangarzab.kluvs.designsystem.components.posts.ReadyEntry
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
+import com.ivangarzab.kluvs.designsystem.theme.motionDurationScreenMs
+import com.ivangarzab.kluvs.designsystem.theme.motionEasingDefault
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
@@ -95,6 +101,14 @@ private const val SAVED_AGE_TICK_MS = 30_000L
 
 /** How many entries before the end of the Board the next page starts loading. */
 private const val BOARD_PREFETCH_DISTANCE = 5
+
+/**
+ * Board entries the reader adds or removes fade in or out while their neighbours slide
+ * (design-system/docs/posts.md § Motion). Compose scales these by the system's animator duration
+ * scale, so with animations removed they appear and disappear at once.
+ */
+private val BoardEntryFadeSpec: FiniteAnimationSpec<Float> = tween(motionDurationScreenMs, easing = motionEasingDefault)
+private val BoardEntrySlideSpec: FiniteAnimationSpec<IntOffset> = tween(motionDurationScreenMs, easing = motionEasingDefault)
 
 private const val BOARD_TAB = 0
 private const val NOTES_TAB = 1
@@ -157,7 +171,6 @@ fun DiscussionScreen(
             onExpandPost = viewModel::onExpandPost,
             onSubmitPost = viewModel::onSubmitPost,
             onCloseComposer = viewModel::onCloseComposer,
-            onDiscardPost = viewModel::onDiscardPost,
             onDeletePost = viewModel::onDeletePost,
             onNoteChange = viewModel::onNoteChange,
             onNoteFocusLost = viewModel::onNoteFocusLost,
@@ -191,8 +204,7 @@ fun DiscussionScreenContent(
     onHideSpoiler: (String) -> Unit = {},
     onExpandPost: (String) -> Unit = {},
     onSubmitPost: (content: String, hasSpoilers: Boolean) -> Unit = { _, _ -> },
-    onCloseComposer: (content: String) -> Unit = {},
-    onDiscardPost: () -> Unit = {},
+    onCloseComposer: (content: String, hasSpoilers: Boolean) -> Unit = { _, _ -> },
     onDeletePost: () -> Unit = {},
     onNoteChange: (String) -> Unit = {},
     onNoteFocusLost: () -> Unit = {},
@@ -204,6 +216,7 @@ fun DiscussionScreenContent(
     onDismissDialog: () -> Unit = {},
 ) {
     val header = state.header
+    val animatesBoardChange = rememberAnimatesBoardChange(state)
 
     Column(modifier = modifier.background(color = KluvsTheme.colors.background)) {
         if (state.isOperationInProgress) {
@@ -295,6 +308,7 @@ fun DiscussionScreenContent(
                                 state = state,
                                 isPast = header.isPast,
                                 nowEpochMillis = now,
+                                animatesBoardChange = animatesBoardChange,
                                 onRetryBoard = onRetryBoard,
                                 onToggleReady = onToggleReady,
                                 onRevealSpoiler = onRevealSpoiler,
@@ -337,8 +351,8 @@ fun DiscussionScreenContent(
         )
         DiscussionDetailsSheet.ComposePost -> PostComposerSheet(
             isEditing = false,
-            initialContent = "",
-            initialHasSpoilers = false,
+            initialContent = state.postDraft,
+            initialHasSpoilers = state.postDraftHasSpoilers,
             isSubmitting = state.isOperationInProgress,
             onSubmit = onSubmitPost,
             onClose = onCloseComposer,
@@ -374,16 +388,24 @@ fun DiscussionScreenContent(
             onConfirm = onDeletePost,
             onDismiss = onDismissDialog
         )
-        DiscussionDetailsDialog.DiscardPost -> ConfirmationDialog(
-            title = "Discard this post?",
-            message = "What you wrote will be lost.",
-            confirmLabel = "Discard",
-            isDestructive = true,
-            onConfirm = onDiscardPost,
-            onDismiss = onDismissDialog
-        )
         null -> Unit
     }
+}
+
+/** The Board's entries as last drawn, to tell a reader's own add or remove from any other change. */
+private class DrawnBoard(var posts: List<BoardPostInfo>)
+
+/**
+ * Whether this composition's change to the Board is the reader's own add or remove, so the
+ * neighbouring entries slide into place. False on every later composition, so an edit, a "Read
+ * more" or a refresh moves them at once.
+ */
+@Composable
+private fun rememberAnimatesBoardChange(state: DiscussionDetailsState): Boolean {
+    val drawn = remember { DrawnBoard(state.posts) }
+    val animates = state.animatesBoardChange(from = drawn.posts)
+    SideEffect { drawn.posts = state.posts }
+    return animates
 }
 
 /** Title, then one row each for the date, the location (left out when there is none) and the book. */
@@ -474,11 +496,15 @@ private fun DiscussionTabStrip(
  * Ready row (gone once the discussion is past), then the feed, newest first. Only this tab waits
  * for the Board, with the spinner in its place; a failure shows a section-level error with the
  * composer and Ready row hidden.
+ *
+ * Entries the reader adds or removes animate (design-system/docs/posts.md § Motion);
+ * [animatesBoardChange] says this composition holds such a change.
  */
 private fun LazyListScope.boardItems(
     state: DiscussionDetailsState,
     isPast: Boolean,
     nowEpochMillis: Long,
+    animatesBoardChange: Boolean,
     onRetryBoard: () -> Unit,
     onToggleReady: () -> Unit,
     onRevealSpoiler: (String) -> Unit,
@@ -503,6 +529,7 @@ private fun LazyListScope.boardItems(
                 ComposerTrigger(
                     author = state.me?.toPostAuthor(isOwn = true),
                     onClick = { onOpenSheet(DiscussionDetailsSheet.ComposePost) },
+                    draft = state.postDraft,
                 )
             }
             if (!isPast) {
@@ -521,7 +548,14 @@ private fun LazyListScope.boardItems(
             } else {
                 item(key = "feed-gap") { Spacer(modifier = Modifier.height(8.dp)) }
                 itemsIndexed(state.posts, key = { _, post -> post.id }) { index, post ->
-                    Column {
+                    Column(
+                        modifier = Modifier.animateItem(
+                            fadeInSpec = BoardEntryFadeSpec.takeIf { post.id in state.enteringPostIds },
+                            placementSpec = BoardEntrySlideSpec.takeIf { animatesBoardChange },
+                            // Set before the removal lands: a leaving entry is marked while its call runs
+                            fadeOutSpec = BoardEntryFadeSpec.takeIf { post.id in state.leavingPostIds },
+                        )
+                    ) {
                         // A divider between entries, not above the first one
                         if (index > 0) HorizontalDivider(color = KluvsTheme.colors.divider)
                         BoardEntry(

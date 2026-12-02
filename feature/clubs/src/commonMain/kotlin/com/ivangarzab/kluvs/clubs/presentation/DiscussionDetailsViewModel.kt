@@ -254,7 +254,10 @@ class DiscussionDetailsViewModel(
                             nextCursor = page.nextCursor,
                             myReady = page.myReady,
                             isLoadingBoard = false,
-                            boardError = null
+                            boardError = null,
+                            // A load or refresh never animates its entries in or out
+                            enteringPostIds = emptySet(),
+                            leavingPostIds = emptySet()
                         )
                     }
                 }
@@ -294,8 +297,9 @@ class DiscussionDetailsViewModel(
 
     /**
      * Posts the composer's text: a new post from [DiscussionDetailsSheet.ComposePost], or the
-     * edited one from [DiscussionDetailsSheet.EditPost]. A new post goes at the top, an edited one
-     * is replaced in place, and the sheet closes. A failure keeps the sheet and its text.
+     * edited one from [DiscussionDetailsSheet.EditPost]. A new post goes at the top (animating in)
+     * and clears the draft; an edited one is replaced in place. Then the sheet closes. A failure
+     * keeps the sheet and its text.
      */
     fun onSubmitPost(content: String, hasSpoilers: Boolean) {
         val id = discussionId ?: return
@@ -312,12 +316,21 @@ class DiscussionDetailsViewModel(
             }
             result
                 .onSuccess { post ->
-                    boardPosts = if (sheet is DiscussionDetailsSheet.EditPost) {
-                        boardPosts.map { if (it.id == post.id) post else it }
+                    if (sheet is DiscussionDetailsSheet.EditPost) {
+                        boardPosts = boardPosts.map { if (it.id == post.id) post else it }
+                        updateState { it.copy(isOperationInProgress = false, posts = boardInfo()) }
                     } else {
-                        listOf(post) + boardPosts.filterNot { it.id == post.id }
+                        boardPosts = listOf(post) + boardPosts.filterNot { it.id == post.id }
+                        updateState {
+                            it.copy(
+                                isOperationInProgress = false,
+                                posts = boardInfo(),
+                                enteringPostIds = it.enteringPostIds + post.id,
+                                postDraft = "",
+                                postDraftHasSpoilers = false
+                            )
+                        }
                     }
-                    updateState { it.copy(isOperationInProgress = false, posts = boardInfo()) }
                     closeSheet(ifShowing = sheet)
                 }
                 .onFailure { error ->
@@ -329,33 +342,28 @@ class DiscussionDetailsViewModel(
     }
 
     /**
-     * The composer is closing (Cancel, swipe down, back) with [text] in it. Unsaved text asks first
-     * with [DiscussionDetailsDialog.DiscardPost]; otherwise the sheet just closes.
+     * The composer is closing (Close, swipe down, back, a tap outside) with [content] and
+     * [hasSpoilers] in it. It never asks first: a new post's text and switch are kept as the draft
+     * the composer reopens with, and an edit is simply dropped, leaving that draft alone.
      */
-    fun onCloseComposer(text: String) {
-        val original = when (val sheet = currentState.activeSheet) {
-            is DiscussionDetailsSheet.EditPost -> boardPosts.find { it.id == sheet.postId }?.content.orEmpty()
-            else -> ""
+    fun onCloseComposer(content: String, hasSpoilers: Boolean) {
+        if (currentState.activeSheet == DiscussionDetailsSheet.ComposePost) {
+            updateState { it.copy(postDraft = content, postDraftHasSpoilers = hasSpoilers) }
         }
-        if (text.trim() == original.trim()) {
-            onDismissSheet()
-        } else {
-            onOpenDialog(DiscussionDetailsDialog.DiscardPost)
-        }
-    }
-
-    /** "Discard this post?" confirmed: closes the dialog and the composer, dropping the text. */
-    fun onDiscardPost() {
-        onDismissDialog()
         onDismissSheet()
     }
 
-    /** Deletes the post that [DiscussionDetailsDialog.DeletePost] asked about, then removes it from the feed. */
+    /**
+     * Deletes the post that [DiscussionDetailsDialog.DeletePost] asked about, then removes it from
+     * the feed. It's marked as leaving before the call, so it animates out once gone.
+     */
     fun onDeletePost() {
         val dialog = currentState.activeDialog as? DiscussionDetailsDialog.DeletePost ?: return
         onDismissDialog()
         viewModelScope.launch {
-            updateState { it.copy(isOperationInProgress = true) }
+            updateState {
+                it.copy(isOperationInProgress = true, leavingPostIds = it.leavingPostIds + dialog.postId)
+            }
             deleteBoardPost(dialog.postId)
                 .onSuccess { removePost(dialog.postId) }
                 .onFailure { error ->
@@ -365,6 +373,7 @@ class DiscussionDetailsViewModel(
                     if (error.toAppError() is AppError.NotFound) {
                         removePost(dialog.postId)
                     } else {
+                        updateState { it.copy(leavingPostIds = it.leavingPostIds - dialog.postId) }
                         send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                     }
                 }
@@ -384,33 +393,48 @@ class DiscussionDetailsViewModel(
     }
 
     /**
-     * The Ready pill: on adds the member's Ready entry at the top of the feed, off removes it. A 409
-     * means the discussion just started: it reloads the discussion, which hides the Ready row, and
-     * leaves the entry as it was.
+     * The Ready pill: on adds the member's Ready entry at the top of the feed, off removes it; both
+     * animate. A 409 means the discussion just started: it reloads the discussion, which hides the
+     * Ready row, and leaves the entry as it was.
      */
     fun onToggleReady() {
         val id = discussionId ?: return
         if (isSettingReady) return
         isSettingReady = true
         val turningOn = !currentState.myReady
+        val myMemberId = loaded?.myMemberId
+        val myReadyIds = boardPosts
+            .filter { it.kind == BoardPostKind.READY && it.author.memberId == myMemberId }
+            .map { it.id }
+            .toSet()
         viewModelScope.launch {
             val result = if (turningOn) {
                 setReady(id).map { entry ->
                     boardPosts = listOf(entry) + boardPosts.filterNot { it.id == entry.id }
+                    setOf(entry.id)
                 }
             } else {
+                // Marked before the call so the entry can animate out once gone
+                updateState { it.copy(leavingPostIds = it.leavingPostIds + myReadyIds) }
                 clearReady(id).map {
-                    val myMemberId = loaded?.myMemberId
-                    boardPosts = boardPosts.filterNot {
-                        it.kind == BoardPostKind.READY && it.author.memberId == myMemberId
-                    }
+                    boardPosts = boardPosts.filterNot { it.id in myReadyIds }
+                    emptySet<String>()
                 }
             }
             isSettingReady = false
             result
-                .onSuccess { updateState { it.copy(myReady = turningOn, posts = boardInfo()) } }
+                .onSuccess { added ->
+                    updateState {
+                        it.copy(
+                            myReady = turningOn,
+                            posts = boardInfo(),
+                            enteringPostIds = it.enteringPostIds + added
+                        )
+                    }
+                }
                 .onFailure { error ->
                     Bark.e("Operation failed: Set ready. ${error.message}", error)
+                    updateState { it.copy(leavingPostIds = it.leavingPostIds - myReadyIds) }
                     if (error.toAppError() is AppError.Conflict) {
                         fetch(id, forceRefresh = true, showsRefreshing = false)
                     } else {

@@ -40,6 +40,20 @@ data class DiscussionDetailsState(
     val revealedSpoilerIds: Set<String> = emptySet(),
     /** Long posts this reader expanded with "Read more". In memory only. */
     val expandedPostIds: Set<String> = emptySet(),
+    /**
+     * Board entries the reader's own action added (Ready on, a new post): they animate in. Emptied
+     * when the Board's first page loads again, so a refresh never animates.
+     */
+    val enteringPostIds: Set<String> = emptySet(),
+    /**
+     * Board entries the reader's own action is removing (Ready off, a deleted post), marked before
+     * the call so they can animate out once gone. A failed call unmarks them.
+     */
+    val leavingPostIds: Set<String> = emptySet(),
+    /** The new post's text, kept when the composer closes without posting. In memory only. */
+    val postDraft: String = "",
+    /** The new post's "Contains spoilers" switch, kept with [postDraft]. */
+    val postDraftHasSpoilers: Boolean = false,
     /** What's in the My Notes field. */
     val note: String = "",
     val noteStatus: NoteSaveStatus = NoteSaveStatus.Idle,
@@ -53,7 +67,20 @@ data class DiscussionDetailsState(
     val isNotFound: Boolean = false,
     val activeSheet: DiscussionDetailsSheet? = null,
     val activeDialog: DiscussionDetailsDialog? = null
-)
+) {
+    /**
+     * Whether going from the [from] posts to [posts] adds an entry in [enteringPostIds] or removes
+     * one in [leavingPostIds]: the reader's own add or remove, which animates. Loads, refreshes,
+     * paging and edits in place never do.
+     */
+    fun animatesBoardChange(from: List<BoardPostInfo>): Boolean {
+        if (from === posts) return false
+        val before = from.mapTo(HashSet()) { it.id }
+        val after = posts.mapTo(HashSet()) { it.id }
+        return enteringPostIds.any { it in after && it !in before } ||
+            leavingPostIds.any { it in before && it !in after }
+    }
+}
 
 /** Bottom sheets on the Discussion screen. At most one is open at a time. */
 sealed class DiscussionDetailsSheet {
@@ -70,8 +97,6 @@ sealed class DiscussionDetailsDialog {
     data object DeleteDiscussion : DiscussionDetailsDialog()
     /** "Delete this post?" for the Board post [postId]. */
     data class DeletePost(val postId: String) : DiscussionDetailsDialog()
-    /** "Discard this post?" when the composer closes with unsaved text. */
-    data object DiscardPost : DiscussionDetailsDialog()
 }
 
 /** Where the My Notes autosave stands. Nothing shows before the first edit ([Idle]). */

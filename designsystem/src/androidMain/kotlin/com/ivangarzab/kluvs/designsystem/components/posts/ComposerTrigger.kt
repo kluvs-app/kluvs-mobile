@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
@@ -26,15 +27,18 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 /**
  * The Composer trigger at the top of a Board (design-system/docs/posts.md § 4): the member's own
  * avatar and "Share a thought about this discussion…" on a card block. Tapping it opens the
- * composer sheet.
+ * composer sheet. While a draft exists, it shows the start of the draft in place of the
+ * placeholder: one line, truncated with an ellipsis.
  *
  * @param author the member writing, or null while they aren't known (the avatar is left out)
+ * @param draft the unposted text kept from the composer; blank shows the placeholder
  */
 @Composable
 fun ComposerTrigger(
     author: PostAuthor?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    draft: String = "",
 ) {
     Row(
         modifier = modifier
@@ -56,12 +60,17 @@ fun ComposerTrigger(
             )
         }
         Text(
-            text = "Share a thought about this discussion…",
+            text = if (draft.isBlank()) "Share a thought about this discussion…" else draft.toDraftLine(),
             style = KluvsTheme.typography.body.medium,
             color = KluvsTheme.colors.placeholder,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
+
+/** The draft on one line: line breaks become spaces, so the ellipsis shows there's more. */
+private fun String.toDraftLine(): String = trim().replace(Regex("\\s+"), " ")
 
 @PreviewLightDark
 @Composable
@@ -73,5 +82,11 @@ private fun Preview_ComposerTrigger() = KluvsTheme {
             onClick = { taps++ },
         )
         ComposerTrigger(author = null, onClick = { taps++ }, modifier = Modifier.padding(top = 12.dp))
+        ComposerTrigger(
+            author = PostAuthor(id = "1", name = "Me", handle = "me", avatarUrl = null, isOwn = true),
+            onClick = { taps++ },
+            modifier = Modifier.padding(top = 12.dp),
+            draft = "The desert chapters are the best part of the whole book,\nand here's why.",
+        )
     }
 }

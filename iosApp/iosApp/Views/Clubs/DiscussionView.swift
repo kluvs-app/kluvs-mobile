@@ -23,12 +23,17 @@ private extension DiscussionDetailsViewModelWrapper {
         Binding(get: { self.activeDialog == dialog }, set: { _ in })
     }
 
-    /// The composer, new or editing. Every way of closing it (scrim, drag, Cancel) goes through
-    /// `onCloseComposer`, which asks "Discard this post?" first when there's unsaved text.
-    func isShowingComposer(text: @escaping () -> String) -> Binding<Bool> {
+    /// The composer, new or editing. Every way of closing it (scrim, drag, Close) goes through
+    /// `onCloseComposer`, which keeps a new post's text and switch as its draft.
+    func isShowingComposer(content: @escaping () -> (text: String, hasSpoilers: Bool)) -> Binding<Bool> {
         Binding(
             get: { self.activeSheet is Shared.DiscussionDetailsSheet.ComposePost || self.activeSheet is Shared.DiscussionDetailsSheet.EditPost },
-            set: { if !$0 { self.onCloseComposer(text: text()) } }
+            set: {
+                if !$0 {
+                    let (text, hasSpoilers) = content()
+                    self.onCloseComposer(content: text, hasSpoilers: hasSpoilers)
+                }
+            }
         )
     }
 
@@ -56,6 +61,7 @@ struct DiscussionView: View {
 
     @StateObject private var viewModel = DiscussionDetailsViewModelWrapper()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // What the member is typing stays local so the shared state's echo never moves the cursor;
     // it's refreshed from the ViewModel only while the field isn't focused.
@@ -185,7 +191,7 @@ struct DiscussionView: View {
             attendees: viewModel.attendance?.attendees.compactMap { $0.toAttendee } ?? []
         )
         .kluvsBottomSheet(
-            isPresented: viewModel.isShowingComposer(text: { composerText }),
+            isPresented: viewModel.isShowingComposer(content: { (composerText, composerHasSpoilers) }),
             header: viewModel.activeSheet is Shared.DiscussionDetailsSheet.EditPost ? "Edit Post" : "New Post"
         ) {
             PostComposerFields(content: $composerText, hasSpoilers: $composerHasSpoilers, maxLength: viewModel.postMaxLength)
@@ -193,7 +199,8 @@ struct DiscussionView: View {
             BottomSheetFooter(
                 actionLabel: viewModel.activeSheet is Shared.DiscussionDetailsSheet.EditPost ? "Save" : "Post",
                 onAction: { viewModel.onSubmitPost(content: composerText, hasSpoilers: composerHasSpoilers) },
-                onCancel: { viewModel.onCloseComposer(text: composerText) },
+                onCancel: { viewModel.onCloseComposer(content: composerText, hasSpoilers: composerHasSpoilers) },
+                cancelLabel: "Close",
                 actionEnabled: !viewModel.isOperationInProgress && viewModel.canPost(composerText)
             )
         }
@@ -216,15 +223,6 @@ struct DiscussionView: View {
             onDismiss: { viewModel.onDismissDialog() },
             onConfirm: { viewModel.onDeletePost() }
         )
-        .kluvsConfirmationDialog(
-            isPresented: viewModel.isShowing(Shared.DiscussionDetailsDialog.DiscardPost.shared),
-            title: "Discard this post?",
-            message: "What you wrote will be lost.",
-            confirmLabel: "Discard",
-            isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
-            onConfirm: { viewModel.onDiscardPost() }
-        )
     }
 
     private func openEdit() {
@@ -234,9 +232,10 @@ struct DiscussionView: View {
         viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.EditDiscussion.shared)
     }
 
+    /// Opens a new post with the draft kept from the last time it closed, if any.
     private func openComposer() {
-        composerText = ""
-        composerHasSpoilers = false
+        composerText = viewModel.postDraft
+        composerHasSpoilers = viewModel.postDraftHasSpoilers
         viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.ComposePost.shared)
     }
 
@@ -257,7 +256,7 @@ struct DiscussionView: View {
         } else if let boardError = viewModel.boardError {
             ErrorView(error: boardError, inline: true, onRetry: { viewModel.onRetryBoard() })
         } else {
-            ComposerTrigger(author: viewModel.me?.toPostAuthor(isOwn: true), onTap: { openComposer() })
+            ComposerTrigger(author: viewModel.me?.toPostAuthor(isOwn: true), draft: viewModel.postDraft, onTap: { openComposer() })
 
             if !isPast {
                 HStack(spacing: 12) {
@@ -270,6 +269,15 @@ struct DiscussionView: View {
                 .padding(.top, 4)
             }
 
+            boardFeed(isPast: isPast)
+        }
+    }
+
+    /// The feed, or its empty state. Entries the reader adds or removes fade in or out while their
+    /// neighbours slide (design-system/docs/posts.md § Motion); loads, refreshes, paging and edits
+    /// in place change at once, and so does everything under reduced motion.
+    private func boardFeed(isPast: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
             if viewModel.posts.isEmpty {
                 EmptyState(
                     heading: "Start the conversation.",
@@ -289,6 +297,7 @@ struct DiscussionView: View {
                                 }
                                 boardEntry(post, isPast: isPast, now: context.date)
                             }
+                            .transition(.opacity)
                             .onAppear {
                                 if index >= viewModel.posts.count - boardPrefetchDistance { viewModel.onLoadMoreBoard() }
                             }
@@ -301,6 +310,10 @@ struct DiscussionView: View {
                 .padding(.top, 8)
             }
         }
+        .animation(
+            reduceMotion ? nil : KluvsTheme.motion.easingDefault(duration: KluvsTheme.motion.durationScreen),
+            value: viewModel.animatedBoardChanges
+        )
     }
 
     private var boardSpinner: some View {

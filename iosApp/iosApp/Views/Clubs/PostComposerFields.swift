@@ -3,7 +3,7 @@ import DesignSystem
 
 /// The Board composer's body (design-system/docs/posts.md § 4, mobile) — presented via
 /// `.kluvsBottomSheet` at the call site (`DiscussionView`), titled "New Post" or "Edit Post", with
-/// Cancel / Post in its footer. The post's field with its character counter, then the
+/// Close / Post in its footer. The post's field with its character counter, then the
 /// "Contains spoilers" switch. Mirrors Android's `PostComposerSheet`.
 struct PostComposerFields: View {
     @Binding var content: String
