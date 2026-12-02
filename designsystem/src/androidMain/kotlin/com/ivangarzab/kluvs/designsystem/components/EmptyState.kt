@@ -36,6 +36,10 @@ private val BODY_MAX_WIDTH = 240.dp
  * Sizing is the caller's job via [modifier]: fillMaxSize() for a full-screen state, a bounded
  * height for a section-level one. The content scrolls when that height is too short for it
  * (landscape, or a tab with content above), so the action stays reachable.
+ *
+ * @param isInline a state inside one section, with other content above it (e.g. an empty Board):
+ * the illustration uses its inline size, and the state takes only the height it needs, so it can
+ * sit in a scrolling list.
  */
 @Composable
 fun EmptyState(
@@ -44,6 +48,7 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     illustration: IllustrationType? = null,
     action: @Composable (() -> Unit)? = null,
+    isInline: Boolean = false,
 ) {
     Box(
         modifier = modifier,
@@ -52,12 +57,12 @@ fun EmptyState(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .then(if (isInline) Modifier else Modifier.verticalScroll(rememberScrollState()))
                 .padding(horizontal = 40.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (illustration != null) {
-                Illustration(type = illustration)
+                Illustration(type = illustration, isInline = isInline)
                 Spacer(modifier = Modifier.height(8.dp))
             }
 
