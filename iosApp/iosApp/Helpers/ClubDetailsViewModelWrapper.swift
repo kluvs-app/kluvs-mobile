@@ -43,9 +43,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var selectedBook: Shared.Book? = nil
     @Published var isRegisteringBook: Bool = false
 
-    // Sheets and dialogs — owned by the shared ViewModel, see ClubDetailsState.activeSheet
-    @Published var activeSheet: Shared.ClubDetailsSheet? = nil
-    @Published var activeDialog: Shared.ClubDetailsDialog? = nil
+    // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
+    @Published var activeModal: Shared.ClubDetailsModal? = nil
 
     private let helper: ClubDetailsViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -88,11 +87,16 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.bookSearchError = state.bookSearchError
                 self.selectedBook = state.selectedBook
                 self.isRegisteringBook = state.isRegisteringBook
-                self.activeSheet = state.activeSheet
-                self.activeDialog = state.activeDialog
             }
         }
         cancellables.append(stateCancellable)
+
+        let modalCancellable = helper.observeModal { [weak self] modal in
+            Task { @MainActor [weak self] in
+                self?.activeModal = modal
+            }
+        }
+        cancellables.append(modalCancellable)
     }
 
     func loadUserClubs(userId: String, forceRefresh: Bool = false) { helper.loadUserClubs(userId: userId, forceRefresh: forceRefresh) }
@@ -168,10 +172,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     func onTransferOwnership(newOwnerId: String) { helper.onTransferOwnership(newOwnerId: newOwnerId) }
 
     // Sheets and dialogs
-    func onOpenSheet(_ sheet: Shared.ClubDetailsSheet) { helper.onOpenSheet(sheet: sheet) }
-    func onDismissSheet() { helper.onDismissSheet() }
-    func onOpenDialog(_ dialog: Shared.ClubDetailsDialog) { helper.onOpenDialog(dialog: dialog) }
-    func onDismissDialog() { helper.onDismissDialog() }
+    func onOpenModal(_ modal: Shared.ClubDetailsModal) { helper.onOpenModal(modal: modal) }
+    func onDismissModal() { helper.onDismissModal() }
 
     deinit {
         cancellables.forEach { $0.close() }

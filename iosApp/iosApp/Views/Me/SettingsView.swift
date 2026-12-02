@@ -42,13 +42,13 @@ struct SettingsView: View {
                     )
 
                     AccountSection(
-                        onChangePasswordClick: { viewModel.onOpenSheet(SettingsSheet.ChangePassword.shared) },
-                        onDeleteAccountClick: { viewModel.onOpenDialog(SettingsDialog.DeleteAccount.shared) }
+                        onChangePasswordClick: { viewModel.onOpenModal(SettingsSheet.ChangePassword.shared) },
+                        onDeleteAccountClick: { viewModel.onOpenModal(SettingsDialog.DeleteAccount.shared) }
                     )
 
                     LegalSection()
 
-                    AboutSection(onCreditsClick: { viewModel.onOpenSheet(SettingsSheet.Credits.shared) })
+                    AboutSection(onCreditsClick: { viewModel.onOpenModal(SettingsSheet.Credits.shared) })
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
@@ -71,18 +71,18 @@ struct SettingsView: View {
         }
         .screenEffects(viewModel.screenEffectSource)
         .kluvsConfirmationDialog(
-            isPresented: Binding(get: { viewModel.activeDialog == SettingsDialog.DeleteAccount.shared }, set: { _ in }),
+            isPresented: Binding(get: { viewModel.activeModal == SettingsDialog.DeleteAccount.shared }, set: { _ in }),
             title: String(localized: "delete_account"),
             message: String(localized: "delete_account_confirmation_message"),
             confirmLabel: String(localized: "delete_account"),
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeleteAccountConfirmed() }
         )
         .changePasswordSheet(
             isPresented: Binding(
-                get: { viewModel.activeSheet == SettingsSheet.ChangePassword.shared },
-                set: { if !$0 { viewModel.onDismissSheet() } }
+                get: { viewModel.activeModal == SettingsSheet.ChangePassword.shared },
+                set: { if !$0 { viewModel.onDismissModal() } }
             ),
             viewModel: viewModel
         )
@@ -90,8 +90,8 @@ struct SettingsView: View {
         // screen — an overlay on a small subview would be clipped to that subview's frame.
         .kluvsBottomSheet(
             isPresented: Binding(
-                get: { viewModel.activeSheet == SettingsSheet.Credits.shared },
-                set: { if !$0 { viewModel.onDismissSheet() } }
+                get: { viewModel.activeModal == SettingsSheet.Credits.shared },
+                set: { if !$0 { viewModel.onDismissModal() } }
             ),
             header: String(localized: "credits_title"),
             content: { CreditsSheetContent() }

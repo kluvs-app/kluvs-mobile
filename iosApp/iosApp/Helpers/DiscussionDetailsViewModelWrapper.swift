@@ -34,9 +34,8 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     @Published var deletedDiscussionId: String? = nil
     @Published var isNotFound: Bool = false
 
-    // Sheets and dialogs — owned by the shared ViewModel, see DiscussionDetailsState.activeSheet
-    @Published var activeSheet: Shared.DiscussionDetailsSheet? = nil
-    @Published var activeDialog: Shared.DiscussionDetailsDialog? = nil
+    // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
+    @Published var activeModal: Shared.DiscussionDetailsModal? = nil
 
     private let helper: DiscussionDetailsViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -75,11 +74,16 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
                 self.isOperationInProgress = state.isOperationInProgress
                 self.deletedDiscussionId = state.deletedDiscussionId
                 self.isNotFound = state.isNotFound
-                self.activeSheet = state.activeSheet
-                self.activeDialog = state.activeDialog
             }
         }
         cancellables.append(stateCancellable)
+
+        let modalCancellable = helper.observeModal { [weak self] modal in
+            Task { @MainActor [weak self] in
+                self?.activeModal = modal
+            }
+        }
+        cancellables.append(modalCancellable)
     }
 
     func load(discussionId: String) { helper.load(discussionId: discussionId) }
@@ -127,10 +131,8 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     }
 
     // Sheets and dialogs
-    func onOpenSheet(_ sheet: Shared.DiscussionDetailsSheet) { helper.onOpenSheet(sheet: sheet) }
-    func onDismissSheet() { helper.onDismissSheet() }
-    func onOpenDialog(_ dialog: Shared.DiscussionDetailsDialog) { helper.onOpenDialog(dialog: dialog) }
-    func onDismissDialog() { helper.onDismissDialog() }
+    func onOpenModal(_ modal: Shared.DiscussionDetailsModal) { helper.onOpenModal(modal: modal) }
+    func onDismissModal() { helper.onDismissModal() }
 
     deinit {
         cancellables.forEach { $0.close() }

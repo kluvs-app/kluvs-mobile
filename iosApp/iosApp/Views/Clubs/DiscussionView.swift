@@ -8,26 +8,26 @@ struct DiscussionRoute: Hashable {
     let discussionId: String
 }
 
-/// SwiftUI bindings over the shared ViewModel's `activeSheet` / `activeDialog`, same as
-/// `ClubsView`'s: a sheet the user closes reports back through `onDismissSheet()`.
+/// SwiftUI bindings over the shared ViewModel's `activeModal`, same as
+/// `ClubsView`'s: a sheet the user closes reports back through `onDismissModal()`.
 private extension DiscussionDetailsViewModelWrapper {
     func isShowing(_ sheet: Shared.DiscussionDetailsSheet) -> Binding<Bool> {
         Binding(
-            get: { self.activeSheet == sheet },
-            set: { if !$0 { self.onDismissSheet() } }
+            get: { self.activeModal == sheet },
+            set: { if !$0 { self.onDismissModal() } }
         )
     }
 
     /// Read-only: Cancel and scrim taps go through `onDismiss`, and confirming closes it itself.
     func isShowing(_ dialog: Shared.DiscussionDetailsDialog) -> Binding<Bool> {
-        Binding(get: { self.activeDialog == dialog }, set: { _ in })
+        Binding(get: { self.activeModal == dialog }, set: { _ in })
     }
 
     /// The composer, new or editing. Every way of closing it (scrim, drag, Close) goes through
     /// `onCloseComposer`, which keeps a new post's text and switch as its draft.
     func isShowingComposer(content: @escaping () -> (text: String, hasSpoilers: Bool)) -> Binding<Bool> {
         Binding(
-            get: { self.activeSheet is Shared.DiscussionDetailsSheet.ComposePost || self.activeSheet is Shared.DiscussionDetailsSheet.EditPost },
+            get: { self.activeModal is Shared.DiscussionDetailsSheet.ComposePost || self.activeModal is Shared.DiscussionDetailsSheet.EditPost },
             set: {
                 if !$0 {
                     let (text, hasSpoilers) = content()
@@ -38,7 +38,7 @@ private extension DiscussionDetailsViewModelWrapper {
     }
 
     var isShowingDeletePost: Binding<Bool> {
-        Binding(get: { self.activeDialog is Shared.DiscussionDetailsDialog.DeletePost }, set: { _ in })
+        Binding(get: { self.activeModal is Shared.DiscussionDetailsDialog.DeletePost }, set: { _ in })
     }
 }
 
@@ -96,7 +96,7 @@ struct DiscussionView: View {
                 if viewModel.canManage {
                     ActionMenu(items: [
                         ActionMenuItem(label: "Edit", action: { openEdit() }),
-                        ActionMenuItem(label: "Delete", action: { viewModel.onOpenDialog(Shared.DiscussionDetailsDialog.DeleteDiscussion.shared) }, isDestructive: true),
+                        ActionMenuItem(label: "Delete", action: { viewModel.onOpenModal(Shared.DiscussionDetailsDialog.DeleteDiscussion.shared) }, isDestructive: true),
                     ], contentDescription: "Discussion options")
                 }
             }
@@ -114,7 +114,7 @@ struct DiscussionView: View {
                                 attendees: attendance.attendees.compactMap { $0.toAttendee },
                                 isPast: header.isPast,
                                 onSelect: { viewModel.onSetAttendance($0.toDomain) },
-                                onOpenRoster: { viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.Roster.shared) }
+                                onOpenRoster: { viewModel.onOpenModal(Shared.DiscussionDetailsSheet.Roster.shared) }
                             )
                             .padding(.top, 20)
 
@@ -182,7 +182,7 @@ struct DiscussionView: View {
                 onAction: {
                     viewModel.onUpdateDiscussion(title: trimmedTitle, location: trimmedLocation, dateIso: editDate.toIsoString())
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: !trimmedTitle.isEmpty && hasChanges
             )
         }
@@ -192,12 +192,12 @@ struct DiscussionView: View {
         )
         .kluvsBottomSheet(
             isPresented: viewModel.isShowingComposer(content: { (composerText, composerHasSpoilers) }),
-            header: viewModel.activeSheet is Shared.DiscussionDetailsSheet.EditPost ? "Edit Post" : "New Post"
+            header: viewModel.activeModal is Shared.DiscussionDetailsSheet.EditPost ? "Edit Post" : "New Post"
         ) {
             PostComposerFields(content: $composerText, hasSpoilers: $composerHasSpoilers, maxLength: viewModel.postMaxLength)
         } footer: {
             BottomSheetFooter(
-                actionLabel: viewModel.activeSheet is Shared.DiscussionDetailsSheet.EditPost ? "Save" : "Post",
+                actionLabel: viewModel.activeModal is Shared.DiscussionDetailsSheet.EditPost ? "Save" : "Post",
                 onAction: { viewModel.onSubmitPost(content: composerText, hasSpoilers: composerHasSpoilers) },
                 onCancel: { viewModel.onCloseComposer(content: composerText, hasSpoilers: composerHasSpoilers) },
                 cancelLabel: "Close",
@@ -211,7 +211,7 @@ struct DiscussionView: View {
             message: "Are you sure you want to delete this discussion?",
             confirmLabel: "Delete",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeleteDiscussion() }
         )
         .kluvsConfirmationDialog(
@@ -220,7 +220,7 @@ struct DiscussionView: View {
             message: "Are you sure you want to delete this post?",
             confirmLabel: "Delete",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeletePost() }
         )
     }
@@ -229,20 +229,20 @@ struct DiscussionView: View {
         editTitle = viewModel.header?.title ?? ""
         editLocation = viewModel.header?.location ?? ""
         editDate = viewModel.discussionDateIso?.toSwiftDate() ?? Date()
-        viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.EditDiscussion.shared)
+        viewModel.onOpenModal(Shared.DiscussionDetailsSheet.EditDiscussion.shared)
     }
 
     /// Opens a new post with the draft kept from the last time it closed, if any.
     private func openComposer() {
         composerText = viewModel.postDraft
         composerHasSpoilers = viewModel.postDraftHasSpoilers
-        viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.ComposePost.shared)
+        viewModel.onOpenModal(Shared.DiscussionDetailsSheet.ComposePost.shared)
     }
 
     private func openEdit(_ post: Shared.BoardPostInfo) {
         composerText = post.content ?? ""
         composerHasSpoilers = post.hasSpoilers
-        viewModel.onOpenSheet(Shared.DiscussionDetailsSheet.EditPost(postId: post.id))
+        viewModel.onOpenModal(Shared.DiscussionDetailsSheet.EditPost(postId: post.id))
     }
 
     /// The Board tab (design-system/docs/screens/discussion.md § Phase 2): the composer trigger, the
@@ -355,7 +355,7 @@ struct DiscussionView: View {
         if post.canDelete {
             items.append(ActionMenuItem(
                 label: "Delete",
-                action: { viewModel.onOpenDialog(Shared.DiscussionDetailsDialog.DeletePost(postId: post.id)) },
+                action: { viewModel.onOpenModal(Shared.DiscussionDetailsDialog.DeletePost(postId: post.id)) },
                 isDestructive: true
             ))
         }
