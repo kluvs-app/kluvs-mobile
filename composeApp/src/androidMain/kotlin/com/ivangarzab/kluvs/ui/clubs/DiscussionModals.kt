@@ -1,0 +1,94 @@
+package com.ivangarzab.kluvs.ui.clubs
+
+import androidx.compose.runtime.Composable
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsDialog
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsModal
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsSheet
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsState
+import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
+import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceRosterSheet
+import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
+
+/** Draws the Discussion screen's open modal. */
+@Composable
+internal fun DiscussionModalHost(
+    modal: DiscussionDetailsModal?,
+    state: DiscussionDetailsState,
+    viewModel: DiscussionDetailsViewModel,
+) {
+    when (modal) {
+        is DiscussionDetailsSheet -> DiscussionSheetHost(modal, state, viewModel)
+        is DiscussionDetailsDialog -> DiscussionDialogHost(modal, viewModel)
+        null -> Unit
+    }
+}
+
+/** Saves close their sheet from the ViewModel once they succeed. */
+@Composable
+private fun DiscussionSheetHost(
+    sheet: DiscussionDetailsSheet,
+    state: DiscussionDetailsState,
+    viewModel: DiscussionDetailsViewModel,
+) {
+    when (sheet) {
+        DiscussionDetailsSheet.EditDiscussion -> state.header?.let {
+            DiscussionBottomSheet(
+                isEditing = true,
+                initialTitle = it.title,
+                initialLocation = it.location.orEmpty(),
+                initialDate = it.rawDate,
+                bookTitle = it.bookTitle,
+                onSave = viewModel::onUpdateDiscussion,
+                onDismiss = viewModel::onDismissModal
+            )
+        }
+        DiscussionDetailsSheet.Roster -> AttendanceRosterSheet(
+            attendees = state.attendance?.attendees.orEmpty().map { it.toAttendee() },
+            onDismiss = viewModel::onDismissModal
+        )
+        DiscussionDetailsSheet.ComposePost -> PostComposerSheet(
+            isEditing = false,
+            initialContent = state.postDraft,
+            initialHasSpoilers = state.postDraftHasSpoilers,
+            isSubmitting = state.isOperationInProgress,
+            onSubmit = viewModel::onSubmitPost,
+            onClose = viewModel::onCloseComposer,
+        )
+        is DiscussionDetailsSheet.EditPost -> state.posts.find { it.id == sheet.postId }?.let { post ->
+            PostComposerSheet(
+                isEditing = true,
+                initialContent = post.content.orEmpty(),
+                initialHasSpoilers = post.hasSpoilers,
+                isSubmitting = state.isOperationInProgress,
+                onSubmit = viewModel::onSubmitPost,
+                onClose = viewModel::onCloseComposer,
+            )
+        }
+    }
+}
+
+/** Confirming calls the action, which closes the dialog. */
+@Composable
+private fun DiscussionDialogHost(
+    dialog: DiscussionDetailsDialog,
+    viewModel: DiscussionDetailsViewModel,
+) {
+    when (dialog) {
+        DiscussionDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
+            title = "Delete Discussion",
+            message = "Are you sure you want to delete this discussion?",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            onConfirm = viewModel::onDeleteDiscussion,
+            onDismiss = viewModel::onDismissModal
+        )
+        is DiscussionDetailsDialog.DeletePost -> ConfirmationDialog(
+            title = "Delete Post",
+            message = "Are you sure you want to delete this post?",
+            confirmLabel = "Delete",
+            isDestructive = true,
+            onConfirm = viewModel::onDeletePost,
+            onDismiss = viewModel::onDismissModal
+        )
+    }
+}

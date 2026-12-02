@@ -35,8 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -67,7 +67,6 @@ import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceCard
-import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceRosterSheet
 import com.ivangarzab.kluvs.designsystem.components.fields.AutosaveStatus
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
@@ -77,7 +76,6 @@ import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
-import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.designsystem.components.pills.TogglePill
 import com.ivangarzab.kluvs.designsystem.components.posts.ComposerTrigger
 import com.ivangarzab.kluvs.designsystem.components.posts.Post
@@ -162,7 +160,6 @@ fun DiscussionScreen(
         DiscussionScreenContent(
             modifier = Modifier.fillMaxSize(),
             state = state,
-            activeModal = activeModal,
             onNavigateBack = onNavigateBack,
             onRefresh = viewModel::onRefresh,
             onSetAttendance = viewModel::onSetAttendance,
@@ -172,16 +169,11 @@ fun DiscussionScreen(
             onRevealSpoiler = viewModel::onRevealSpoiler,
             onHideSpoiler = viewModel::onHideSpoiler,
             onExpandPost = viewModel::onExpandPost,
-            onSubmitPost = viewModel::onSubmitPost,
-            onCloseComposer = viewModel::onCloseComposer,
-            onDeletePost = viewModel::onDeletePost,
             onNoteChange = viewModel::onNoteChange,
             onNoteFocusLost = viewModel::onNoteFocusLost,
-            onUpdateDiscussion = viewModel::onUpdateDiscussion,
-            onDeleteDiscussion = viewModel::onDeleteDiscussion,
             onOpenModal = viewModel::onOpenModal,
-            onDismissModal = viewModel::onDismissModal,
         )
+        DiscussionModalHost(modal = activeModal, state = state, viewModel = viewModel)
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -194,7 +186,6 @@ fun DiscussionScreen(
 @Composable
 fun DiscussionScreenContent(
     state: DiscussionDetailsState,
-    activeModal: DiscussionDetailsModal? = null,
     modifier: Modifier = Modifier,
     onNavigateBack: () -> Unit = {},
     onRefresh: () -> Unit = {},
@@ -205,15 +196,9 @@ fun DiscussionScreenContent(
     onRevealSpoiler: (String) -> Unit = {},
     onHideSpoiler: (String) -> Unit = {},
     onExpandPost: (String) -> Unit = {},
-    onSubmitPost: (content: String, hasSpoilers: Boolean) -> Unit = { _, _ -> },
-    onCloseComposer: (content: String, hasSpoilers: Boolean) -> Unit = { _, _ -> },
-    onDeletePost: () -> Unit = {},
     onNoteChange: (String) -> Unit = {},
     onNoteFocusLost: () -> Unit = {},
-    onUpdateDiscussion: (title: String, location: String, date: LocalDateTime) -> Unit = { _, _, _ -> },
-    onDeleteDiscussion: () -> Unit = {},
     onOpenModal: (DiscussionDetailsModal) -> Unit = {},
-    onDismissModal: () -> Unit = {},
 ) {
     val header = state.header
     val animatesBoardChange = rememberAnimatesBoardChange(state)
@@ -330,63 +315,6 @@ fun DiscussionScreenContent(
                 }
             }
         }
-    }
-
-    when (val sheet = activeModal as? DiscussionDetailsSheet) {
-        DiscussionDetailsSheet.EditDiscussion -> header?.let {
-            DiscussionBottomSheet(
-                isEditing = true,
-                initialTitle = it.title,
-                initialLocation = it.location.orEmpty(),
-                initialDate = it.rawDate,
-                bookTitle = it.bookTitle,
-                onSave = onUpdateDiscussion,
-                onDismiss = onDismissModal
-            )
-        }
-        DiscussionDetailsSheet.Roster -> AttendanceRosterSheet(
-            attendees = state.attendance?.attendees.orEmpty().map { it.toAttendee() },
-            onDismiss = onDismissModal
-        )
-        DiscussionDetailsSheet.ComposePost -> PostComposerSheet(
-            isEditing = false,
-            initialContent = state.postDraft,
-            initialHasSpoilers = state.postDraftHasSpoilers,
-            isSubmitting = state.isOperationInProgress,
-            onSubmit = onSubmitPost,
-            onClose = onCloseComposer,
-        )
-        is DiscussionDetailsSheet.EditPost -> state.posts.find { it.id == sheet.postId }?.let { post ->
-            PostComposerSheet(
-                isEditing = true,
-                initialContent = post.content.orEmpty(),
-                initialHasSpoilers = post.hasSpoilers,
-                isSubmitting = state.isOperationInProgress,
-                onSubmit = onSubmitPost,
-                onClose = onCloseComposer,
-            )
-        }
-        null -> Unit
-    }
-
-    when (activeModal as? DiscussionDetailsDialog) {
-        DiscussionDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
-            title = "Delete Discussion",
-            message = "Are you sure you want to delete this discussion?",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = onDeleteDiscussion,
-            onDismiss = onDismissModal
-        )
-        is DiscussionDetailsDialog.DeletePost -> ConfirmationDialog(
-            title = "Delete Post",
-            message = "Are you sure you want to delete this post?",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = onDeletePost,
-            onDismiss = onDismissModal
-        )
-        null -> Unit
     }
 }
 

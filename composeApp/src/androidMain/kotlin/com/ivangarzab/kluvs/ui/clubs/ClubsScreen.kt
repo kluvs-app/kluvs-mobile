@@ -47,9 +47,6 @@ import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsDialog
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsSheet
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsViewModel
-import com.ivangarzab.kluvs.model.Book
-import com.ivangarzab.kluvs.model.JoinPolicy
-import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -58,26 +55,11 @@ import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
-import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
-import com.ivangarzab.kluvs.designsystem.components.ProgressTrackingMode
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
-import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
 import com.ivangarzab.kluvs.ui.components.RoleEyebrow
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import kotlinx.coroutines.launch
-import kotlinx.datetime.LocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
-
-/** Translation at the boundary into the hollow [ReadingProgressBottomSheet] — see its call site below. */
-private fun ProgressType.toTrackingMode(): ProgressTrackingMode = when (this) {
-    ProgressType.PAGE -> ProgressTrackingMode.PAGE
-    ProgressType.PERCENT -> ProgressTrackingMode.PERCENT
-}
-
-private fun ProgressTrackingMode.toDomain(): ProgressType = when (this) {
-    ProgressTrackingMode.PAGE -> ProgressType.PAGE
-    ProgressTrackingMode.PERCENT -> ProgressType.PERCENT
-}
 
 /**
  * Entry point for the Clubs tab: owns the list → detail navigation (mirrors web's
@@ -172,69 +154,32 @@ fun ClubsScreen(
                     onAddClub = { viewModel.onOpenModal(ClubDetailsSheet.CreateClub) },
                     onJoinWithCode = { viewModel.onOpenModal(ClubDetailsSheet.JoinClub) }
                 )
-
-                when (activeModal) {
-                    ClubDetailsSheet.CreateClub -> CreateClubBottomSheet(
-                        onCreate = { name -> viewModel.onCreateClub(userId, name) },
-                        onDismiss = viewModel::onDismissModal
-                    )
-                    // Joining runs in JoinViewModel, so this screen closes the sheet itself once it reports back
-                    ClubDetailsSheet.JoinClub -> JoinBottomSheet(
-                        onDismiss = viewModel::onDismissModal,
-                        onJoined = { clubId ->
-                            viewModel.onDismissModal()
-                            viewModel.selectClub(clubId)
-                            navController.navigate("detail/$clubId")
-                        }
-                    )
-                    else -> Unit
-                }
             }
             composable("detail/{clubId}") {
                 ClubsScreenContent(
                     modifier = Modifier.fillMaxSize(),
                     state = state,
-                    activeModal = activeModal,
                     screenState = screenState,
                     userId = userId,
                     onNavigateBack = { navController.popBackStack() },
                     onRetry = viewModel::refresh,
                     onRefresh = { viewModel.refresh(forceRefresh = true) },
-                    onUpdateClubName = viewModel::onUpdateClubName,
-                    onDeleteClub = viewModel::onDeleteClub,
-                    onUpdateJoinPolicy = viewModel::onUpdateJoinPolicy,
-                    onRotateInviteLink = viewModel::onRotateInviteLink,
-                    onCopyInviteLink = viewModel::onCopyInviteLink,
-                    onShareInviteLink = viewModel::onShareInviteLink,
-                    onBookSearchQueryChange = viewModel::onBookSearchQueryChange,
-                    onSearchBooks = viewModel::onSearchBooks,
-                    onSelectBook = viewModel::onSelectBook,
-                    onClearBook = viewModel::onClearSelectedBook,
-                    onCreateSession = viewModel::onCreateSession,
-                    onUpdateSession = viewModel::onUpdateSession,
-                    onEndSession = viewModel::onEndSession,
                     onToggleParticipation = viewModel::onToggleParticipation,
-                    onSaveProgress = viewModel::onSaveProgress,
-                    onCreateDiscussion = viewModel::onCreateDiscussion,
-                    onUpdateDiscussion = viewModel::onUpdateDiscussion,
-                    onDeleteDiscussion = viewModel::onDeleteDiscussion,
                     onOpenDiscussion = onNavigateToDiscussion,
-                    onUpdateMemberRole = { memberId, newRole ->
-                        val currentMemberId = state.currentMemberId ?: return@ClubsScreenContent
-                        viewModel.onUpdateMemberRole(memberId, currentMemberId, newRole)
-                    },
-                    onRemoveMember = { memberId ->
-                        // Without our own member ID there's nothing to send; just close the dialog
-                        state.currentMemberId?.let { viewModel.onRemoveMember(memberId, it) }
-                            ?: viewModel.onDismissModal()
-                    },
-                    onLeaveClub = viewModel::onLeaveClub,
-                    onTransferOwnership = viewModel::onTransferOwnership,
-                    onOpenModal = viewModel::onOpenModal,
-                    onDismissModal = viewModel::onDismissModal
+                    onOpenModal = viewModel::onOpenModal
                 )
             }
         }
+        ClubsModalHost(
+            modal = activeModal,
+            state = state,
+            userId = userId,
+            viewModel = viewModel,
+            onJoined = { clubId ->
+                viewModel.selectClub(clubId)
+                navController.navigate("detail/$clubId")
+            }
+        )
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
@@ -247,37 +192,14 @@ fun ClubsScreen(
 fun ClubsScreenContent(
     modifier: Modifier = Modifier,
     state: ClubDetailsState,
-    activeModal: ClubDetailsModal? = null,
     screenState: ScreenState,
     userId: String = "",
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onNavigateBack: () -> Unit = {},
-    onUpdateClubName: (String) -> Unit = {},
-    onDeleteClub: () -> Unit = {},
-    onUpdateJoinPolicy: (JoinPolicy) -> Unit = {},
-    onRotateInviteLink: () -> Unit = {},
-    onCopyInviteLink: (String) -> Unit = {},
-    onShareInviteLink: (String) -> Unit = {},
-    onBookSearchQueryChange: (String) -> Unit = {},
-    onSearchBooks: (String) -> Unit = {},
-    onSelectBook: (Book) -> Unit = {},
-    onClearBook: () -> Unit = {},
-    onCreateSession: (Book, LocalDateTime?) -> Unit = { _, _ -> },
-    onUpdateSession: (Book?, LocalDateTime?) -> Unit = { _, _ -> },
-    onEndSession: () -> Unit = {},
     onToggleParticipation: (memberId: String, isReading: Boolean) -> Unit = { _, _ -> },
-    onSaveProgress: (ProgressType, Int?, Float?, Boolean) -> Unit = { _, _, _, _ -> },
-    onCreateDiscussion: (String, String, LocalDateTime) -> Unit = { _, _, _ -> },
-    onUpdateDiscussion: (String, String?, String?, LocalDateTime?) -> Unit = { _, _, _, _ -> },
-    onDeleteDiscussion: (String) -> Unit = {},
     onOpenDiscussion: (discussionId: String) -> Unit = {},
-    onUpdateMemberRole: (memberId: String, newRole: Role) -> Unit = { _, _ -> },
-    onRemoveMember: (memberId: String) -> Unit = {},
-    onLeaveClub: () -> Unit = {},
-    onTransferOwnership: (memberId: String) -> Unit = {},
     onOpenModal: (ClubDetailsModal) -> Unit = {},
-    onDismissModal: () -> Unit = {},
 ) {
     val currentUserId = userId
 
@@ -505,248 +427,8 @@ fun ClubsScreenContent(
                         }
                     }
                 }
-
-                ClubDetailsSheetHost(
-                    state = state,
-                    sheet = activeModal as? ClubDetailsSheet,
-                    onDismissModal = onDismissModal,
-                    onOpenModal = onOpenModal,
-                    onUpdateClubName = onUpdateClubName,
-                    onUpdateJoinPolicy = onUpdateJoinPolicy,
-                    onRotateInviteLink = onRotateInviteLink,
-                    onCopyInviteLink = onCopyInviteLink,
-                    onShareInviteLink = onShareInviteLink,
-                    onBookSearchQueryChange = onBookSearchQueryChange,
-                    onSearchBooks = onSearchBooks,
-                    onSelectBook = onSelectBook,
-                    onClearBook = onClearBook,
-                    onCreateSession = onCreateSession,
-                    onUpdateSession = onUpdateSession,
-                    onSaveProgress = onSaveProgress,
-                    onCreateDiscussion = onCreateDiscussion,
-                    onUpdateDiscussion = onUpdateDiscussion,
-                    onUpdateMemberRole = onUpdateMemberRole,
-                )
-
-                ClubDetailsDialogHost(
-                    state = state,
-                    dialog = activeModal as? ClubDetailsDialog,
-                    onDismissModal = onDismissModal,
-                    onDeleteClub = onDeleteClub,
-                    onLeaveClub = onLeaveClub,
-                    onEndSession = onEndSession,
-                    onDeleteDiscussion = onDeleteDiscussion,
-                    onRemoveMember = onRemoveMember,
-                    onTransferOwnership = onTransferOwnership,
-                )
             }
         }
-    }
-}
-
-/** Draws [sheet], the open modal when it's a sheet. Saves close their sheet from the ViewModel once they succeed. */
-@Composable
-private fun ClubDetailsSheetHost(
-    state: ClubDetailsState,
-    sheet: ClubDetailsSheet?,
-    onDismissModal: () -> Unit,
-    onOpenModal: (ClubDetailsModal) -> Unit,
-    onUpdateClubName: (String) -> Unit,
-    onUpdateJoinPolicy: (JoinPolicy) -> Unit,
-    onRotateInviteLink: () -> Unit,
-    onCopyInviteLink: (String) -> Unit,
-    onShareInviteLink: (String) -> Unit,
-    onBookSearchQueryChange: (String) -> Unit,
-    onSearchBooks: (String) -> Unit,
-    onSelectBook: (Book) -> Unit,
-    onClearBook: () -> Unit,
-    onCreateSession: (Book, LocalDateTime?) -> Unit,
-    onUpdateSession: (Book?, LocalDateTime?) -> Unit,
-    onSaveProgress: (ProgressType, Int?, Float?, Boolean) -> Unit,
-    onCreateDiscussion: (String, String, LocalDateTime) -> Unit,
-    onUpdateDiscussion: (String, String?, String?, LocalDateTime?) -> Unit,
-    onUpdateMemberRole: (memberId: String, newRole: Role) -> Unit,
-) {
-    when (sheet) {
-        ClubDetailsSheet.EditClub -> EditClubBottomSheet(
-            currentName = state.currentClubDetails?.clubName ?: "",
-            onSave = onUpdateClubName,
-            onDismiss = onDismissModal,
-            onDeleteClub = {
-                onDismissModal()
-                onOpenModal(ClubDetailsDialog.DeleteClub)
-            }
-        )
-
-        ClubDetailsSheet.ShareClub -> ShareClubBottomSheet(
-            joinPolicy = state.currentClubDetails?.joinPolicy,
-            inviteToken = state.currentClubDetails?.inviteToken,
-            canManage = state.userRole == Role.OWNER,
-            isOperationInProgress = state.isOperationInProgress,
-            onTogglePolicy = onUpdateJoinPolicy,
-            onRotate = onRotateInviteLink,
-            onCopy = onCopyInviteLink,
-            onShare = onShareInviteLink,
-            onDismiss = onDismissModal
-        )
-
-        ClubDetailsSheet.CreateSession -> CreateSessionBottomSheet(
-            bookSearchQuery = state.bookSearchQuery,
-            bookSearchResults = state.bookSearchResults,
-            selectedBook = state.selectedBook,
-            isSearchingBooks = state.isSearchingBooks,
-            isRegisteringBook = state.isRegisteringBook,
-            bookSearchError = state.bookSearchError,
-            onBookSearchQueryChange = onBookSearchQueryChange,
-            onSearchBooks = onSearchBooks,
-            onSelectBook = onSelectBook,
-            onClearBook = onClearBook,
-            onSave = onCreateSession,
-            onDismiss = onDismissModal
-        )
-
-        ClubDetailsSheet.EditSession -> EditSessionBottomSheet(
-            initialDueDate = state.activeSession?.rawDueDate,
-            onSave = { dueDate -> onUpdateSession(null, dueDate) },
-            onDismiss = onDismissModal
-        )
-
-        ClubDetailsSheet.UpdateProgress -> state.activeSession?.let { session ->
-            // ReadingProgressBottomSheet is hollow (design-system primitives
-            // migration) — it reports back in ProgressTrackingMode, translated to the
-            // domain ProgressType at this boundary.
-            ReadingProgressBottomSheet(
-                bookTitle = session.book.title,
-                pageCount = session.book.pageCount,
-                initialType = (state.ownProgress?.type ?: ProgressType.PAGE).toTrackingMode(),
-                initialCurrentPage = state.ownProgress?.currentPage,
-                initialPercentComplete = state.ownProgress?.percentComplete,
-                initialMarkFinished = state.ownProgress?.isCompleted ?: false,
-                onSave = { type, currentPage, percentComplete, markFinished ->
-                    onSaveProgress(type.toDomain(), currentPage, percentComplete, markFinished)
-                },
-                onDismiss = onDismissModal
-            )
-        }
-
-        ClubDetailsSheet.CreateDiscussion -> DiscussionBottomSheet(
-            bookTitle = state.activeSession?.book?.title,
-            onSave = onCreateDiscussion,
-            onDismiss = onDismissModal
-        )
-
-        is ClubDetailsSheet.EditDiscussion -> {
-            val discussion = state.activeSession?.discussions?.find { it.id == sheet.discussionId }
-            DiscussionBottomSheet(
-                isEditing = true,
-                initialTitle = discussion?.title ?: "",
-                initialLocation = discussion?.location ?: "",
-                initialDate = discussion?.rawDate,
-                bookTitle = state.activeSession?.book?.title,
-                onSave = { title, location, date -> onUpdateDiscussion(sheet.discussionId, title, location, date) },
-                onDismiss = onDismissModal
-            )
-        }
-
-        is ClubDetailsSheet.ChangeRole -> {
-            val member = state.members.find { it.memberId == sheet.memberId }
-            ChangeRoleBottomSheet(
-                memberName = member?.name ?: "",
-                currentRole = member?.role ?: Role.MEMBER,
-                onSave = { newRole -> onUpdateMemberRole(sheet.memberId, newRole) },
-                onDismiss = onDismissModal
-            )
-        }
-
-        // Drawn by the clubs list, not the detail screen
-        ClubDetailsSheet.CreateClub, ClubDetailsSheet.JoinClub, null -> Unit
-    }
-}
-
-/** Draws [dialog], the open modal when it's a dialog. Confirming calls the action, which closes the dialog. */
-@Composable
-private fun ClubDetailsDialogHost(
-    state: ClubDetailsState,
-    dialog: ClubDetailsDialog?,
-    onDismissModal: () -> Unit,
-    onDeleteClub: () -> Unit,
-    onLeaveClub: () -> Unit,
-    onEndSession: () -> Unit,
-    onDeleteDiscussion: (String) -> Unit,
-    onRemoveMember: (memberId: String) -> Unit,
-    onTransferOwnership: (memberId: String) -> Unit,
-) {
-    when (dialog) {
-        ClubDetailsDialog.DeleteClub -> ConfirmationDialog(
-            title = "Delete Club",
-            message = "Are you sure you want to delete \"${state.currentClubDetails?.clubName}\"? This action cannot be undone.",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = onDeleteClub,
-            onDismiss = onDismissModal
-        )
-
-        ClubDetailsDialog.LeaveClub -> ConfirmationDialog(
-            title = "Leave Club",
-            message = "Are you sure you want to leave \"${state.currentClubDetails?.clubName}\"? You'll need a new invite to rejoin.",
-            confirmLabel = "Leave",
-            isDestructive = true,
-            onConfirm = onLeaveClub,
-            onDismiss = onDismissModal
-        )
-
-        ClubDetailsDialog.EndSession -> {
-            val readingCount = state.activeSession?.participants?.count { it.isReading } ?: 0
-            val creditMessage = if (readingCount > 0) {
-                "$readingCount member${if (readingCount != 1) "s" else ""} will receive credit."
-            } else {
-                "No members are marked as reading — no credit will be awarded."
-            }
-            ConfirmationDialog(
-                title = "End Session",
-                message = "Are you sure you want to end the current reading session for " +
-                    "\"${state.activeSession?.book?.title}\"?\n\n$creditMessage",
-                confirmLabel = "Confirm End",
-                isDestructive = true,
-                onConfirm = onEndSession,
-                onDismiss = onDismissModal
-            )
-        }
-
-        is ClubDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
-            title = "Delete Discussion",
-            message = "Are you sure you want to delete this discussion?",
-            confirmLabel = "Delete",
-            isDestructive = true,
-            onConfirm = { onDeleteDiscussion(dialog.discussionId) },
-            onDismiss = onDismissModal
-        )
-
-        is ClubDetailsDialog.RemoveMember -> {
-            val member = state.members.find { it.memberId == dialog.memberId }
-            ConfirmationDialog(
-                title = "Remove Member",
-                message = "Are you sure you want to remove ${member?.name ?: "this member"} from the club?",
-                confirmLabel = "Remove",
-                isDestructive = true,
-                onConfirm = { onRemoveMember(dialog.memberId) },
-                onDismiss = onDismissModal
-            )
-        }
-
-        is ClubDetailsDialog.TransferOwnership -> {
-            val member = state.members.find { it.memberId == dialog.memberId }
-            ConfirmationDialog(
-                title = "Transfer Ownership",
-                message = "Make ${member?.name ?: "this member"} the new owner of \"${state.currentClubDetails?.clubName}\"? You'll be demoted to Admin.",
-                confirmLabel = "Transfer",
-                isDestructive = true,
-                onConfirm = { onTransferOwnership(dialog.memberId) },
-                onDismiss = onDismissModal
-            )
-        }
-
-        null -> Unit
     }
 }
 

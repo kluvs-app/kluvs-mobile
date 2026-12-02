@@ -75,7 +75,6 @@ fun SettingsScreen(
 
     SettingsScreenContent(
         state = state,
-        activeModal = activeModal,
         snackbarHostState = snackbarHostState,
         onNavigateBack = onNavigateBack,
         onNameChanged = viewModel::onNameChanged,
@@ -86,32 +85,23 @@ fun SettingsScreen(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         },
-        onNewPasswordFieldChange = viewModel::onNewPasswordFieldChanged,
-        onConfirmPasswordFieldChange = viewModel::onConfirmPasswordFieldChanged,
-        onSubmitChangePassword = viewModel::onSubmitChangePassword,
-        onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
         onOpenModal = viewModel::onOpenModal,
-        onDismissModal = viewModel::onDismissModal,
     )
+
+    SettingsModalHost(modal = activeModal, state = state, viewModel = viewModel)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreenContent(
     state: SettingsState,
-    activeModal: SettingsModal? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNavigateBack: () -> Unit = {},
     onNameChanged: (String) -> Unit = {},
     onHandleChanged: (String) -> Unit = {},
     onSaveProfile: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
-    onNewPasswordFieldChange: (String) -> Unit = {},
-    onConfirmPasswordFieldChange: (String) -> Unit = {},
-    onSubmitChangePassword: () -> Unit = {},
-    onDeleteAccountConfirmed: () -> Unit = {},
     onOpenModal: (SettingsModal) -> Unit = {},
-    onDismissModal: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -164,25 +154,6 @@ fun SettingsScreenContent(
             LegalSection(context = context)
 
             AboutSection(context = context, onCreditsClick = { onOpenModal(SettingsSheet.Credits) })
-        }
-
-        when (activeModal as? SettingsSheet) {
-            SettingsSheet.Credits -> CreditsSheet(onDismiss = onDismissModal)
-            SettingsSheet.ChangePassword -> ChangePasswordSheet(
-                state = state,
-                onNewPasswordFieldChange = onNewPasswordFieldChange,
-                onConfirmPasswordFieldChange = onConfirmPasswordFieldChange,
-                onSubmit = onSubmitChangePassword,
-                onDismiss = onDismissModal,
-            )
-            null -> Unit
-        }
-
-        if (activeModal == SettingsDialog.DeleteAccount) {
-            DeleteAccountConfirmationDialog(
-                onConfirm = onDeleteAccountConfirmed,
-                onDismiss = onDismissModal,
-            )
         }
     }
 }
