@@ -2,6 +2,8 @@ package com.ivangarzab.kluvs.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.EffectChannel
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
@@ -24,7 +26,7 @@ import org.koin.core.component.inject
  * Platform effects go to the platform's [PlatformEffectHandler], which comes from Koin the first
  * time one is sent, so a ViewModel that never sends one never needs it (nor do its tests).
  * Screen effects go to [screenEffects], collected by the platform's shared listener, and only
- * while it's listening.
+ * while it's listening. Navigation goes to the [Navigator], also from Koin on first use.
  *
  * [M] is the screen's sealed modal type, one case per sheet or dialog. At most one modal is open
  * at a time, in [activeModal], kept apart from [state] so the base can change it without a
@@ -35,10 +37,13 @@ import org.koin.core.component.inject
  */
 abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), KoinComponent {
 
+    private val navigator: Navigator by inject()
+
     private val _state = MutableStateFlow(initialState)
     val state: StateFlow<S> = _state.asStateFlow()
 
     private val platformEffectHandler: PlatformEffectHandler by inject()
+
     private val platformEffects by lazy {
         EffectChannel<PlatformEffect>().apply {
             handleWith(viewModelScope, platformEffectHandler::handle)
@@ -54,7 +59,8 @@ abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), K
     val screenEffects: SharedFlow<ScreenEffect> = _screenEffects.asSharedFlow()
 
     // Lazy, so a screen with no modals (M = Nothing) never creates it.
-    private val _activeModal by lazy { MutableStateFlow<M?>(null) }
+    private val activeModalFlow = lazy { MutableStateFlow<M?>(null) }
+    private val _activeModal by activeModalFlow
 
     /** The modal on screen, if any. Opened with [onOpenModal], closed with [onDismissModal] or [closeModal]. */
     val activeModal: StateFlow<M?> by lazy { _activeModal.asStateFlow() }
@@ -73,6 +79,18 @@ abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), K
 
     protected fun send(effect: ScreenEffect) {
         _screenEffects.tryEmit(effect)
+    }
+
+    /** Opens [destination], closing any modal open on this screen first. */
+    protected fun navigate(destination: Destination) {
+        closeOpenModal()
+        navigator.navigate(destination)
+    }
+
+    /** Closes this screen, closing any modal open on it first. */
+    protected fun back() {
+        closeOpenModal()
+        navigator.back()
     }
 
     /** Opens [modal], replacing any modal already open. */
@@ -105,4 +123,11 @@ abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), K
 
     /** Runs after [modal] closes, however it closed, e.g. to clear its fields. */
     protected open fun onModalClosed(modal: M) {}
+
+    // Leaving the screen closes its modal. Checks the flow exists first, so leaving a screen
+    // with no modals doesn't create it.
+    private fun closeOpenModal() {
+        if (!activeModalFlow.isInitialized()) return
+        currentModal?.let { closeModal(ifShowing = it) }
+    }
 }

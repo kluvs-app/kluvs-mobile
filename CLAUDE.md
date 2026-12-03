@@ -36,6 +36,7 @@ shared/         iOS framework export, Koin setup (di/KoinHelper.kt), AppCoordina
 designsystem/   Android Compose DS: KluvsTheme (typography + colors) and the component library
 core/
   model/        domain models (leaf)
+  navigation/   Destination, Tab, Navigator (leaf)
   api/          100% generated OpenAPI DTOs (never hand-edit)
   network/      Supabase client, BuildKonfig, connectivity
   database/     Room DB + DAOs (backs cache-first repositories)

@@ -24,6 +24,7 @@ subprojects {
 // Kover dependencies for aggregation - pulls coverage from all modules
 dependencies {
     kover(project(":core:model"))
+    kover(project(":core:navigation"))
     kover(project(":core:network"))
     kover(project(":core:database"))
     kover(project(":core:auth"))
