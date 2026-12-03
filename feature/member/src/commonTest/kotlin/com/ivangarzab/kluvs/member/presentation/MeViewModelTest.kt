@@ -19,6 +19,10 @@ import com.ivangarzab.kluvs.model.ReadingLog
 import com.ivangarzab.kluvs.model.ReadingLogEntry
 import com.ivangarzab.kluvs.model.ReadingProgress
 import com.ivangarzab.kluvs.model.Session
+import com.ivangarzab.kluvs.model.Discussion
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.database.dao.BookDao
@@ -63,6 +67,9 @@ import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -91,10 +98,13 @@ class MeViewModelTest {
 
     private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val navigator = Navigator()
 
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // BaseViewModel gets its Navigator from Koin
+        startKoin { modules(module { single { navigator } }) }
         memberRepository = mock<MemberRepository>()
         clubRepository = mock<ClubRepository>()
         sessionRepository = mock<SessionRepository>()
@@ -174,6 +184,7 @@ class MeViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
@@ -357,18 +368,41 @@ class MeViewModelTest {
     }
 
     @Test
-    fun `onDiscussionDeleted reloads the member data then confirms the delete`() = runTest {
-        val effects = collectScreenEffects()
+    fun `onUpNextClicked opens the next discussion in its club`() = runTest {
+        val commands = collectNavCommands()
         val userId = "user-123"
-        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
-        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        val club = Club(id = "club-1", name = "Fantasy Readers")
+        val discussion = Discussion(id = "d1", title = "Chapters 1-5", date = LocalDateTime(2099, 1, 1, 19, 0))
+        val session = Session(
+            id = "s1", clubId = "club-1", book = Book("book-1", "The Hobbit", "Tolkien", null, 1937, null),
+            dueDate = null, discussions = listOf(discussion)
+        )
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns
+            Result.success(Member(id = "member-1", userId = userId, name = "Alice", booksRead = 0, clubs = listOf(club)))
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(club.copy(activeSession = session))
         viewModel.loadUserData(userId)
-        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member.copy(name = "Alice B"))
 
-        viewModel.onDiscussionDeleted()
+        viewModel.onUpNextClicked()
 
-        assertEquals("Alice B", viewModel.state.value.profile?.name)
-        assertEquals(SnackbarTone.SUCCESS, effects.singleSnackbar().tone)
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.Discussion("club-1", "d1"))), commands)
+    }
+
+    @Test
+    fun `onUpNextClicked does nothing with no discussion up next`() = runTest {
+        val commands = collectNavCommands()
+
+        viewModel.onUpNextClicked()
+
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `onSettingsClicked opens Settings`() = runTest {
+        val commands = collectNavCommands()
+
+        viewModel.onSettingsClicked()
+
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.Settings)), commands)
     }
 
     @Test
@@ -631,6 +665,13 @@ class MeViewModelTest {
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */
+    /** Collects every navigation command sent from here on. */
+    private fun TestScope.collectNavCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
+    }
+
     private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
         val effects = mutableListOf<ScreenEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }

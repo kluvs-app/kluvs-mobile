@@ -159,7 +159,9 @@ class DiscussionDetailsViewModel(
                     when {
                         error.toAppError() is AppError.NotFound -> {
                             stopSaving()
-                            updateState { it.copy(isLoading = false, isRefreshing = false, isNotFound = true) }
+                            updateState { it.copy(isLoading = false, isRefreshing = false) }
+                            // Gone on the server: leave, with no confirmation
+                            back()
                         }
                         // Content is already on screen: keep it and report the failure
                         currentState.attendance != null && error.toAppError() !is AppError.Forbidden -> {
@@ -633,10 +635,7 @@ class DiscussionDetailsViewModel(
         }
     }
 
-    /**
-     * Deletes the discussion, then sets [DiscussionDetailsState.deletedDiscussionId] so the UI pops
-     * back. The success snackbar belongs to the screen it returns to: this one is gone by then.
-     */
+    /** Deletes the discussion, confirms it, and leaves its now-gone screen. */
     fun onDeleteDiscussion() {
         onDismissModal()
         val id = discussionId ?: return
@@ -646,7 +645,9 @@ class DiscussionDetailsViewModel(
             deleteDiscussionUseCase(DeleteDiscussionUseCase.Params(id), role)
                 .onSuccess {
                     stopSaving()
-                    updateState { it.copy(isOperationInProgress = false, deletedDiscussionId = id) }
+                    updateState { it.copy(isOperationInProgress = false) }
+                    send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
+                    back()
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Delete discussion. ${error.message}", error)
@@ -654,10 +655,6 @@ class DiscussionDetailsViewModel(
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
-    }
-
-    fun onConsumeDeletedDiscussionId() {
-        updateState { it.copy(deletedDiscussionId = null) }
     }
 
     // -------------------------------------------------------------------------

@@ -12,6 +12,7 @@ import com.ivangarzab.kluvs.books.domain.ToggleLikeUseCase
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
@@ -31,14 +32,39 @@ class BookDetailsViewModel(
     private val assignShelf: AssignShelfUseCase,
     private val removeFromShelf: RemoveFromShelfUseCase,
     private val toggleLike: ToggleLikeUseCase,
-    private val registerBook: RegisterBookUseCase
+    private val registerBook: RegisterBookUseCase,
+    private val openedBooks: OpenedBooks
 ) : BaseViewModel<BookDetailsState, Nothing>(BookDetailsState()) {
+
+    private var loadedBookId: String? = null
 
     /** Registered books have a server-assigned numeric [Book.id]; others can't be shelved/liked yet. */
     val isRegistered: Boolean
         get() = currentState.book?.id?.toIntOrNull() != null
 
-    fun load(book: Book, shelfStatus: ShelfStatus? = null, shelfSource: ShelfSource? = null) {
+    /**
+     * Opens the book with [bookId], as it was put in [OpenedBooks] when it was opened. The screen
+     * calls this every time it appears; the book already open isn't loaded again. A book that
+     * isn't there (the process died since it was opened) closes the screen.
+     */
+    fun load(bookId: String) {
+        if (bookId == loadedBookId) return
+        val opened = openedBooks[bookId] ?: run {
+            Bark.w("Book (ID: $bookId) isn't in memory anymore. Closing its detail screen.")
+            back()
+            return
+        }
+        loadedBookId = bookId
+        load(opened.book, opened.shelfStatus, opened.shelfSource)
+    }
+
+    /** Opens another book from the "More by this author" row. Its shelf placement isn't known here. */
+    fun onBookClicked(book: Book) {
+        openedBooks.put(OpenedBooks.Entry(book))
+        navigate(Destination.BookDetails(book.id))
+    }
+
+    private fun load(book: Book, shelfStatus: ShelfStatus?, shelfSource: ShelfSource?) {
         updateState {
             BookDetailsState(
                 book = book,

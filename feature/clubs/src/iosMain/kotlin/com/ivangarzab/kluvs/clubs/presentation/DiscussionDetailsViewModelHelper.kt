@@ -41,7 +41,6 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
     fun onUpdateDiscussion(title: String?, location: String?, dateIso: String?) =
         viewModel.onUpdateDiscussion(title, location, dateIso?.toLocalDateTime())
     fun onDeleteDiscussion() = viewModel.onDeleteDiscussion()
-    fun onConsumeDeletedDiscussionId() = viewModel.onConsumeDeletedDiscussionId()
 
     // ── Date helpers ──────────────────────────────────────────────────────────
 

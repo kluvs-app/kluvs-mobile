@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.ui.join
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -158,6 +159,7 @@ private fun JoinScreenContent(
 @Composable
 fun Preview_JoinScreen() = KluvsTheme {
     JoinScreenContent(
+        modifier = Modifier.background(color = KluvsTheme.colors.background),
         state = JoinState(
             tokenInput = "abc123",
             preview = com.ivangarzab.kluvs.model.ClubPreview(id = "club-1", name = "Weird Fiction Club")

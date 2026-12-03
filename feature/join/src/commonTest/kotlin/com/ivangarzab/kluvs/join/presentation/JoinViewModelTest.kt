@@ -7,6 +7,9 @@ import com.ivangarzab.kluvs.join.domain.ObserveIsAuthenticatedUseCase
 import com.ivangarzab.kluvs.join.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.ClubPreview
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
@@ -16,10 +19,15 @@ import dev.mokkery.verifySuspend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -39,10 +47,13 @@ class JoinViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val testPreview = ClubPreview(id = "club-1", name = "Sci-Fi Club")
+    private val navigator = Navigator()
 
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // BaseViewModel gets its Navigator from Koin
+        startKoin { modules(module { single { navigator } }) }
         joinRepository = mock<JoinRepository>()
         authRepository = mock<AuthRepository>()
 
@@ -55,6 +66,7 @@ class JoinViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
@@ -143,5 +155,21 @@ class JoinViewModelTest {
         viewModel.onConsumeNeedsSignIn()
 
         assertFalse(viewModel.state.value.needsSignIn)
+    }
+
+    @Test
+    fun `onJoined clears joinedClubId and opens the club`() = runTest {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        isAuthenticatedFlow.value = true
+        val viewModel = createViewModel()
+        everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
+        viewModel.onTokenChanged("token-1")
+        viewModel.onJoinClicked()
+
+        viewModel.onJoined("club-1")
+
+        assertNull(viewModel.state.value.joinedClubId)
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-1"))), commands)
     }
 }

@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
@@ -61,10 +62,12 @@ class ClubsViewModel(
         currentUserId?.let { loadUserClubs(it, forceRefresh) }
     }
 
-    /**
-     * Creates a new club. Sets [ClubsState.createdClubId] so the UI can navigate into it — the
-     * caller must consume it via [onConsumeCreatedClubId] once handled.
-     */
+    fun onClubClicked(clubId: String) = navigate(Destination.ClubDetails(clubId))
+
+    /** A club was joined with a code in the Join sheet: open it, which closes the sheet. */
+    fun onClubJoined(clubId: String) = navigate(Destination.ClubDetails(clubId))
+
+    /** Creates a new club, then opens it. */
     fun onCreateClub(userId: String, name: String) {
         // The sheet stays open while saving, so ignore a second tap on Create
         if (currentState.isOperationInProgress) return
@@ -72,45 +75,16 @@ class ClubsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             createClubUseCase(CreateClubUseCase.Params(userId, name))
                 .onSuccess { newClub ->
-                    updateState {
-                        it.copy(
-                            isOperationInProgress = false,
-                            clubs = it.clubs + newClub,
-                            createdClubId = newClub.id
-                        )
-                    }
+                    updateState { it.copy(isOperationInProgress = false, clubs = it.clubs + newClub) }
                     send(ScreenEffect.ShowSnackbar.success("Club created"))
-                    closeModal(ifShowing = ClubsSheet.CreateClub)
+                    // Leaving for the new club closes the sheet
+                    navigate(Destination.ClubDetails(newClub.id))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Create club. ${error.message}", error)
                     updateState { it.copy(isOperationInProgress = false) }
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
-        }
-    }
-
-    fun onConsumeCreatedClubId() {
-        updateState { it.copy(createdClubId = null) }
-    }
-
-    /** The club detail screen deleted its club and closed, landing back here. */
-    fun onClubDeleted() = reloadThenConfirm("Club deleted")
-
-    /** The signed-in member left a club on its detail screen, which closed, landing back here. */
-    fun onClubLeft() = reloadThenConfirm("Left club")
-
-    /** Reloads the list, then confirms once it shows the club gone. */
-    private fun reloadThenConfirm(message: String) {
-        viewModelScope.launch {
-            refresh()
-            // The list reappearing starts its own reload, which replaces this one: wait for the latest
-            while (true) {
-                val job = loadClubsJob ?: break
-                job.join()
-                if (job === loadClubsJob) break
-            }
-            send(ScreenEffect.ShowSnackbar.success(message))
         }
     }
 }

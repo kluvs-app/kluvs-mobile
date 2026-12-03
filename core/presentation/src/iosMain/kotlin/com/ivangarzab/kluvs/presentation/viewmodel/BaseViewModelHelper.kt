@@ -50,6 +50,7 @@ abstract class BaseViewModelHelper<S : Any, M : Any> : KoinComponent, ScreenEffe
 
     fun onOpenModal(modal: M) = viewModel.onOpenModal(modal)
     fun onDismissModal() = viewModel.onDismissModal()
+    fun onBackClicked() = viewModel.onBackClicked()
 
     override fun observeScreenEffects(callback: (ScreenEffect) -> Unit): Closeable {
         val job = viewModel.screenEffects.onEach { callback(it) }.launchIn(coroutineScope)

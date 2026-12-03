@@ -15,7 +15,8 @@ class MeViewModelHelper : BaseViewModelHelper<MeState, MeModal>() {
     fun loadUserData(userId: String) = viewModel.loadUserData(userId)
 
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
-    fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
+    fun onUpNextClicked() = viewModel.onUpNextClicked()
+    fun onSettingsClicked() = viewModel.onSettingsClicked()
 
     fun confirmLogout() = viewModel.onSignOutDialogConfirmed()
 

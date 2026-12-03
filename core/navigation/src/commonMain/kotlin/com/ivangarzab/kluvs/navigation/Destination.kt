@@ -20,9 +20,10 @@ sealed interface Destination {
         override val placement: Placement get() = Placement.InTab(Tab.CLUBS)
     }
 
+    /** Opened from more than one section (Me's Up Next, a club's timeline), so it stays on the tab that opened it. */
     @Serializable
     data class Discussion(val clubId: String, val discussionId: String) : Destination {
-        override val placement: Placement get() = Placement.InTab(Tab.CLUBS)
+        override val placement: Placement get() = Placement.CurrentTab
     }
 
     @Serializable
