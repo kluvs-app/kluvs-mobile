@@ -1,5 +1,8 @@
 package com.ivangarzab.kluvs.presentation.viewmodel
 
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
@@ -40,6 +43,8 @@ class BaseViewModelTest {
         fun openUrl(url: String) = send(PlatformEffect.OpenUrl(url))
         fun notify(effect: ScreenEffect) = send(effect)
         fun saveSucceeded(from: TestModal) = closeModal(ifShowing = from)
+        fun open(destination: Destination) = navigate(destination)
+        fun leave() = back()
 
         override fun onModalOpened(modal: TestModal) {
             opened += modal
@@ -191,5 +196,44 @@ class BaseViewModelTest {
 
         assertEquals(TestModal.Second, viewModel.activeModal.value)
         assertEquals(emptyList(), viewModel.closed)
+    }
+
+    @Test
+    fun `navigate and back go to the Navigator from Koin`() = runTest {
+        val navigator = Navigator()
+        startKoin { modules(module { single { navigator } }) }
+        val viewModel = TestViewModel()
+        val collected = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(collected) }
+        val destination = Destination.ClubDetails(clubId = "c1")
+
+        viewModel.open(destination)
+        viewModel.leave()
+
+        assertEquals(listOf(NavCommand.Navigate(destination), NavCommand.Back), collected)
+    }
+
+    @Test
+    fun `navigate closes the open modal and runs the close hook`() {
+        startKoin { modules(module { single { Navigator() } }) }
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.First)
+
+        viewModel.open(Destination.Settings)
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<TestModal>(TestModal.First), viewModel.closed)
+    }
+
+    @Test
+    fun `back closes the open modal and runs the close hook`() {
+        startKoin { modules(module { single { Navigator() } }) }
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.First)
+
+        viewModel.leave()
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<TestModal>(TestModal.First), viewModel.closed)
     }
 }
