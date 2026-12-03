@@ -29,6 +29,9 @@ kotlin {
             // MainActivity uses koin-android's `by inject()` to grab PendingJoinCoordinator
             // for deep link intents that arrive before any composition exists.
             implementation(libs.koin.android)
+            implementation(libs.androidx.navigation3.runtime)
+            implementation(libs.androidx.navigation3.ui)
+            implementation(libs.androidx.lifecycle.viewmodel.navigation3)
         }
         androidInstrumentedTest.dependencies {
             implementation(libs.androidx.test.junit)
