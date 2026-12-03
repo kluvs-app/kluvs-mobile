@@ -5,7 +5,6 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
-import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
@@ -15,8 +14,8 @@ import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
@@ -45,17 +44,17 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.time.TimeSource
 
 /**
- * The purpose of this ViewModel is to serve the Club screen.
+ * The purpose of this ViewModel is to serve the club detail screen. It loads everything from the
+ * club's ID alone ([load]), so the screen can open from anywhere.
  */
 class ClubDetailsViewModel(
     private val getClubDetails: GetClubDetailsUseCase,
     private val getActiveSession: GetActiveSessionUseCase,
     private val getClubMembers: GetClubMembersUseCase,
-    private val getMemberClubsUseCase: GetMemberClubsUseCase,
-    private val getCurrentMemberId: GetCurrentMemberIdUseCase,
+    private val getCurrentMember: GetCurrentMemberUseCase,
+    private val getSignedInUserId: GetSignedInUserIdUseCase,
     private val searchBooksUseCase: SearchBooksUseCase,
     private val registerBookUseCase: RegisterBookUseCase,
-    private val createClubUseCase: CreateClubUseCase,
     private val updateClubUseCase: UpdateClubUseCase,
     private val updateJoinPolicyUseCase: UpdateJoinPolicyUseCase,
     private val rotateInviteLinkUseCase: RotateInviteLinkUseCase,
@@ -77,77 +76,18 @@ class ClubDetailsViewModel(
 ) : BaseViewModel<ClubDetailsState, ClubDetailsModal>(ClubDetailsState()) {
 
     private var currentClubId: String? = null
-    private var currentUserId: String? = null
     private var loadClubDataJob: Job? = null
-    private var loadUserClubsJob: Job? = null
 
     /**
-     * Loads the user's clubs. Auto-selects the first club only when nothing is selected
-     * yet (or the selection is no longer in the list); otherwise the current selection is
-     * kept and just the list (and, on [forceRefresh], the selected club) is refreshed.
-     *
-     * This runs on every Clubs tab entry on both platforms, so it must never yank the user
-     * out of the club they're looking at.
+     * Opens [clubId]. Opening the club that's already loaded (or loading) does nothing, so the
+     * screen can call this every time it appears; a club that failed to load loads again.
      */
-    fun loadUserClubs(userId: String, forceRefresh: Boolean = false) {
-        currentUserId = userId
-
-        // Cancel the previous list load so a slow, stale completion can't overwrite a newer
-        // list or re-select a club behind the user's back.
-        loadUserClubsJob?.cancel()
-        loadUserClubsJob = viewModelScope.launch {
-            // Only take over the screen with a loader when there's no club selected yet; a
-            // background list refresh keeps whatever the user is looking at on screen.
-            val hadSelection = currentClubId != null
-            if (!hadSelection) updateState { it.copy(isLoading = true, error = null) }
-
-            getMemberClubsUseCase(userId, forceRefresh)
-                .onSuccess { clubListItems ->
-                    updateState { it.copy(availableClubs = clubListItems) }
-
-                    if (clubListItems.isEmpty()) {
-                        Bark.i("User has no clubs (ID: $userId)")
-                        currentClubId = null
-                        updateState { it.copy(isLoading = false, selectedClubId = null) }
-                        return@onSuccess
-                    }
-                    Bark.i("Loaded ${clubListItems.size} club(s) for user (ID: $userId)")
-
-                    // `currentClubId` is read again here, not from `hadSelection`: the user may
-                    // have tapped a club while this load was in flight, and that choice wins.
-                    val selected = currentClubId?.let { id -> clubListItems.find { it.id == id } }
-                    if (selected != null) {
-                        Bark.d("Keeping selected club (ID: ${selected.id}) across club list reload")
-                        updateState { it.copy(selectedClubId = selected.id, userRole = selected.role) }
-                        if (forceRefresh) loadClubData(selected.id, forceRefresh = true)
-                    } else {
-                        val firstClub = clubListItems.first()
-                        updateState { it.copy(selectedClubId = firstClub.id, userRole = firstClub.role) }
-                        loadClubData(firstClub.id)
-                    }
-                }
-                .onFailure { error ->
-                    Bark.e("Failed to load member clubs for user (ID: $userId). Please retry.", error)
-                    updateState {
-                        it.copy(
-                            isLoading = false,
-                            // Don't replace a club that's already on screen with an error page
-                            error = if (hadSelection) it.error else error.toDisplayError()
-                        )
-                    }
-                }
-        }
+    fun load(clubId: String) {
+        val alreadyOpen = clubId == currentClubId &&
+            (currentState.currentClubDetails != null || loadClubDataJob?.isActive == true)
+        if (alreadyOpen) return
+        loadClub(clubId, forceRefresh = false, isReload = false)
     }
-
-    fun selectClub(clubId: String) {
-        val role = currentState.availableClubs.find { it.id == clubId }?.role
-        onDismissModal()
-        updateState { it.copy(selectedClubId = clubId, userRole = role) }
-        loadClubData(clubId)
-    }
-
-    fun loadClubData(clubId: String, forceRefresh: Boolean = false) =
-        loadClub(clubId, forceRefresh, isReload = forceRefresh)
 
     /**
      * @param isReload true when reloading the club already on screen (a refresh), which keeps
@@ -169,8 +109,7 @@ class ClubDetailsViewModel(
             // snackbar instead of an error page.
             // Any other load (first load, switching clubs) starts from a clean slate.
             val keepContent = isReload &&
-                currentState.currentClubDetails != null &&
-                currentState.selectedClubId == clubId
+                currentState.currentClubDetails?.clubId == clubId
             updateState {
                 if (keepContent) {
                     it.copy(isLoading = true, error = null)
@@ -194,8 +133,8 @@ class ClubDetailsViewModel(
             val deferredSession = async { getActiveSession(clubId, forceRefresh) }
             val deferredMembers = async { getClubMembers(clubId, forceRefresh) }
             // Independent of the club roster fetch above on purpose — see
-            // GetCurrentMemberIdUseCase's doc for why this can't just be read off `members`.
-            val deferredMemberId = currentUserId?.let { uid -> async { getCurrentMemberId(uid, forceRefresh) } }
+            // GetCurrentMemberUseCase's doc for why this can't just be read off `members`.
+            val deferredMe = getSignedInUserId()?.let { uid -> async { getCurrentMember(uid, forceRefresh) } }
 
             // Await all results
             val detailsResult = deferredDetails.await()
@@ -210,7 +149,8 @@ class ClubDetailsViewModel(
 
             // Like ownProgress, a failure here is non-blocking — membership-gated actions
             // simply stay hidden rather than the whole club screen erroring out over it.
-            val currentMemberId = deferredMemberId?.await()?.getOrNull()
+            val me = deferredMe?.await()?.getOrNull()
+            val currentMemberId = me?.id
 
             // Aggregate errors
             val errors = listOfNotNull(
@@ -230,13 +170,12 @@ class ClubDetailsViewModel(
 
             if (currentClubId != clubId) return@launch
 
-            // Re-derive the signed-in member's role from the freshly-fetched roster rather than
-            // trusting the role captured at selectClub()-time — a role change (e.g. ownership
-            // transfer) updates `members` here but wouldn't otherwise be reflected until the user
-            // navigated away and back, since `userRole`/`availableClubs` aren't touched elsewhere
-            // on refresh.
+            // The signed-in member's role: from the freshly-fetched roster when it lists them, so
+            // a role change (e.g. ownership transfer) shows right after the refresh; otherwise from
+            // their own membership in this club.
             val members = membersResult.getOrNull() ?: if (keepContent) currentState.members else emptyList()
-            val refreshedRole = currentMemberId?.let { id -> members.find { it.memberId == id }?.role }
+            val role = currentMemberId?.let { id -> members.find { it.memberId == id }?.role }
+                ?: me?.clubs?.find { it.id == clubId }?.role
 
             // Update state with all results. When keeping content, each piece only changes if its
             // fetch succeeded (a successful "no active session" is still a change).
@@ -244,16 +183,12 @@ class ClubDetailsViewModel(
                 it.copy(
                     isLoading = false,
                     error = if (keepContent) null else error,
-                    selectedClubId = clubId,
                     currentClubDetails = detailsResult.getOrNull() ?: if (keepContent) it.currentClubDetails else null,
                     activeSession = if (sessionResult.isSuccess) sessionResult.getOrNull() else if (keepContent) it.activeSession else null,
                     ownProgress = if (sessionResult.isSuccess) ownProgress else if (keepContent) it.ownProgress else null,
                     members = members,
                     currentMemberId = currentMemberId ?: if (keepContent) it.currentMemberId else null,
-                    userRole = refreshedRole ?: it.userRole,
-                    availableClubs = refreshedRole?.let { role ->
-                        it.availableClubs.map { club -> if (club.id == clubId) club.copy(role = role) else club }
-                    } ?: it.availableClubs
+                    userRole = role ?: if (keepContent) it.userRole else null
                 )
             }
             if (keepContent && error != null) send(ScreenEffect.ShowSnackbar.error(error.message))
@@ -265,40 +200,6 @@ class ClubDetailsViewModel(
         currentClubId?.let { loadClub(it, forceRefresh, isReload = true) }
     }
 
-    /**
-     * Creates a new club and adds it to [ClubDetailsState.availableClubs]. Sets
-     * [ClubDetailsState.createdClubId] so the UI can navigate into it — the caller
-     * must consume it via [onConsumeCreatedClubId] once handled.
-     */
-    fun onCreateClub(userId: String, name: String) {
-        // The sheet stays open while saving, so ignore a second tap on Create
-        if (currentState.isOperationInProgress) return
-        viewModelScope.launch {
-            updateState { it.copy(isOperationInProgress = true) }
-            createClubUseCase(CreateClubUseCase.Params(userId, name))
-                .onSuccess { newClub ->
-                    updateState {
-                        it.copy(
-                            isOperationInProgress = false,
-                            availableClubs = it.availableClubs + newClub,
-                            createdClubId = newClub.id
-                        )
-                    }
-                    send(ScreenEffect.ShowSnackbar.success("Club created"))
-                    closeModal(ifShowing = ClubDetailsSheet.CreateClub)
-                }
-                .onFailure { error ->
-                    Bark.e("Operation failed: Create club. ${error.message}", error)
-                    updateState { it.copy(isOperationInProgress = false) }
-                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
-                }
-        }
-    }
-
-    fun onConsumeCreatedClubId() {
-        updateState { it.copy(createdClubId = null) }
-    }
-
     // -------------------------------------------------------------------------
     // General tab operations
     // -------------------------------------------------------------------------
@@ -307,14 +208,7 @@ class ClubDetailsViewModel(
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
         launchMutation("Club name updated", closingSheet = ClubDetailsSheet.EditClub) {
-            updateClubUseCase(UpdateClubUseCase.Params(clubId, newName), role).onSuccess {
-                // The clubs list is only reloaded on tab entry, so patch the renamed row here
-                updateState { state ->
-                    state.copy(availableClubs = state.availableClubs.map { club ->
-                        if (club.id == clubId) club.copy(name = newName) else club
-                    })
-                }
-            }
+            updateClubUseCase(UpdateClubUseCase.Params(clubId, newName), role)
         }
     }
 
@@ -322,7 +216,8 @@ class ClubDetailsViewModel(
      * Deletes the current club. Unlike other mutations, this doesn't go through
      * [launchMutation] — refreshing a club that was just deleted would just error out.
      * Instead it signals [ClubDetailsState.deletedClubId] so the UI navigates back out of
-     * the now-gone club's detail screen.
+     * the now-gone club's detail screen. The Clubs list confirms the delete once it's back
+     * ([ClubsViewModel.onClubDeleted]).
      */
     fun onDeleteClub() {
         onDismissModal()
@@ -332,17 +227,8 @@ class ClubDetailsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             deleteClubUseCase(DeleteClubUseCase.Params(clubId), role)
                 .onSuccess {
-                    currentClubId = null
-                    updateState {
-                        it.copy(
-                            isOperationInProgress = false,
-                            availableClubs = it.availableClubs.filterNot { club -> club.id == clubId },
-                            deletedClubId = clubId,
-                            selectedClubId = null
-                        )
-                    }
+                    updateState { it.copy(isOperationInProgress = false, deletedClubId = clubId) }
                     onDismissModal()
-                    send(ScreenEffect.ShowSnackbar.success("Club deleted"))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Delete club. ${error.message}", error)
@@ -690,7 +576,8 @@ class ClubDetailsViewModel(
      * Removes the signed-in member from the current club. Unlike other mutations, this doesn't
      * go through [launchMutation] — refreshing a club just left would just error out. Instead it
      * signals [ClubDetailsState.leftClubId] so the UI navigates back out of the now-departed
-     * club's detail screen, mirroring [onDeleteClub].
+     * club's detail screen, mirroring [onDeleteClub]; the Clubs list confirms it
+     * ([ClubsViewModel.onClubLeft]).
      */
     fun onLeaveClub() {
         onDismissModal()
@@ -701,17 +588,8 @@ class ClubDetailsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             leaveClubUseCase(LeaveClubUseCase.Params(memberId, clubId), role)
                 .onSuccess {
-                    currentClubId = null
-                    updateState {
-                        it.copy(
-                            isOperationInProgress = false,
-                            availableClubs = it.availableClubs.filterNot { club -> club.id == clubId },
-                            leftClubId = clubId,
-                            selectedClubId = null
-                        )
-                    }
+                    updateState { it.copy(isOperationInProgress = false, leftClubId = clubId) }
                     onDismissModal()
-                    send(ScreenEffect.ShowSnackbar.success("Left club"))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Leave club. ${error.message}", error)

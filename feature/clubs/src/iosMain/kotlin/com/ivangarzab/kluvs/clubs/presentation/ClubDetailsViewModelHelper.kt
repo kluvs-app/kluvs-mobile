@@ -23,15 +23,9 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
 
     override val viewModel: ClubDetailsViewModel by viewModel()
 
-    fun loadUserClubs(userId: String, forceRefresh: Boolean = false) = viewModel.loadUserClubs(userId, forceRefresh)
-    fun loadClubData(clubId: String) = viewModel.loadClubData(clubId)
-    fun selectClub(clubId: String) = viewModel.selectClub(clubId)
+    fun load(clubId: String) = viewModel.load(clubId)
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
     fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
-
-    // Club creation
-    fun onCreateClub(userId: String, name: String) = viewModel.onCreateClub(userId, name)
-    fun onConsumeCreatedClubId() = viewModel.onConsumeCreatedClubId()
 
     // General tab
     fun onUpdateClubName(newName: String) = viewModel.onUpdateClubName(newName)

@@ -8,23 +8,19 @@ import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
 data class ClubDetailsState(
     val isLoading: Boolean = true,
     val error: DisplayError? = null,
-    val availableClubs: List<ClubListItem> = emptyList(),
-    val selectedClubId: String? = null,
     val currentClubDetails: ClubDetails? = null,
     val activeSession: ActiveSessionDetails? = null,
     val ownProgress: OwnProgressInfo? = null,
     val members: List<MemberListItemInfo> = emptyList(),
     /**
      * The signed-in user's own member ID, resolved independently of [members] (see
-     * [com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase]) — a stale/failed roster
+     * [com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase]) — a stale/failed roster
      * fetch no longer silently hides membership-gated actions that don't actually need the
      * roster at all (opt-in/out, change role, remove member).
      */
     val currentMemberId: String? = null,
     val userRole: Role? = null,
     val isOperationInProgress: Boolean = false,
-    /** ID of a just-created club, consumed by the UI to trigger navigation into it. */
-    val createdClubId: String? = null,
     /** ID of a just-deleted club, consumed by the UI to navigate back out of its detail screen. */
     val deletedClubId: String? = null,
     /** ID of a club the signed-in member just left, consumed by the UI to navigate back out of its detail screen. */
@@ -39,13 +35,11 @@ data class ClubDetailsState(
     val isRegisteringBook: Boolean = false
 )
 
-/** The Clubs list and club detail screens' modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
+/** The club detail screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
 sealed class ClubDetailsModal
 
-/** Bottom sheets on the Clubs list and club detail screens. */
+/** Bottom sheets on the club detail screen. */
 sealed class ClubDetailsSheet : ClubDetailsModal() {
-    data object CreateClub : ClubDetailsSheet()
-    data object JoinClub : ClubDetailsSheet()
     data object EditClub : ClubDetailsSheet()
     data object ShareClub : ClubDetailsSheet()
     data object CreateSession : ClubDetailsSheet()

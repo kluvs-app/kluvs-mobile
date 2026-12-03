@@ -17,7 +17,7 @@ import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
@@ -36,6 +36,7 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsViewModel
+import com.ivangarzab.kluvs.clubs.presentation.ClubsViewModel
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
 import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
@@ -45,7 +46,7 @@ val clubsFeatureModule = module {
     factoryOf(::GetActiveSessionUseCase)
     factoryOf(::GetClubDetailsUseCase)
     factoryOf(::GetClubMembersUseCase)
-    factoryOf(::GetCurrentMemberIdUseCase)
+    factoryOf(::GetCurrentMemberUseCase)
     factoryOf(::GetMemberClubsUseCase)
     factoryOf(::GetDiscussionDetailUseCase)
     factoryOf(::GetCachedDiscussionDetailUseCase)
@@ -84,18 +85,18 @@ val clubsFeatureModule = module {
     factoryOf(::ToggleSessionParticipationUseCase)
 
     // ViewModels
-    // ClubDetailsViewModel now exceeds factoryOf's 22-type-param ceiling, so it's
+    factoryOf(::ClubsViewModel)
+    // ClubDetailsViewModel exceeds factoryOf's 22-type-param ceiling, so it's
     // wired explicitly instead — Koin resolves each `get()` by type as usual.
     factory {
         ClubDetailsViewModel(
             getClubDetails = get(),
             getActiveSession = get(),
             getClubMembers = get(),
-            getMemberClubsUseCase = get(),
-            getCurrentMemberId = get(),
+            getCurrentMember = get(),
+            getSignedInUserId = get(),
             searchBooksUseCase = get(),
             registerBookUseCase = get(),
-            createClubUseCase = get(),
             updateClubUseCase = get(),
             updateJoinPolicyUseCase = get(),
             rotateInviteLinkUseCase = get(),

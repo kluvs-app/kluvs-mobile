@@ -7,21 +7,11 @@
 import Swift
 import Shared
 
-enum ClubScreenState {
-    case loading
-    case error(Shared.DisplayError)
-    case empty
-    case content
-}
-
 @MainActor
 class ClubDetailsViewModelWrapper: ObservableObject {
-    @Published var screenState: ClubScreenState = .loading
     @Published var isLoading: Bool = false
-    /// A load failure, for the club list (via `screenState`) or the selected club's own data.
+    /// A failure loading the club's own data.
     @Published var error: Shared.DisplayError? = nil
-    @Published var availableClubs: [Shared.ClubListItem] = []
-    @Published var selectedClubId: String? = nil
     @Published var clubDetails: Shared.ClubDetails? = nil
     @Published var activeSession: Shared.ActiveSessionDetails? = nil
     @Published var ownProgress: Shared.OwnProgressInfo? = nil
@@ -29,7 +19,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var currentMemberId: String? = nil
     @Published var userRole: Shared.Role? = nil
     @Published var isOperationInProgress: Bool = false
-    @Published var createdClubId: String? = nil
     @Published var deletedClubId: String? = nil
     @Published var leftClubId: String? = nil
     /// ISO-8601 string for the active session's due date, or nil if none.
@@ -60,16 +49,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         let stateCancellable = helper.observeState { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.screenState = {
-                    if !state.availableClubs.isEmpty { return .content }
-                    if state.isLoading { return .loading }
-                    if let error = state.error { return .error(error) }
-                    return .empty
-                }()
                 self.isLoading = state.isLoading
                 self.error = state.error
-                self.availableClubs = state.availableClubs
-                self.selectedClubId = state.selectedClubId
                 self.clubDetails = state.currentClubDetails
                 self.activeSession = state.activeSession
                 self.ownProgress = state.ownProgress
@@ -77,7 +58,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.currentMemberId = state.currentMemberId
                 self.userRole = state.userRole
                 self.isOperationInProgress = state.isOperationInProgress
-                self.createdClubId = state.createdClubId
                 self.deletedClubId = state.deletedClubId
                 self.leftClubId = state.leftClubId
                 self.sessionDueDateIso = self.helper.localDateTimeToIso(dateTime: state.activeSession?.rawDueDate)
@@ -99,14 +79,9 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         cancellables.append(modalCancellable)
     }
 
-    func loadUserClubs(userId: String, forceRefresh: Bool = false) { helper.loadUserClubs(userId: userId, forceRefresh: forceRefresh) }
-    func loadClubData(clubId: String) { helper.loadClubData(clubId: clubId) }
-    func selectClub(clubId: String) { helper.selectClub(clubId: clubId) }
+    func load(clubId: String) { helper.load(clubId: clubId) }
     func refresh(forceRefresh: Bool = false) { helper.refresh(forceRefresh: forceRefresh) }
     func onDiscussionDeleted() { helper.onDiscussionDeleted() }
-
-    func onCreateClub(userId: String, name: String) { helper.onCreateClub(userId: userId, name: name) }
-    func onConsumeCreatedClubId() { helper.onConsumeCreatedClubId() }
 
     // General tab
     func onUpdateClubName(_ newName: String) { helper.onUpdateClubName(newName: newName) }
