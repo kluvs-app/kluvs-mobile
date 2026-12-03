@@ -27,7 +27,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.ivangarzab.kluvs.R
-import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsState
+import com.ivangarzab.kluvs.clubs.presentation.ClubsState
 import com.ivangarzab.kluvs.clubs.presentation.ClubListItem
 import com.ivangarzab.kluvs.clubs.presentation.MemberAvatarInfo
 import com.ivangarzab.kluvs.model.Role
@@ -58,7 +58,7 @@ import com.ivangarzab.kluvs.ui.components.RoleEyebrow
 @Composable
 fun ClubsListScreen(
     modifier: Modifier = Modifier,
-    state: ClubDetailsState,
+    state: ClubsState,
     screenState: ScreenState,
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
@@ -98,7 +98,7 @@ fun ClubsListScreen(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     LazyColumn(modifier = Modifier.fillMaxWidth()) {
-                        items(state.availableClubs) { club ->
+                        items(state.clubs) { club ->
                             ClubListRow(
                                 club = club,
                                 onClick = { onClubSelected(club.id) }
@@ -226,8 +226,9 @@ fun Preview_ClubsListScreen_Empty() = KluvsTheme {
 fun Preview_ClubsListScreen() = KluvsTheme {
     ClubsListScreen(
         modifier = Modifier.fillMaxSize(),
-        state = ClubDetailsState(
-            availableClubs = listOf(
+        state = ClubsState(
+            isLoading = false,
+            clubs = listOf(
                 ClubListItem(
                     id = "1",
                     name = "Weird Fiction Club",

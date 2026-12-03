@@ -1,6 +1,5 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
-import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
@@ -10,8 +9,11 @@ import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
+import dev.mokkery.every
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
@@ -94,15 +96,17 @@ class ClubDetailsViewModelHelperTest {
         val getClubDetails = GetClubDetailsUseCase(clubRepository, formatDateTime)
         val getActiveSession = GetActiveSessionUseCase(clubRepository, formatDateTime)
         val getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository)
-        val getMemberClubs = GetMemberClubsUseCase(memberRepository, clubRepository, avatarRepository)
-        val getCurrentMemberId = GetCurrentMemberIdUseCase(memberRepository)
+        val getCurrentMember = GetCurrentMemberUseCase(memberRepository)
+        // Nobody signed in, so loads skip the member lookup
+        val authRepository = mock<AuthRepository>()
+        every { authRepository.currentUser } returns MutableStateFlow(null)
+        val getSignedInUserId = GetSignedInUserIdUseCase(authRepository)
 
         // Create real ViewModel with real use cases
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers, getMemberClubs, getCurrentMemberId,
+            getClubDetails, getActiveSession, getClubMembers, getCurrentMember, getSignedInUserId,
             searchBooksUseCase = SearchBooksUseCase(bookRepository),
             registerBookUseCase = RegisterBookUseCase(bookRepository),
-            createClubUseCase = CreateClubUseCase(clubRepository, memberRepository),
             updateClubUseCase = UpdateClubUseCase(clubRepository),
             updateJoinPolicyUseCase = UpdateJoinPolicyUseCase(clubRepository),
             rotateInviteLinkUseCase = RotateInviteLinkUseCase(clubRepository),
@@ -165,7 +169,7 @@ class ClubDetailsViewModelHelperTest {
     }
 
     @Test
-    fun `observeState receives updated states when loadClubData is called`() = runTest {
+    fun `observeState receives updated states when load is called`() = runTest {
         // Given
         val receivedStates = mutableListOf<ClubDetailsState>()
         val closeable = helper.observeState { state ->
@@ -180,8 +184,8 @@ class ClubDetailsViewModelHelperTest {
         )
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(testClub)
 
-        // When - call loadClubData
-        helper.loadClubData("club-1")
+        // When - call load
+        helper.load("club-1")
 
         // Then
         assertTrue(receivedStates.size >= 2, "Should receive initial state + at least one update")
@@ -210,7 +214,7 @@ class ClubDetailsViewModelHelperTest {
             serverId = "server-1"
         )
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(testClub)
-        helper.loadClubData("club-1")
+        helper.load("club-1")
 
         // Then - should not receive new states after closing
         assertEquals(
@@ -221,7 +225,7 @@ class ClubDetailsViewModelHelperTest {
     }
 
     @Test
-    fun `loadClubData calls ViewModel loadClubData`() = runTest {
+    fun `load calls ViewModel load`() = runTest {
         // Given
         val clubId = "test-club-id"
         val testClub = Club(
@@ -232,7 +236,7 @@ class ClubDetailsViewModelHelperTest {
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(testClub)
 
         // When
-        helper.loadClubData(clubId)
+        helper.load(clubId)
 
         // Then - verify state was updated (which means ViewModel was called)
         assertNotNull(viewModel.state.value)
@@ -248,7 +252,7 @@ class ClubDetailsViewModelHelperTest {
             serverId = "server-1"
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(testClub)
-        helper.loadClubData(clubId)
+        helper.load(clubId)
 
         // When
         helper.refresh()
@@ -280,7 +284,7 @@ class ClubDetailsViewModelHelperTest {
             serverId = "server-1"
         )
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(testClub)
-        helper.loadClubData("club-1")
+        helper.load("club-1")
 
         // Then
         assertTrue(observer1States.size >= initialSize1, "Observer 1 should receive states")
@@ -314,7 +318,7 @@ class ClubDetailsViewModelHelperTest {
             serverId = "server-1"
         )
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(testClub)
-        helper.loadClubData("club-1")
+        helper.load("club-1")
 
         // Then
         assertEquals(sizeBefore, observer1States.size, "Observer 1 should not receive new states")

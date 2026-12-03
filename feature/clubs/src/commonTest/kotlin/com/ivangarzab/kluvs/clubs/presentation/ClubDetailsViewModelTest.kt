@@ -1,6 +1,5 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
-import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
@@ -10,8 +9,12 @@ import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
+import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import com.ivangarzab.kluvs.model.AuthProvider
+import com.ivangarzab.kluvs.model.User
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
@@ -98,12 +101,12 @@ class ClubDetailsViewModelTest {
     private lateinit var getClubDetails: GetClubDetailsUseCase
     private lateinit var getActiveSession: GetActiveSessionUseCase
     private lateinit var getClubMembers: GetClubMembersUseCase
-    private lateinit var getMemberClubs: GetMemberClubsUseCase
-    private lateinit var getCurrentMemberId: GetCurrentMemberIdUseCase
+    private lateinit var authRepository: AuthRepository
+    private lateinit var getCurrentMember: GetCurrentMemberUseCase
+    private lateinit var getSignedInUserId: GetSignedInUserIdUseCase
     private lateinit var bookRepository: BookRepository
     private lateinit var searchBooksUseCase: SearchBooksUseCase
     private lateinit var registerBookUseCase: RegisterBookUseCase
-    private lateinit var createClubUseCase: CreateClubUseCase
     private lateinit var updateClubUseCase: UpdateClubUseCase
     private lateinit var updateJoinPolicyUseCase: UpdateJoinPolicyUseCase
     private lateinit var rotateInviteLinkUseCase: RotateInviteLinkUseCase
@@ -146,11 +149,14 @@ class ClubDetailsViewModelTest {
         getClubDetails = GetClubDetailsUseCase(clubRepository, formatDateTime)
         getActiveSession = GetActiveSessionUseCase(clubRepository, formatDateTime)
         getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository)
-        getMemberClubs = GetMemberClubsUseCase(memberRepository, clubRepository, avatarRepository)
-        getCurrentMemberId = GetCurrentMemberIdUseCase(memberRepository)
+        authRepository = mock<AuthRepository>()
+        every { authRepository.currentUser } returns MutableStateFlow(
+            User(id = "u1", email = null, displayName = null, avatarUrl = null, provider = AuthProvider.EMAIL)
+        )
+        getCurrentMember = GetCurrentMemberUseCase(memberRepository)
+        getSignedInUserId = GetSignedInUserIdUseCase(authRepository)
         searchBooksUseCase = SearchBooksUseCase(bookRepository)
         registerBookUseCase = RegisterBookUseCase(bookRepository)
-        createClubUseCase = CreateClubUseCase(clubRepository, memberRepository)
         updateClubUseCase = UpdateClubUseCase(clubRepository)
         updateJoinPolicyUseCase = UpdateJoinPolicyUseCase(clubRepository)
         rotateInviteLinkUseCase = RotateInviteLinkUseCase(clubRepository)
@@ -171,9 +177,8 @@ class ClubDetailsViewModelTest {
         toggleSessionParticipationUseCase = ToggleSessionParticipationUseCase(sessionRepository)
 
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers, getMemberClubs, getCurrentMemberId,
+            getClubDetails, getActiveSession, getClubMembers, getCurrentMember, getSignedInUserId,
             searchBooksUseCase, registerBookUseCase,
-            createClubUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
             updateSessionUseCase, deleteSessionUseCase, createDiscussionUseCase,
@@ -186,8 +191,8 @@ class ClubDetailsViewModelTest {
 
         every { avatarRepository.getAvatarUrl(null) } returns null
 
-        // Default resolution for GetCurrentMemberIdUseCase's independent lookup (fired on
-        // every loadClubData call once loadUserClubs has set currentUserId) — most tests don't
+        // Default resolution for GetCurrentMemberUseCase's independent lookup (fired on every
+        // load for the signed-in user "u1") — most tests don't
         // exercise the participation-toggle/role-change plumbing this feeds, so give it an
         // inert default here rather than repeating it in every test. Individual tests can still
         // override with a more specific stub where they care about the resolved member ID.
@@ -251,7 +256,7 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
@@ -286,7 +291,7 @@ class ClubDetailsViewModelTest {
         everySuspend { memberRepository.getMemberByUserId(userId, any()) } returns Result.success(signedInMember)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadUserClubs(userId)
+        viewModel.load(clubId)
 
         val state = viewModel.state.value
         assertEquals("current-member-id", state.currentMemberId)
@@ -302,7 +307,7 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         assertFalse(viewModel.state.value.isLoading)
     }
@@ -312,7 +317,7 @@ class ClubDetailsViewModelTest {
         val clubId = "club-123"
         everySuspend { clubRepository.getClub(clubId) } returns Result.failure(Exception("Failed to fetch club"))
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
@@ -331,7 +336,7 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
@@ -355,7 +360,7 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         assertEquals(3, viewModel.state.value.currentClubDetails?.memberCount)
     }
@@ -369,7 +374,7 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
         viewModel.refresh()
 
         val refreshedState = viewModel.state.value
@@ -393,7 +398,7 @@ class ClubDetailsViewModelTest {
         val clubId = "club-123"
         everySuspend { clubRepository.getClub(clubId) } returns Result.failure(Exception("Error"))
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
         assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
 
         val club = Club(
@@ -402,61 +407,13 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         assertNull(viewModel.state.value.error)
     }
 
     @Test
-    fun `selectClub updates selectedClubId in state`() = runTest {
-        val clubId = "club-456"
-        val club = Club(
-            id = clubId, name = "New Club", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(), shameList = emptyList()
-        )
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-
-        viewModel.selectClub(clubId)
-
-        assertEquals(clubId, viewModel.state.value.selectedClubId)
-    }
-
-    @Test
-    fun `selectClub triggers data load for the new club`() = runTest {
-        val clubId = "club-789"
-        val club = Club(
-            id = clubId, name = "Another Club", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(), shameList = emptyList()
-        )
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-
-        viewModel.selectClub(clubId)
-
-        val state = viewModel.state.value
-        assertFalse(state.isLoading)
-        assertEquals("Another Club", state.currentClubDetails?.clubName)
-    }
-
-    @Test
-    fun `selectedClubId is set after loadUserClubs completes`() = runTest {
-        val userId = "user-1"
-        val clubId = "club-123"
-        val club = Club(
-            id = clubId, name = "Test Club", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(), shameList = emptyList()
-        )
-        val member = Member(id = "m1", userId = userId, name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId(userId, forceRefresh = true) } returns Result.success(member)
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-
-        viewModel.loadUserClubs(userId)
-
-        assertNotNull(viewModel.state.value.selectedClubId)
-        assertEquals(clubId, viewModel.state.value.selectedClubId)
-    }
-
-    @Test
-    fun `selectedClubId persists through loading cycles`() = runTest {
+    fun `load does nothing for the club that is already open`() = runTest {
         val clubId = "club-123"
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,
@@ -464,12 +421,22 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.selectClub(clubId)
-        assertEquals(clubId, viewModel.state.value.selectedClubId)
+        viewModel.load(clubId)
+        viewModel.load(clubId)
 
-        viewModel.refresh()
+        // One load reads the club three times: details, active session and members
+        verifySuspend(VerifyMode.exactly(3)) { clubRepository.getClub(clubId) }
+    }
 
-        assertEquals(clubId, viewModel.state.value.selectedClubId)
+    @Test
+    fun `load replaces the open club with another one`() = runTest {
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(ownedClub("club-1", "First"))
+        everySuspend { clubRepository.getClub("club-2") } returns Result.success(ownedClub("club-2", "Second"))
+
+        viewModel.load("club-1")
+        viewModel.load("club-2")
+
+        assertEquals("Second", viewModel.state.value.currentClubDetails?.clubName)
     }
 
     @Test
@@ -495,7 +462,7 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadClubData(clubId)
+        viewModel.load(clubId)
 
         val timeline = viewModel.state.value.activeSession?.discussions
         assertEquals(2, timeline?.size)
@@ -508,47 +475,38 @@ class ClubDetailsViewModelTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `loadUserClubs stores userRole for first club`() = runTest {
-        val userId = "user-1"
+    fun `load takes the role from the signed-in member's own membership`() = runTest {
         val clubId = "club-123"
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = userId, name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId(userId, forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadUserClubs(userId)
+        viewModel.load(clubId)
 
         assertEquals(Role.OWNER, viewModel.state.value.userRole)
     }
 
     @Test
-    fun `selectClub updates userRole from availableClubs`() = runTest {
-        val userId = "user-1"
-        val clubId1 = "club-1"
-        val clubId2 = "club-2"
-        val club1 = Club(
-            id = clubId1, name = "Club One", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(),
+    fun `the roster's role wins over the membership's`() = runTest {
+        val clubId = "club-123"
+        val me = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = null)
+        val club = Club(
+            id = clubId, name = "Test Club", serverId = null, discordChannel = null,
+            members = listOf(ClubMember(role = Role.ADMIN, me)), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val club2 = Club(
-            id = clubId2, name = "Club Two", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(),
-            shameList = emptyList(), role = Role.MEMBER
-        )
-        val member = Member(id = "m1", userId = userId, name = "Alice", booksRead = 0, clubs = listOf(club1, club2))
-        everySuspend { memberRepository.getMemberByUserId(userId, forceRefresh = true) } returns Result.success(member)
-        everySuspend { clubRepository.getClub(clubId1) } returns Result.success(club1)
-        everySuspend { clubRepository.getClub(clubId2) } returns Result.success(club2)
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns
+            Result.success(me.copy(clubs = listOf(club)))
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
-        viewModel.loadUserClubs(userId)
-        viewModel.selectClub(clubId2)
+        viewModel.load(clubId)
 
-        assertEquals(Role.MEMBER, viewModel.state.value.userRole)
+        assertEquals(Role.ADMIN, viewModel.state.value.userRole)
     }
 
     // -------------------------------------------------------------------------
@@ -556,7 +514,7 @@ class ClubDetailsViewModelTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `onDeleteClub sets deletedClubId and removes the club from availableClubs on success`() = runTest {
+    fun `onDeleteClub sets deletedClubId on success and leaves the confirmation to the list`() = runTest {
         val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
@@ -564,18 +522,16 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { clubRepository.deleteClub(clubId = clubId) } returns Result.success("Club deleted")
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onDeleteClub()
 
-        val state = viewModel.state.value
-        assertEquals(clubId, state.deletedClubId)
-        assertTrue(state.availableClubs.none { it.id == clubId })
-        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
+        assertEquals(clubId, viewModel.state.value.deletedClubId)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
@@ -586,11 +542,11 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { clubRepository.deleteClub(clubId = clubId) } returns Result.success("Club deleted")
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
         viewModel.onDeleteClub()
 
         viewModel.onConsumeDeletedClubId()
@@ -607,10 +563,10 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
         // The delete on the Discussion screen already updated the cached club
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club.copy(name = "Reloaded Club"))
 
@@ -621,7 +577,7 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
-    fun `onLeaveClub sets leftClubId and removes the club from availableClubs on success`() = runTest {
+    fun `onLeaveClub sets leftClubId on success and leaves the confirmation to the list`() = runTest {
         val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = Club(
@@ -629,8 +585,8 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.MEMBER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         // state.currentMemberId resolves via the generic getMemberByUserId(any(), any()) stub in
         // setup(), which yields id "default-member-id" — that's the memberId LeaveClubUseCase acts on.
@@ -639,14 +595,12 @@ class ClubDetailsViewModelTest {
         )
         everySuspend { memberRepository.updateMember(memberId = "default-member-id", clubIds = emptyList()) } returns
             Result.success(Member(id = "default-member-id", userId = "u1", name = "Current User", booksRead = 0, clubs = emptyList()))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onLeaveClub()
 
-        val state = viewModel.state.value
-        assertEquals(clubId, state.leftClubId)
-        assertTrue(state.availableClubs.none { it.id == clubId })
-        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
+        assertEquals(clubId, viewModel.state.value.leftClubId)
+        assertTrue(effects.isEmpty())
     }
 
     @Test
@@ -658,12 +612,12 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.MEMBER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { memberRepository.getMember("default-member-id", forceRefresh = true) } returns
             Result.failure(RuntimeException("Not found"))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onLeaveClub()
 
@@ -680,15 +634,15 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.MEMBER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { memberRepository.getMember("default-member-id", forceRefresh = true) } returns Result.success(
             Member(id = "default-member-id", userId = "u1", name = "Current User", booksRead = 0, clubs = listOf(club))
         )
         everySuspend { memberRepository.updateMember(memberId = "default-member-id", clubIds = emptyList()) } returns
             Result.success(Member(id = "default-member-id", userId = "u1", name = "Current User", booksRead = 0, clubs = emptyList()))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
         viewModel.onLeaveClub()
 
         viewModel.onConsumeLeftClubId()
@@ -705,8 +659,8 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { clubRepository.getClub(clubId, forceRefresh = true) } returns Result.success(club)
         // currentOwnerId is state.currentMemberId, resolved to "default-member-id" per setup()'s
@@ -717,7 +671,7 @@ class ClubDetailsViewModelTest {
         everySuspend {
             memberRepository.updateMember(memberId = "default-member-id", clubRoles = mapOf(clubId to "admin"))
         } returns Result.success(Member(id = "default-member-id", userId = "u1", name = "Current User", booksRead = 0))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onTransferOwnership("m2")
 
@@ -733,13 +687,13 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend {
             memberRepository.updateMember(memberId = "m2", clubRoles = mapOf(clubId to "owner"))
         } returns Result.failure(RuntimeException("Network error"))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onTransferOwnership("m2")
 
@@ -755,13 +709,13 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend {
             memberRepository.updateMember(memberId = "m2", clubRoles = mapOf(clubId to "owner"))
         } returns Result.failure(RuntimeException("Unable to resolve host kluvs.supabase.co"))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onTransferOwnership("m2")
 
@@ -777,13 +731,13 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend {
             memberRepository.updateMember(memberId = "m2", clubRoles = mapOf(clubId to "owner"))
         } returns Result.failure(UserFacingException("Cannot remove yourself from the club"))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onTransferOwnership("m2")
 
@@ -808,9 +762,9 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-        viewModel.loadUserClubs("u1")
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
+        viewModel.load(clubId)
 
         viewModel.onUpdateClubName("New Name")
 
@@ -826,10 +780,10 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         everySuspend { clubRepository.updateClub(clubId = clubId, name = "New Name") } returns
             Result.failure(RuntimeException("Network error"))
@@ -945,10 +899,10 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         // No active session — deleteSession should be a no-op
         viewModel.onDeleteSession()
@@ -959,7 +913,7 @@ class ClubDetailsViewModelTest {
     @Test
     fun `onUpdateClubName does nothing when userRole is null`() = runTest {
         val effects = collectScreenEffects()
-        // No loadUserClubs — userRole is null
+        // Nothing loaded — userRole is null
         viewModel.onUpdateClubName("New Name")
 
         assertTrue(effects.isEmpty())
@@ -975,14 +929,14 @@ class ClubDetailsViewModelTest {
             shameList = emptyList(), role = Role.OWNER
         )
         val updatedClub = club.copy(joinPolicy = JoinPolicy.INVITE_LINK, inviteToken = "tok-1")
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { clubRepository.getClub(clubId, forceRefresh = true) } returns Result.success(updatedClub)
         everySuspend {
             clubRepository.updateClub(clubId = clubId, joinPolicy = JoinPolicy.INVITE_LINK)
         } returns Result.success(updatedClub)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onUpdateJoinPolicy(JoinPolicy.INVITE_LINK)
 
@@ -1000,10 +954,10 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         everySuspend {
             clubRepository.updateClub(clubId = clubId, joinPolicy = JoinPolicy.PRIVATE)
@@ -1032,8 +986,8 @@ class ClubDetailsViewModelTest {
             shameList = emptyList(), role = Role.OWNER
         )
         val rotatedClub = club.copy(joinPolicy = JoinPolicy.INVITE_LINK, inviteToken = "tok-new")
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { clubRepository.getClub(clubId, forceRefresh = true) } returns Result.success(rotatedClub)
         everySuspend {
@@ -1042,7 +996,7 @@ class ClubDetailsViewModelTest {
         everySuspend {
             clubRepository.updateClub(clubId = clubId, joinPolicy = JoinPolicy.INVITE_LINK)
         } returns Result.success(rotatedClub)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onRotateInviteLink()
 
@@ -1059,8 +1013,8 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = null, pastSessions = emptyList(),
             shameList = emptyList(), role = Role.OWNER
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend {
             clubRepository.updateClub(clubId = clubId, joinPolicy = JoinPolicy.PRIVATE)
@@ -1068,7 +1022,7 @@ class ClubDetailsViewModelTest {
         everySuspend {
             clubRepository.updateClub(clubId = clubId, joinPolicy = JoinPolicy.INVITE_LINK)
         } returns Result.failure(RuntimeException("Network error"))
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onRotateInviteLink()
 
@@ -1121,11 +1075,11 @@ class ClubDetailsViewModelTest {
             members = emptyList(), activeSession = session, pastSessions = emptyList(),
             shameList = emptyList(), role = role
         )
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { clubRepository.getClub(clubId, forceRefresh = true) } returns Result.success(club)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
         return clubId
     }
 
@@ -1262,109 +1216,10 @@ class ClubDetailsViewModelTest {
         assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
-    // -------------------------------------------------------------------------
-    // KT-322: club list reloads must not override the user's selection
-    // -------------------------------------------------------------------------
-
-    private fun twoClubsMember(userId: String = "u1"): Member {
-        val clubA = Club(id = "club-a", name = "Club A", members = emptyList())
-        val clubB = Club(id = "club-b", name = "Club B", members = emptyList())
-        everySuspend { clubRepository.getClub("club-a") } returns Result.success(clubA)
-        everySuspend { clubRepository.getClub("club-b") } returns Result.success(clubB)
-        everySuspend { clubRepository.getClub("club-a", null, true) } returns Result.success(clubA)
-        everySuspend { clubRepository.getClub("club-b", null, true) } returns Result.success(clubB)
-        return Member(id = "m1", userId = userId, name = "Alice", clubs = listOf(clubA, clubB))
-    }
-
-    @Test
-    fun `loadUserClubs keeps the selected club when it is still in the list`() = runTest {
-        val member = twoClubsMember()
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-
-        viewModel.loadUserClubs("u1")
-        viewModel.selectClub("club-b")
-        viewModel.loadUserClubs("u1") // tab re-entry
-
-        assertEquals("club-b", viewModel.state.value.selectedClubId)
-        assertEquals("Club B", viewModel.state.value.currentClubDetails?.clubName)
-    }
-
-    @Test
-    fun `selectClub during an in-flight loadUserClubs wins over the auto-select`() = runTest {
-        val member = twoClubsMember()
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } calls {
-            delay(1_000)
-            Result.success(member)
-        }
-
-        viewModel.loadUserClubs("u1")
-        viewModel.selectClub("club-b") // user taps B while the list is still loading
-        advanceUntilIdle()
-
-        assertEquals("club-b", viewModel.state.value.selectedClubId)
-        assertEquals("Club B", viewModel.state.value.currentClubDetails?.clubName)
-        assertEquals(2, viewModel.state.value.availableClubs.size)
-    }
-
-    @Test
-    fun `a newer loadUserClubs cancels the older one so the latest list wins`() = runTest {
-        val staleMember = Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(Club(id = "club-old", name = "Old")))
-        val freshMember = twoClubsMember()
-        var calls = 0
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } calls {
-            if (calls++ == 0) { delay(1_000); Result.success(staleMember) } else Result.success(freshMember)
-        }
-
-        viewModel.loadUserClubs("u1")
-        viewModel.loadUserClubs("u1")
-        advanceUntilIdle()
-
-        assertEquals(listOf("club-a", "club-b"), viewModel.state.value.availableClubs.map { it.id })
-        assertEquals("club-a", viewModel.state.value.selectedClubId)
-        verifySuspend(VerifyMode.not) { clubRepository.getClub("club-old") }
-    }
-
-    @Test
-    fun `loadUserClubs falls back to the first club when the selection is gone from the list`() = runTest {
-        val member = twoClubsMember()
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-        viewModel.loadUserClubs("u1")
-        viewModel.selectClub("club-b")
-
-        val onlyA = member.copy(clubs = member.clubs!!.filter { it.id == "club-a" })
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(onlyA)
-        viewModel.loadUserClubs("u1")
-
-        assertEquals("club-a", viewModel.state.value.selectedClubId)
-        assertEquals("Club A", viewModel.state.value.currentClubDetails?.clubName)
-    }
-
-    @Test
-    fun `loadUserClubs with forceRefresh reloads the selected club rather than the first one`() = runTest {
-        val member = twoClubsMember()
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-        viewModel.loadUserClubs("u1")
-        viewModel.selectClub("club-b")
-
-        viewModel.loadUserClubs("u1", forceRefresh = true)
-
-        assertEquals("club-b", viewModel.state.value.selectedClubId)
-    }
-
-    @Test
-    fun `loadUserClubs does not show the loader or an error over a club already on screen`() = runTest {
-        val member = twoClubsMember()
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
-        viewModel.loadUserClubs("u1")
-        viewModel.selectClub("club-b")
-
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.failure(Exception("offline"))
-        viewModel.loadUserClubs("u1")
-
-        assertEquals("club-b", viewModel.state.value.selectedClubId)
-        assertEquals("Club B", viewModel.state.value.currentClubDetails?.clubName)
-        assertEquals(false, viewModel.state.value.isLoading)
-        assertEquals(null, viewModel.state.value.error)
+    private fun twoClubs() {
+        everySuspend { clubRepository.getClub("club-a") } returns Result.success(Club(id = "club-a", name = "Club A", members = emptyList()))
+        everySuspend { clubRepository.getClub("club-b") } returns Result.success(Club(id = "club-b", name = "Club B", members = emptyList()))
+        everySuspend { clubRepository.getClub("club-b", null, true) } returns Result.success(Club(id = "club-b", name = "Club B", members = emptyList()))
     }
 
     // -------------------------------------------------------------------------
@@ -1374,9 +1229,8 @@ class ClubDetailsViewModelTest {
     @Test
     fun `a failed forced refresh keeps the club on screen and reports via snackbar`() = runTest {
         val effects = collectScreenEffects()
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(twoClubsMember())
-        viewModel.loadUserClubs("u1")
-        viewModel.selectClub("club-b")
+        twoClubs()
+        viewModel.load("club-b")
         assertEquals("Club B", viewModel.state.value.currentClubDetails?.clubName)
 
         everySuspend { clubRepository.getClub("club-b", null, true) } returns Result.failure(Exception("offline"))
@@ -1391,10 +1245,10 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `a failed first load still shows the error page`() = runTest {
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(twoClubsMember())
+        twoClubs()
         everySuspend { clubRepository.getClub("club-a") } returns Result.failure(Exception("offline"))
 
-        viewModel.loadUserClubs("u1")
+        viewModel.load("club-a")
 
         assertEquals(null, viewModel.state.value.currentClubDetails)
         assertNotNull(viewModel.state.value.error)
@@ -1411,19 +1265,15 @@ class ClubDetailsViewModelTest {
     )
 
     @Test
-    fun `renaming the club updates its row in the clubs list`() = runTest {
-        val old = ownedClub("club-1", "Old Name")
-        val renamed = ownedClub("club-1", "New Name")
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
-            Result.success(Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(old)))
-        everySuspend { clubRepository.getClub("club-1") } returns Result.success(old)
-        everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } returns Result.success(renamed)
-        everySuspend { clubRepository.updateClub(clubId = "club-1", name = "New Name") } returns Result.success(renamed)
-        viewModel.loadUserClubs("u1")
+    fun `load retries a club that failed to load`() = runTest {
+        everySuspend { clubRepository.getClub("club-1") } returns Result.failure(Exception("offline"))
+        viewModel.load("club-1")
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(ownedClub("club-1", "Back Online"))
 
-        viewModel.onUpdateClubName("New Name")
+        viewModel.load("club-1")
 
-        assertEquals(listOf("New Name"), viewModel.state.value.availableClubs.map { it.name })
+        assertEquals("Back Online", viewModel.state.value.currentClubDetails?.clubName)
+        assertNull(viewModel.state.value.error)
     }
 
     @Test
@@ -1431,15 +1281,15 @@ class ClubDetailsViewModelTest {
         val effects = collectScreenEffects()
         val old = ownedClub("club-1", "Old Name")
         val renamed = ownedClub("club-1", "New Name")
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
-            Result.success(Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(old)))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns
+            Result.success(Member(id = "default-member-id", userId = "u1", name = "Alice", clubs = listOf(old)))
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(old)
         everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } calls {
             delay(1_000)
             Result.success(renamed)
         }
         everySuspend { clubRepository.updateClub(clubId = "club-1", name = "New Name") } returns Result.success(renamed)
-        viewModel.loadUserClubs("u1")
+        viewModel.load("club-1")
 
         viewModel.onUpdateClubName("New Name")
 
@@ -1475,13 +1325,13 @@ class ClubDetailsViewModelTest {
         val effects = collectScreenEffects()
         val clubId = "club-1"
         val club = clubWithActiveSession(clubId)
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { discussionRepository.createDiscussion(any(), any(), any(), any()) } returns Result.success(
             Discussion(id = "d1", sessionId = "session-1", title = "Ch. 1", date = LocalDateTime(2026, 12, 1, 19, 0))
         )
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
 
         viewModel.onCreateDiscussion("Ch. 1", "Discord", LocalDateTime(2026, 12, 1, 19, 0))
 
@@ -1494,11 +1344,11 @@ class ClubDetailsViewModelTest {
     fun `cache-backed reload keeps the club on screen while it runs`() = runTest {
         val clubId = "club-1"
         val club = clubWithActiveSession(clubId)
-        val member = Member(id = "m1", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns Result.success(member)
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend { discussionRepository.deleteDiscussion(any()) } returns Result.success(Unit)
-        viewModel.loadUserClubs("u1")
+        viewModel.load(clubId)
         val shownBefore = viewModel.state.value.currentClubDetails
         val seen = mutableListOf<Boolean>()
         val collector = backgroundScope.launch { viewModel.state.collect { seen += it.currentClubDetails != null } }
@@ -1517,12 +1367,12 @@ class ClubDetailsViewModelTest {
     /** Loads [ownedClub] "club-1" and stubs a rename to "New Name" with [renameResult]. */
     private fun stubRename(renameResult: Result<Club>) {
         val old = ownedClub("club-1", "Old Name")
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
-            Result.success(Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(old)))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns
+            Result.success(Member(id = "default-member-id", userId = "u1", name = "Alice", clubs = listOf(old)))
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(old)
         everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } returns Result.success(old)
         everySuspend { clubRepository.updateClub(clubId = "club-1", name = "New Name") } returns renameResult
-        viewModel.loadUserClubs("u1")
+        viewModel.load("club-1")
     }
 
     @Test
@@ -1596,15 +1446,15 @@ class ClubDetailsViewModelTest {
     @Test
     fun `a save that finishes after its sheet was swapped does not close the new sheet`() = runTest {
         val old = ownedClub("club-1", "Old Name")
-        everySuspend { memberRepository.getMemberByUserId("u1", forceRefresh = true) } returns
-            Result.success(Member(id = "m1", userId = "u1", name = "Alice", clubs = listOf(old)))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns
+            Result.success(Member(id = "default-member-id", userId = "u1", name = "Alice", clubs = listOf(old)))
         everySuspend { clubRepository.getClub("club-1") } returns Result.success(old)
         everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } returns Result.success(old)
         everySuspend { clubRepository.updateClub(clubId = "club-1", name = "New Name") } calls {
             delay(1_000)
             Result.success(ownedClub("club-1", "New Name"))
         }
-        viewModel.loadUserClubs("u1")
+        viewModel.load("club-1")
         viewModel.onOpenModal(ClubDetailsSheet.EditClub)
 
         viewModel.onUpdateClubName("New Name")
@@ -1652,17 +1502,6 @@ class ClubDetailsViewModelTest {
         viewModel.onOpenModal(ClubDetailsDialog.EndSession)
 
         viewModel.onEndSession()
-
-        assertNull(viewModel.activeModal.value)
-    }
-
-    @Test
-    fun `selecting a club closes any modal left from the previous one`() = runTest {
-        viewModel.onOpenModal(ClubDetailsSheet.ShareClub)
-        viewModel.onOpenModal(ClubDetailsDialog.LeaveClub)
-        everySuspend { clubRepository.getClub("club-2") } returns Result.success(ownedClub("club-2", "Other"))
-
-        viewModel.selectClub("club-2")
 
         assertNull(viewModel.activeModal.value)
     }

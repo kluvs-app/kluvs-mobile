@@ -12,50 +12,28 @@ import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
 
-/**
- * Draws the Clubs tab's open modal, on the list or a club's detail screen.
- *
- * @param onJoined called once a club is joined with a code, to open it.
- */
+/** Draws the club detail screen's open modal. */
 @Composable
-internal fun ClubsModalHost(
+internal fun ClubDetailsModalHost(
     modal: ClubDetailsModal?,
     state: ClubDetailsState,
-    userId: String,
     viewModel: ClubDetailsViewModel,
-    onJoined: (clubId: String) -> Unit,
 ) {
     when (modal) {
-        is ClubDetailsSheet -> ClubsSheetHost(modal, state, userId, viewModel, onJoined)
-        is ClubDetailsDialog -> ClubsDialogHost(modal, state, viewModel)
+        is ClubDetailsSheet -> ClubDetailsSheetHost(modal, state, viewModel)
+        is ClubDetailsDialog -> ClubDetailsDialogHost(modal, state, viewModel)
         null -> Unit
     }
 }
 
 /** Saves close their sheet from the ViewModel once they succeed. */
 @Composable
-private fun ClubsSheetHost(
+private fun ClubDetailsSheetHost(
     sheet: ClubDetailsSheet,
     state: ClubDetailsState,
-    userId: String,
     viewModel: ClubDetailsViewModel,
-    onJoined: (clubId: String) -> Unit,
 ) {
     when (sheet) {
-        ClubDetailsSheet.CreateClub -> CreateClubBottomSheet(
-            onCreate = { name -> viewModel.onCreateClub(userId, name) },
-            onDismiss = viewModel::onDismissModal
-        )
-
-        // Joining runs in JoinViewModel, so this screen closes the sheet itself once it reports back
-        ClubDetailsSheet.JoinClub -> JoinBottomSheet(
-            onDismiss = viewModel::onDismissModal,
-            onJoined = { clubId ->
-                viewModel.onDismissModal()
-                onJoined(clubId)
-            }
-        )
-
         ClubDetailsSheet.EditClub -> EditClubBottomSheet(
             currentName = state.currentClubDetails?.clubName ?: "",
             onSave = viewModel::onUpdateClubName,
@@ -152,7 +130,7 @@ private fun ClubsSheetHost(
 
 /** Confirming calls the action, which closes the dialog. */
 @Composable
-private fun ClubsDialogHost(
+private fun ClubDetailsDialogHost(
     dialog: ClubDetailsDialog,
     state: ClubDetailsState,
     viewModel: ClubDetailsViewModel,
