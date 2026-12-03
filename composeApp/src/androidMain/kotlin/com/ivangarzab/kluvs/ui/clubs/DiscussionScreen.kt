@@ -9,23 +9,18 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -64,7 +59,6 @@ import com.ivangarzab.kluvs.clubs.presentation.postTimeLabel
 import com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.attendance.AttendanceCard
 import com.ivangarzab.kluvs.designsystem.components.fields.AutosaveStatus
@@ -115,52 +109,34 @@ private const val NOTES_TAB = 1
 /**
  * One discussion's own screen (design-system/docs/screens/discussion.md § Phase 2): the header,
  * the Attendance card, then the Board / My Notes tabs, with the Board open. Opened by discussion
- * ID from any list of discussions; [onNavigateBack] returns to wherever the user came from.
+ * ID from any list of discussions, on the tab that opened it.
  */
 @Composable
 fun DiscussionScreen(
     discussionId: String,
-    onNavigateBack: () -> Unit,
-    /** The discussion was deleted here; the caller tells the screen it returns to, then pops. */
-    onDiscussionDeleted: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DiscussionDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(discussionId) {
         viewModel.load(discussionId)
     }
 
-    // Deleted here: consume the signal and report it, so the screen we return to confirms it
-    LaunchedEffect(state.deletedDiscussionId) {
-        state.deletedDiscussionId?.let {
-            viewModel.onConsumeDeletedDiscussionId()
-            onDiscussionDeleted()
-        }
-    }
+    ScreenEffectHost(viewModel.screenEffects)
 
-    // Gone on the server: just pop back out
-    LaunchedEffect(state.isNotFound) {
-        if (state.isNotFound) onNavigateBack()
-    }
-
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
-
-    // A top-level destination outside MainScreen's Scaffold, so it pads for the system bars and
-    // the keyboard itself (the notes field sits at the bottom).
+    // Inside MainScreen's Scaffold, which pads for the system bars; this pads for the keyboard
+    // (the notes field sits at the bottom).
     Box(
         modifier = modifier
             .background(color = KluvsTheme.colors.background)
-            .windowInsetsPadding(WindowInsets.systemBars)
             .imePadding()
     ) {
         DiscussionScreenContent(
             modifier = Modifier.fillMaxSize(),
             state = state,
-            onNavigateBack = onNavigateBack,
+            onNavigateBack = viewModel::onBackClicked,
             onRefresh = viewModel::onRefresh,
             onSetAttendance = viewModel::onSetAttendance,
             onRetryBoard = viewModel::onRetryBoard,
@@ -174,11 +150,6 @@ fun DiscussionScreen(
             onOpenModal = viewModel::onOpenModal,
         )
         DiscussionModalHost(modal = activeModal, state = state, viewModel = viewModel)
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            snackbar = { KluvsSnackbar(it) }
-        )
     }
 }
 

@@ -43,8 +43,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun JoinScreen(
     modifier: Modifier = Modifier,
     initialToken: String? = null,
-    onNavigateBack: () -> Unit,
-    onNavigateToClub: (clubId: String) -> Unit,
+    /** Signed out: the platform keeps the token and opens sign-in (an app-level move). */
     onNeedsSignIn: (token: String) -> Unit,
     viewModel: JoinViewModel = koinViewModel()
 ) {
@@ -58,10 +57,7 @@ fun JoinScreen(
     }
 
     LaunchedEffect(state.joinedClubId) {
-        state.joinedClubId?.let { clubId ->
-            onNavigateToClub(clubId)
-            viewModel.onConsumeJoinedClubId()
-        }
+        state.joinedClubId?.let(viewModel::onJoined)
     }
 
     LaunchedEffect(state.needsSignIn) {
@@ -74,7 +70,7 @@ fun JoinScreen(
     JoinScreenContent(
         modifier = modifier,
         state = state,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = viewModel::onBackClicked,
         onTokenChanged = viewModel::onTokenChanged,
         onPreviewInvite = viewModel::previewInvite,
         onJoinClicked = viewModel::onJoinClicked
