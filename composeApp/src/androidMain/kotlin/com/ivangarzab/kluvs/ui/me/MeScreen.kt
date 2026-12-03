@@ -318,6 +318,7 @@ fun Preview_MeScreen() = KluvsTheme {
                 statistics = UserStatistics(clubsCount = 6, booksRead = 2),
                 upNext = UpNextItem(
                     discussionId = "d1",
+                    clubId = "c1",
                     title = "End-of-Year Check-in",
                     clubName = "Showcase Kluv",
                     location = "Online",

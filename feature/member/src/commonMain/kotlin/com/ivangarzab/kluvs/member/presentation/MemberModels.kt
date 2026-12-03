@@ -45,10 +45,12 @@ data class ShelfItem(
 /**
  * UI model for the nearest upcoming discussion across all of the member's
  * clubs, shown in MeScreen's "Up Next" section. Tapping it opens the
- * discussion's own screen by [discussionId].
+ * discussion's own screen by [discussionId]; [clubId] is its club, the discussion's parent
+ * screen.
  */
 data class UpNextItem(
     val discussionId: String,
+    val clubId: String,
     val title: String,
     val clubName: String,
     val location: String?,

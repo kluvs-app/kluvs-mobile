@@ -73,6 +73,7 @@ private fun Preview_UpNextSection() = KluvsTheme {
         modifier = Modifier.background(color = KluvsTheme.colors.background),
         upNext = UpNextItem(
             discussionId = "d1",
+            clubId = "c1",
             title = "End-of-Year Check-in",
             clubName = "Showcase Kluv",
             location = "Online",
