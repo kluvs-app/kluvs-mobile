@@ -178,6 +178,7 @@ class GetOnYourShelfUseCaseTest {
         val upNext = result.getOrNull()!!.upNext
         assertEquals("Future 1", upNext?.title)
         assertEquals("d2", upNext?.discussionId)
+        assertEquals("c1", upNext?.clubId)
         assertEquals("Book Club", upNext?.clubName)
         assertTrue(upNext?.date?.contains("March") == true)
     }

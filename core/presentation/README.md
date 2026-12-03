@@ -24,6 +24,7 @@ state types, and a few UseCases used by more than one feature (reading progress)
 ## Dependencies
 
 - `:core:model` (api)
+- `:core:navigation` (api): `BaseViewModel`'s `navigate()` / `back()` helpers
 - `:core:data`
 - `androidx.lifecycle.viewmodel` (api)
 

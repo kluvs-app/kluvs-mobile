@@ -67,6 +67,7 @@ include(":shared")
 include(":designsystem")
 // core
 include(":core:model")
+include(":core:navigation")
 include(":core:api")
 include(":core:network")
 include(":core:database")

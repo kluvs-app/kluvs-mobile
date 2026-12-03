@@ -22,6 +22,7 @@ When any new injectable class is created, it MUST be registered in the correct K
 | UseCase shared by more than one feature (e.g. `SearchBooksUseCase`) | `core/data/src/commonMain/.../di/CoreDataModule.kt` (auth-related ones go in `coreAuthModule`) | `coreDataModule` |
 | New auth-related class | `core/auth/src/commonMain/.../di/CoreAuthModule.kt` | `coreAuthModule` |
 | New shared presentation utility | `core/presentation/src/commonMain/.../di/CorePresentationModule.kt` | `corePresentationModule` |
+| Navigation (`Navigator`, later Journeys or a shared back stack) | `core/navigation/src/commonMain/.../di/CoreNavigationModule.kt` | `coreNavigationModule` |
 | New feature ViewModel or UseCase | `feature/{name}/src/commonMain/.../di/{Name}FeatureModule.kt` | `{name}FeatureModule` |
 | Platform-specific (Android/iOS only) | `actual val` in the appropriate `androidMain` or `iosMain` DI file | — |
 

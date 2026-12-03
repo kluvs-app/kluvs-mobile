@@ -90,13 +90,14 @@ class GetOnYourShelfUseCase(
             // Nearest upcoming discussion across all clubs; on a tie the earlier club in
             // `member.clubs` order wins.
             val upNext = rows
-                .mapNotNull { (item, discussion) -> discussion?.let { it to item.clubName } }
+                .mapNotNull { (item, discussion) -> discussion?.let { it to item } }
                 .minByOrNull { (discussion, _) -> discussion.date }
-                ?.let { (discussion, clubName) ->
+                ?.let { (discussion, item) ->
                     UpNextItem(
                         discussionId = discussion.id,
+                        clubId = item.clubId,
                         title = discussion.title,
-                        clubName = clubName,
+                        clubName = item.clubName,
                         location = discussion.location,
                         date = formatDateTime(discussion.date, DateTimeFormat.DATE_ONLY)
                     )
