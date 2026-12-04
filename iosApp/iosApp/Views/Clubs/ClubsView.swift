@@ -49,24 +49,12 @@ func formatPercent(_ value: Float) -> String {
     value == value.rounded() ? String(Int(value)) : String(value)
 }
 
-/// Entry point for the Clubs tab: owns list -> detail navigation (mirrors web's
-/// `/clubs` -> `/clubs/:id`), matching Android's `ClubsScreen`. The list runs on
-/// `ClubsViewModelWrapper`; each club detail screen owns its own `ClubDetailsViewModelWrapper`.
+/// The Clubs tab's first screen: the club list, matching Android's `ClubsScreen`. Runs on
+/// `ClubsViewModelWrapper`; a club opens through its ViewModel, on the Clubs tab's stack.
 struct ClubsView: View {
     let userId: String
-    var initialClubId: String? = nil
-    /// Unused today — "Join with a code" now opens a local `JoinFields` bottom sheet instead
-    /// (matches Android's move away from a full-screen nav destination). Kept wired from
-    /// `ContentView` for the not-yet-built deep-link case (tapping a raw invite URL while
-    /// signed out needs a full screen to land on before auth resolves), same reasoning as
-    /// Android's still-registered-but-unused `JoinScreen` route.
-    var onNavigateToJoin: () -> Void = {}
     @StateObject private var viewModel = ClubsViewModelWrapper()
     @StateObject private var joinViewModel = JoinViewModelWrapper()
-    @State private var path = NavigationPath()
-    /// Set when the Discussion screen deletes its discussion; the club detail screen handles it
-    /// once it's back on screen, so its snackbar listener is attached again.
-    @State private var discussionWasDeleted = false
     @State private var newClubName = ""
 
     private var isEmptyScreenState: Bool {
@@ -75,95 +63,66 @@ struct ClubsView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                // Always rendered, matching Android's ClubsListScreen - the header must not
-                // disappear during loading/error/empty, only the content below it changes.
-                TopAppBar(header: "Your", title: "Kluvs") {
-                    // Empty state already shows its own "Join with a code" button.
-                    if !isEmptyScreenState {
-                        OutlinedButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
-                    }
+        VStack(spacing: 0) {
+            // Always rendered, matching Android's ClubsListScreen - the header must not
+            // disappear during loading/error/empty, only the content below it changes.
+            TopAppBar(header: "Your", title: "Kluvs") {
+                // Empty state already shows its own "Join with a code" button.
+                if !isEmptyScreenState {
+                    OutlinedButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
                 }
+            }
 
-                Group {
-                    switch viewModel.screenState {
-                    case .loading:
-                        ClubsListSkeleton()
-                    case .error(let error):
-                        ErrorView(error: error, onRetry: {
-                            viewModel.loadUserClubs(userId: userId)
-                        })
-                    case .empty:
-                        ZStack(alignment: .bottomTrailing) {
-                            EmptyState(
-                                heading: "No clubs yet.",
-                                body: "Join a club or start your own to get things going.",
-                                illustration: .emptyClubs
-                            ) {
-                                SecondaryButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                            ClubsFAB(action: {
-                                newClubName = ""
-                                viewModel.onOpenModal(ClubsSheet.CreateClub.shared)
-                            })
+            Group {
+                switch viewModel.screenState {
+                case .loading:
+                    ClubsListSkeleton()
+                case .error(let error):
+                    ErrorView(error: error, onRetry: {
+                        viewModel.loadUserClubs(userId: userId)
+                    })
+                case .empty:
+                    ZStack(alignment: .bottomTrailing) {
+                        EmptyState(
+                            heading: "No clubs yet.",
+                            body: "Join a club or start your own to get things going.",
+                            illustration: .emptyClubs
+                        ) {
+                            SecondaryButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
                         }
-                    case .content:
-                        ClubsListView(
-                            clubs: viewModel.clubs,
-                            onClubSelected: { clubId in path.append(clubId) },
-                            onAddClub: {
-                                newClubName = ""
-                                viewModel.onOpenModal(ClubsSheet.CreateClub.shared)
-                            },
-                            isRefreshing: viewModel.isLoading,
-                            onRefresh: { viewModel.loadUserClubs(userId: userId, forceRefresh: true) }
-                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        ClubsFAB(action: {
+                            newClubName = ""
+                            viewModel.onOpenModal(ClubsSheet.CreateClub.shared)
+                        })
                     }
+                case .content:
+                    ClubsListView(
+                        clubs: viewModel.clubs,
+                        onClubSelected: { clubId in viewModel.onClubClicked(clubId) },
+                        onAddClub: {
+                            newClubName = ""
+                            viewModel.onOpenModal(ClubsSheet.CreateClub.shared)
+                        },
+                        isRefreshing: viewModel.isLoading,
+                        onRefresh: { viewModel.loadUserClubs(userId: userId, forceRefresh: true) }
+                    )
                 }
             }
-            // Runs each time the list comes back on screen, so a club renamed, deleted or left on
-            // its detail screen is up to date here
-            .onAppear {
-                viewModel.loadUserClubs(userId: userId)
-            }
-            .navigationDestination(for: String.self) { clubId in
-                ClubDetailView(
-                    userId: userId,
-                    clubId: clubId,
-                    discussionWasDeleted: $discussionWasDeleted,
-                    onOpenDiscussion: { discussionId in
-                        path.append(DiscussionRoute(discussionId: discussionId))
-                    },
-                    onClubDeleted: { viewModel.onClubDeleted() },
-                    onClubLeft: { viewModel.onClubLeft() }
-                )
-            }
-            .navigationDestination(for: DiscussionRoute.self) { route in
-                DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
-            }
         }
-        // Attached outside the stack, so the list's confirmations show over a pushed club too
+        // Runs each time the list comes back on screen, so a club renamed, deleted or left on
+        // its detail screen is up to date here
+        .onAppear {
+            viewModel.loadUserClubs(userId: userId)
+        }
         .screenEffects(viewModel.screenEffectSource)
-        .onChange(of: viewModel.createdClubId) { _, newValue in
-            if let clubId = newValue {
-                path.append(clubId)
-                viewModel.onConsumeCreatedClubId()
-            }
-        }
-        .onChange(of: initialClubId) { _, newValue in
-            if let clubId = newValue {
-                path.append(clubId)
-            }
-        }
         .onChange(of: joinViewModel.joinedClubId) { _, newValue in
             if let clubId = newValue {
                 joinViewModel.onConsumeJoinedClubId()
-                // Joining runs in JoinViewModel, so this screen closes the sheet itself once it reports back
-                viewModel.onDismissModal()
-                path.append(clubId)
+                // Joining runs in JoinViewModel; the list's ViewModel owns the sheet, closes it
+                // and opens the club
+                viewModel.onClubJoined(clubId)
             }
         }
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.JoinClub.shared), header: "Join with a Code") {
@@ -195,23 +154,18 @@ struct ClubsView: View {
 
 #Preview {
     ClubsView(userId: "1")
+        .environmentObject(RootSnackbars())
 }
 
 // MARK: - Club Detail View
 
 /// The tabbed club detail screen (masthead + Overview/Discussions/Members), loaded from
-/// `clubId` alone. Deleting or leaving the club hands back to the list through `onClubDeleted` /
-/// `onClubLeft`, which confirms it.
-private struct ClubDetailView: View {
+/// `clubId` alone. Deleting or leaving the club confirms it and closes the screen.
+struct ClubDetailView: View {
     let userId: String
     let clubId: String
-    @Binding var discussionWasDeleted: Bool
-    let onOpenDiscussion: (String) -> Void
-    let onClubDeleted: () -> Void
-    let onClubLeft: () -> Void
     @StateObject private var viewModel = ClubDetailsViewModelWrapper()
     @State private var selectedTab = 0
-    @Environment(\.dismiss) private var dismiss
 
     // Sheet form fields. Which sheet or dialog is open lives in the shared ViewModel
     // (`viewModel.activeModal` / `activeModal`); only what the user is typing stays here.
@@ -291,7 +245,7 @@ private struct ClubDetailView: View {
             TopAppBar(
                 header: "Club",
                 title: viewModel.clubDetails?.clubName,
-                onNavigateBack: { dismiss() }
+                onNavigateBack: { viewModel.onBackClicked() }
             ) {
                 if viewModel.userRole != nil {
                     ActionMenu(items: {
@@ -365,7 +319,7 @@ private struct ClubDetailView: View {
                                 viewModel.onToggleParticipation(memberId: memberId, isReading: isReading)
                             }
                         },
-                        onOpenDiscussion: onOpenDiscussion
+                        onOpenDiscussion: { viewModel.onDiscussionClicked($0) }
                     )
                     .tag(0)
 
@@ -376,7 +330,7 @@ private struct ClubDetailView: View {
                         onCreateDiscussion: { openCreateDiscussion() },
                         onEditDiscussion: { id in openEditDiscussion(discussionId: id) },
                         onDeleteDiscussion: { id in viewModel.onOpenModal(ClubDetailsDialog.DeleteDiscussion(discussionId: id)) },
-                        onOpenDiscussion: onOpenDiscussion
+                        onOpenDiscussion: { viewModel.onDiscussionClicked($0) }
                     )
                     .tag(1)
 
@@ -408,12 +362,10 @@ private struct ClubDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .screenEffects(viewModel.screenEffectSource)
+        // Runs each time the club comes back on screen, so a discussion deleted on its screen
+        // is gone here
         .onAppear {
             viewModel.load(clubId: clubId)
-            if discussionWasDeleted {
-                discussionWasDeleted = false
-                viewModel.onDiscussionDeleted()
-            }
         }
         // Share club invite link
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ShareClub.shared), header: "Share Club") {
@@ -448,20 +400,6 @@ private struct ClubDetailView: View {
                     return !trimmed.isEmpty && trimmed != (viewModel.clubDetails?.clubName ?? "")
                 }()
             )
-        }
-        .onChange(of: viewModel.deletedClubId) { _, newValue in
-            if newValue != nil {
-                dismiss()
-                viewModel.onConsumeDeletedClubId()
-                onClubDeleted()
-            }
-        }
-        .onChange(of: viewModel.leftClubId) { _, newValue in
-            if newValue != nil {
-                dismiss()
-                viewModel.onConsumeLeftClubId()
-                onClubLeft()
-            }
         }
         // Create session
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateSession.shared), header: "Create Session") {

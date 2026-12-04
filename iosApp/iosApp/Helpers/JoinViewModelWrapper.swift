@@ -48,6 +48,9 @@ class JoinViewModelWrapper: ObservableObject {
     func onJoinClicked() { helper.onJoinClicked() }
     func onConsumeNeedsSignIn() { helper.onConsumeNeedsSignIn() }
     func onConsumeJoinedClubId() { helper.onConsumeJoinedClubId() }
+    /// The full Join screen saw `joinedClubId`: opens the club.
+    func onJoined(_ clubId: String) { helper.onJoined(clubId: clubId) }
+    func onBackClicked() { helper.onBackClicked() }
     func onConsumeJoinError() { helper.onConsumeJoinError() }
 
     deinit {

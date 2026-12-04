@@ -15,15 +15,13 @@ import DesignSystem
 /// (also a follow-up, needs a backend spec change).
 struct JoinView: View {
     var initialToken: String? = nil
-    let onNavigateToClub: (String) -> Void
     let onNeedsSignIn: (String) -> Void
 
     @StateObject private var viewModel = JoinViewModelWrapper()
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TopAppBar(header: "Join a club", onNavigateBack: { dismiss() })
+            TopAppBar(header: "Join a club", onNavigateBack: { viewModel.onBackClicked() })
 
             VStack(alignment: .leading, spacing: 16) {
                 InputField(
@@ -86,8 +84,7 @@ struct JoinView: View {
         }
         .onChange(of: viewModel.joinedClubId) { _, newValue in
             if let clubId = newValue {
-                onNavigateToClub(clubId)
-                viewModel.onConsumeJoinedClubId()
+                viewModel.onJoined(clubId)
             }
         }
         .onChange(of: viewModel.needsSignIn) { _, needsSignIn in
@@ -100,5 +97,6 @@ struct JoinView: View {
 }
 
 #Preview {
-    JoinView(onNavigateToClub: { _ in }, onNeedsSignIn: { _ in })
+    JoinView(onNeedsSignIn: { _ in })
+        .environmentObject(RootSnackbars())
 }

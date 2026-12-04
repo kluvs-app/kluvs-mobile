@@ -7,13 +7,12 @@ import DesignSystem
 struct SettingsView: View {
     let userId: String
     @StateObject private var viewModel = SettingsViewModelWrapper()
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
             // DS `TopAppBar`, matching Android's `SettingsScreen` — not `.navigationTitle`/
             // `.toolbar`, which don't share Kluvs's branded chrome (eyebrow style, back icon).
-            TopAppBar(header: String(localized: "settings_title"), onNavigateBack: { dismiss() })
+            TopAppBar(header: String(localized: "settings_title"), onNavigateBack: { viewModel.onBackClicked() })
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -380,4 +379,5 @@ private struct CreditsSheetContent: View {
     NavigationStack {
         SettingsView(userId: "1")
     }
+    .environmentObject(RootSnackbars())
 }

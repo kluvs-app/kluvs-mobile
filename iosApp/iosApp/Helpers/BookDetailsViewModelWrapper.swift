@@ -43,9 +43,9 @@ class BookDetailsViewModelWrapper: ObservableObject {
         cancellables.append(stateCancellable)
     }
 
-    func load(book: Shared.Book, shelfStatus: Shared.ShelfStatus?, shelfSource: Shared.ShelfSource?) {
-        helper.load(book: book, shelfStatus: shelfStatus, shelfSource: shelfSource)
-    }
+    func load(bookId: String) { helper.load(bookId: bookId) }
+    func onBookClicked(_ book: Shared.Book) { helper.onBookClicked(book: book) }
+    func onBackClicked() { helper.onBackClicked() }
     func onAssignShelf(_ shelf: Shared.ShelfStatus) { helper.onAssignShelf(shelf: shelf) }
     func onRemoveFromShelf() { helper.onRemoveFromShelf() }
     func onToggleLike() { helper.onToggleLike() }

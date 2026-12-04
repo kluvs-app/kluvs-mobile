@@ -105,6 +105,7 @@ class SettingsViewModelWrapper: ObservableObject {
     // Sheets and dialogs
     func onOpenModal(_ modal: Shared.SettingsModal) { helper.onOpenModal(modal: modal) }
     func onDismissModal() { helper.onDismissModal() }
+    func onBackClicked() { helper.onBackClicked() }
 
     func onNewPasswordFieldChanged(_ value: String) {
         helper.onNewPasswordFieldChanged(value: value)
