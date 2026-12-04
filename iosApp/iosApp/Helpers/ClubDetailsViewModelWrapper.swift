@@ -19,8 +19,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var currentMemberId: String? = nil
     @Published var userRole: Shared.Role? = nil
     @Published var isOperationInProgress: Bool = false
-    @Published var deletedClubId: String? = nil
-    @Published var leftClubId: String? = nil
     /// ISO-8601 string for the active session's due date, or nil if none.
     @Published var sessionDueDateIso: String? = nil
 
@@ -58,8 +56,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.currentMemberId = state.currentMemberId
                 self.userRole = state.userRole
                 self.isOperationInProgress = state.isOperationInProgress
-                self.deletedClubId = state.deletedClubId
-                self.leftClubId = state.leftClubId
                 self.sessionDueDateIso = self.helper.localDateTimeToIso(dateTime: state.activeSession?.rawDueDate)
                 self.bookSearchQuery = state.bookSearchQuery
                 self.bookSearchResults = state.bookSearchResults
@@ -81,12 +77,11 @@ class ClubDetailsViewModelWrapper: ObservableObject {
 
     func load(clubId: String) { helper.load(clubId: clubId) }
     func refresh(forceRefresh: Bool = false) { helper.refresh(forceRefresh: forceRefresh) }
-    func onDiscussionDeleted() { helper.onDiscussionDeleted() }
+    func onDiscussionClicked(_ discussionId: String) { helper.onDiscussionClicked(discussionId: discussionId) }
 
     // General tab
     func onUpdateClubName(_ newName: String) { helper.onUpdateClubName(newName: newName) }
     func onDeleteClub() { helper.onDeleteClub() }
-    func onConsumeDeletedClubId() { helper.onConsumeDeletedClubId() }
     func onUpdateJoinPolicy(_ joinPolicy: Shared.JoinPolicy) { helper.onUpdateJoinPolicy(joinPolicy: joinPolicy) }
     func onRotateInviteLink() { helper.onRotateInviteLink() }
     func onCopyInviteLink(_ inviteUrl: String) { helper.onCopyInviteLink(inviteUrl: inviteUrl) }
@@ -143,12 +138,12 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         helper.onRemoveMember(memberId: memberId, currentMemberId: currentMemberId)
     }
     func onLeaveClub() { helper.onLeaveClub() }
-    func onConsumeLeftClubId() { helper.onConsumeLeftClubId() }
     func onTransferOwnership(newOwnerId: String) { helper.onTransferOwnership(newOwnerId: newOwnerId) }
 
     // Sheets and dialogs
     func onOpenModal(_ modal: Shared.ClubDetailsModal) { helper.onOpenModal(modal: modal) }
     func onDismissModal() { helper.onDismissModal() }
+    func onBackClicked() { helper.onBackClicked() }
 
     deinit {
         cancellables.forEach { $0.close() }

@@ -1,33 +1,38 @@
 import SwiftUI
+import Shared
 import DesignSystem
 
 struct MaterialBottomNavBar: View {
-    @Binding var selectedTab: Int
+    /// Its height, including the home indicator area it sits over.
+    static let height: CGFloat = 80
+
+    let selectedTab: Shared.Tab
+    let onTabSelected: (Shared.Tab) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             MaterialNavBarItem(
                 icon: .user,
                 label: String(localized: "tab_me"),
-                isSelected: selectedTab == 0,
-                action: { selectedTab = 0 }
+                isSelected: selectedTab == .me,
+                action: { onTabSelected(.me) }
             )
 
             MaterialNavBarItem(
                 icon: .club,
                 label: String(localized: "tab_clubs"),
-                isSelected: selectedTab == 1,
-                action: { selectedTab = 1 }
+                isSelected: selectedTab == .clubs,
+                action: { onTabSelected(.clubs) }
             )
 
             MaterialNavBarItem(
                 icon: .book,
                 label: String(localized: "tab_books"),
-                isSelected: selectedTab == 2,
-                action: { selectedTab = 2 }
+                isSelected: selectedTab == .books,
+                action: { onTabSelected(.books) }
             )
         }
-        .frame(height: 80)
+        .frame(height: Self.height)
         .background(KluvsTheme.colors.bar)
         .overlay(
             Rectangle()
@@ -76,8 +81,9 @@ struct MaterialNavBarItem: View {
 }
 
 #Preview {
+    @Previewable @State var selectedTab: Shared.Tab = .clubs
     VStack {
         Spacer()
-        MaterialBottomNavBar(selectedTab: .constant(0))
+        MaterialBottomNavBar(selectedTab: selectedTab, onTabSelected: { selectedTab = $0 })
     }
 }

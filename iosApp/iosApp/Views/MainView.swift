@@ -1,22 +1,15 @@
 import SwiftUI
+import Shared
 import DesignSystem
 
+/// The signed-in app: the first screen of the tab showing, and the bottom bar. It's the root of
+/// the app's one `NavigationStack` (`ContentView`), so the screens a tab pushes cover it, bar
+/// included.
 struct MainView: View {
     let userId: String
-    var initialClubId: String? = nil
-    var onNavigateToJoin: () -> Void = {}
+    @EnvironmentObject private var stacks: AppBackStacks
     // Tells the user when the app is offline and showing saved data (see OfflineBanner).
     @StateObject private var connectivity = ConnectivityCoordinatorWrapper()
-    // Tab order is Me(0) - Clubs(1) - Books(2), but landing on an auto-joined club (deep link /
-    // post-signup join) still needs to open straight into the Clubs tab, not the default Me tab.
-    @State private var selectedTab: Int
-
-    init(userId: String, initialClubId: String? = nil, onNavigateToJoin: @escaping () -> Void = {}) {
-        self.userId = userId
-        self.initialClubId = initialClubId
-        self.onNavigateToJoin = onNavigateToJoin
-        self._selectedTab = State(initialValue: initialClubId != nil ? 1 : 0)
-    }
 
     var body: some View {
         // This app shell (tab content + its own bottom nav) manages its own layout end to end,
@@ -43,24 +36,21 @@ struct MainView: View {
 
                 // Content area
                 Group {
-                    if selectedTab == 0 {
-                        MeView(userId: userId)
-                    } else if selectedTab == 1 {
-                        ClubsView(userId: userId, initialClubId: initialClubId, onNavigateToJoin: onNavigateToJoin)
-                    } else {
-                        BooksView()
+                    switch stacks.currentTab {
+                    case .clubs: ClubsView(userId: userId)
+                    case .books: BooksView()
+                    default: MeView(userId: userId)
                     }
                 }
+                // Every screen owns its top bar; the system one is unused
+                .toolbar(.hidden, for: .navigationBar)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.kluvsBackground)
 
-                MaterialBottomNavBar(selectedTab: $selectedTab)
+                MaterialBottomNavBar(selectedTab: stacks.currentTab, onTabSelected: stacks.onTabSelected)
             }
             .background(Color.kluvsBackground)
             .ignoresSafeArea(edges: .bottom)
-            .onChange(of: initialClubId) { _, newValue in
-                if newValue != nil { selectedTab = 1 }
-            }
         }
         .ignoresSafeArea(.keyboard, edges: .all)
         .lightStatusBar(connectivity.isOffline)
@@ -82,4 +72,6 @@ extension EnvironmentValues {
 
 #Preview {
     MainView(userId: "1")
+        .environmentObject(AppBackStacks())
+        .environmentObject(RootSnackbars())
 }

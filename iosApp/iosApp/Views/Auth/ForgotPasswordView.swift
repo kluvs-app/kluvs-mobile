@@ -103,4 +103,5 @@ private struct ResetLinkSentCard: View {
     NavigationStack {
         ForgotPasswordView()
     }
+    .environmentObject(RootSnackbars())
 }

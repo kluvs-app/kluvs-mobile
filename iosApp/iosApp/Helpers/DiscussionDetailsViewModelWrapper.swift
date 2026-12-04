@@ -31,8 +31,6 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     @Published var note: String = ""
     @Published var noteStatus: Shared.NoteSaveStatus = Shared.NoteSaveStatus.Idle.shared
     @Published var isOperationInProgress: Bool = false
-    @Published var deletedDiscussionId: String? = nil
-    @Published var isNotFound: Bool = false
 
     // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
     @Published var activeModal: Shared.DiscussionDetailsModal? = nil
@@ -72,8 +70,6 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
                 self.note = state.note
                 self.noteStatus = state.noteStatus
                 self.isOperationInProgress = state.isOperationInProgress
-                self.deletedDiscussionId = state.deletedDiscussionId
-                self.isNotFound = state.isNotFound
             }
         }
         cancellables.append(stateCancellable)
@@ -120,7 +116,6 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
         helper.onUpdateDiscussion(title: title, location: location, dateIso: dateIso)
     }
     func onDeleteDiscussion() { helper.onDeleteDiscussion() }
-    func onConsumeDeletedDiscussionId() { helper.onConsumeDeletedDiscussionId() }
 
     /// The discussion's date as an ISO-8601 string, for the Edit sheet's date picker.
     var discussionDateIso: String? { helper.discussionDateIso() }
@@ -133,6 +128,7 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     // Sheets and dialogs
     func onOpenModal(_ modal: Shared.DiscussionDetailsModal) { helper.onOpenModal(modal: modal) }
     func onDismissModal() { helper.onDismissModal() }
+    func onBackClicked() { helper.onBackClicked() }
 
     deinit {
         cancellables.forEach { $0.close() }

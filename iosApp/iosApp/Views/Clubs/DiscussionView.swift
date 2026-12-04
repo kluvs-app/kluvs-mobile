@@ -2,12 +2,6 @@ import SwiftUI
 import Shared
 import DesignSystem
 
-/// Navigation value for one discussion's screen. Pushed on the current tab's `NavigationStack`
-/// (Clubs or Me), so back returns to wherever the user came from.
-struct DiscussionRoute: Hashable {
-    let discussionId: String
-}
-
 /// SwiftUI bindings over the shared ViewModel's `activeModal`, same as
 /// `ClubsView`'s: a sheet the user closes reports back through `onDismissModal()`.
 private extension DiscussionDetailsViewModelWrapper {
@@ -55,12 +49,8 @@ private let boardPrefetchDistance = 5
 /// `DiscussionScreen`.
 struct DiscussionView: View {
     let discussionId: String
-    /// The discussion was deleted here. Called before this screen closes, so the screen it returns
-    /// to can confirm the delete once it's back on screen.
-    var onDeleted: () -> Void = {}
 
     @StateObject private var viewModel = DiscussionDetailsViewModelWrapper()
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // What the member is typing stays local so the shared state's echo never moves the cursor;
@@ -91,7 +81,7 @@ struct DiscussionView: View {
             // Detail-screen top bar (design-system/docs/navigation.md § Detail screens)
             TopAppBar(
                 header: viewModel.header?.isPast == true ? "Past Discussion" : "Discussion",
-                onNavigateBack: { dismiss() }
+                onNavigateBack: { viewModel.onBackClicked() }
             ) {
                 if viewModel.canManage {
                     ActionMenu(items: [
@@ -151,18 +141,6 @@ struct DiscussionView: View {
         .screenEffects(viewModel.screenEffectSource)
         .onChange(of: viewModel.note) { _, newValue in
             if !isNoteFocused { noteText = newValue }
-        }
-        // Deleted here: consume the signal, report it, and pop back out
-        .onChange(of: viewModel.deletedDiscussionId) { _, newValue in
-            if newValue != nil {
-                viewModel.onConsumeDeletedDiscussionId()
-                onDeleted()
-                dismiss()
-            }
-        }
-        // Gone on the server: just pop back out
-        .onChange(of: viewModel.isNotFound) { _, newValue in
-            if newValue { dismiss() }
         }
         .kluvsBottomSheet(isPresented: viewModel.isShowing(Shared.DiscussionDetailsSheet.EditDiscussion.shared), header: "Edit Discussion") {
             DiscussionFields(
