@@ -13,7 +13,7 @@ class DestinationTest {
         Destination.Login,
         Destination.Signup,
         Destination.ForgotPassword,
-        Destination.Main,
+        Destination.Home,
         Destination.Me,
         Destination.Clubs,
         Destination.Books,
@@ -27,12 +27,12 @@ class DestinationTest {
     @Test
     fun `switcher children hang under their switcher`() {
         listOf(Destination.Me, Destination.Clubs, Destination.Books)
-            .forEach { assertEquals(Destination.Main, it.parent, "$it") }
+            .forEach { assertEquals(Destination.Home, it.parent, "$it") }
     }
 
     @Test
     fun `app root children and presented flows have no parent`() {
-        listOf(Destination.Splash, Destination.Update, Destination.Login, Destination.Main, Destination.Join("t"))
+        listOf(Destination.Splash, Destination.Update, Destination.Login, Destination.Home, Destination.Join("t"))
             .forEach { assertNull(it.parent, "$it") }
     }
 
@@ -47,15 +47,15 @@ class DestinationTest {
         val discussion = Destination.Discussion(clubId = "c1", discussionId = "d1")
 
         assertEquals(
-            listOf(Destination.Main, Destination.Clubs, Destination.ClubDetails("c1"), discussion),
+            listOf(Destination.Home, Destination.Clubs, Destination.ClubDetails("c1"), discussion),
             chainOf(discussion)
         )
     }
 
     @Test
     fun `book details opens in Books and settings opens in Me`() {
-        assertEquals(listOf(Destination.Main, Destination.Books, Destination.BookDetails("b1")), chainOf(Destination.BookDetails("b1")))
-        assertEquals(listOf(Destination.Main, Destination.Me, Destination.Settings), chainOf(Destination.Settings))
+        assertEquals(listOf(Destination.Home, Destination.Books, Destination.BookDetails("b1")), chainOf(Destination.BookDetails("b1")))
+        assertEquals(listOf(Destination.Home, Destination.Me, Destination.Settings), chainOf(Destination.Settings))
     }
 
     @Test

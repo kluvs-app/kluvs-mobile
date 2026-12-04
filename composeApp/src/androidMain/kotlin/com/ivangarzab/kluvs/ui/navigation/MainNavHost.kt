@@ -33,7 +33,7 @@ import com.ivangarzab.kluvs.designsystem.components.SnackbarVariant
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Navigator
-import com.ivangarzab.kluvs.ui.MainScreen
+import com.ivangarzab.kluvs.ui.HomeScreen
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.LocalRootSnackbars
 import com.ivangarzab.kluvs.ui.components.rememberRootSnackbars
@@ -84,8 +84,8 @@ fun MainNavHost(modifier: Modifier = Modifier) {
             when (stacks.root) {
                 Destination.Update -> ForceUpdateScreen(onUpdate = appCoordinator::onUpdateApp)
                 Destination.Login -> StackDisplay(stack = stacks.auth, stacks = stacks, userId = userId)
-                Destination.Main -> userId?.let {
-                    MainScreen(userId = it, stacks = stacks, isOffline = isOffline)
+                Destination.Home -> userId?.let {
+                    HomeScreen(userId = it, stacks = stacks, isOffline = isOffline)
                 }
                 // Session restore and the update check
                 else -> LoadingScreen()

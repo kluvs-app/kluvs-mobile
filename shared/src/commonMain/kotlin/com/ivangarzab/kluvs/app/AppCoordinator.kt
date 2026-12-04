@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Picks the app root's child ([Destination.Splash], [Destination.Update], [Destination.Login] or
- * [Destination.Main]) from app-wide conditions, and switches to it through the [Navigator]:
+ * [Destination.Home]) from app-wide conditions, and switches to it through the [Navigator]:
  * - Force updates: the installed app is older than the backend supports
  * - Authentication state (signed in or out)
  * - Future: Onboarding, etc.
@@ -97,7 +97,7 @@ class AppCoordinator(
     private fun rootFor(authRestored: Boolean, userId: String?, mustUpdate: Boolean): Destination = when {
         mustUpdate -> Destination.Update
         !authRestored -> Destination.Splash
-        userId != null -> Destination.Main
+        userId != null -> Destination.Home
         else -> Destination.Login
     }
 }

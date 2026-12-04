@@ -16,11 +16,11 @@ import kotlinx.coroutines.launch
 /**
  * Carries invites across app-level changes, which the Join screen itself doesn't survive:
  * - **Invite links** ([onInviteLinkOpened]): the platform hands over a raw URL, and the Join flow
- *   is presented once the app shows [Destination.Login] or [Destination.Main]. A link can arrive
+ *   is presented once the app shows [Destination.Login] or [Destination.Home]. A link can arrive
  *   during the splash or the update screen, so the token is held until then.
  * - **Join after sign-in**: a signed-out user taps Join (the Join screen keeps the invite in
  *   [JoinRepository.setPendingInvite]), signs in on the Join flow's Login, and the switch to
- *   [Destination.Main] closes the flow. The club is then joined here and opened in the Clubs tab.
+ *   [Destination.Home] closes the flow. The club is then joined here and opened in the Clubs tab.
  *
  * A singleton, same lifecycle tier as [AppCoordinator], since it must outlive the Join screen's
  * own ViewModel.
@@ -41,7 +41,7 @@ class PendingJoinCoordinator(
     init {
         viewModelScope.launch {
             combine(appCoordinator.currentRoot, inviteToken, ::Pair).collect { (root, token) ->
-                if (token != null && (root == Destination.Login || root == Destination.Main)) {
+                if (token != null && (root == Destination.Login || root == Destination.Home)) {
                     inviteToken.value = null
                     Bark.d("Presenting the Join flow for an invite link")
                     navigator.present(Destination.Join(token))
@@ -50,7 +50,7 @@ class PendingJoinCoordinator(
         }
         viewModelScope.launch {
             appCoordinator.currentRoot.collect { root ->
-                if (root != Destination.Main) return@collect
+                if (root != Destination.Home) return@collect
                 val token = joinRepository.takePendingInvite() ?: return@collect
                 Bark.d("Auto-joining club after sign-in")
                 joinRepository.joinClub(token)

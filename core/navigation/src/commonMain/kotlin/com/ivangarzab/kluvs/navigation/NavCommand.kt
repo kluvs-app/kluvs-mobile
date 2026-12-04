@@ -30,7 +30,7 @@ sealed interface NavCommand {
 
     /**
      * Show [destination] as its parent switcher's child (the app root when it has no parent).
-     * The app root clears the stacks when it switches; [Destination.Main] keeps each child's
+     * The app root clears the stacks when it switches; [Destination.Home] keeps each child's
      * stack. Does nothing if it already shows.
      */
     data class SwitchTo(val destination: Destination) : NavCommand

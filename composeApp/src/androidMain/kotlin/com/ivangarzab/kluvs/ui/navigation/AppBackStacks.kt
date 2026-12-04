@@ -15,21 +15,21 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 
 /** The app root's children, which [AppBackStacks.root] switches between. */
-val RootChildren: List<Destination> = listOf(Destination.Splash, Destination.Update, Destination.Login, Destination.Main)
+val RootChildren: List<Destination> = listOf(Destination.Splash, Destination.Update, Destination.Login, Destination.Home)
 
-/** [Destination.Main]'s children, in bottom bar order. */
-val MainTabs: List<Destination> = listOf(Destination.Me, Destination.Clubs, Destination.Books)
+/** [Destination.Home]'s children, in bottom bar order. */
+val HomeTabs: List<Destination> = listOf(Destination.Me, Destination.Clubs, Destination.Books)
 
 /**
  * Android's navigation state, which applies the shared Navigator's commands:
- * - [root]: the app root's child showing (Splash, Update, Login or Main). Switching it clears
+ * - [root]: the app root's child showing (Splash, Update, Login or Home). Switching it clears
  *   every stack.
- * - [auth]: Login's stack. [tab] gives each of Main's children its own, kept across tab switches.
+ * - [auth]: Login's stack. [tab] gives each of Home's children its own, kept across tab switches.
  * - [presented]: a flow shown full screen over everything (Join), with its own stack. Empty when
  *   none shows.
  *
  * Moves push on the stack the user is in: the presented one when it shows, otherwise the root
- * child's (Main's: the tab showing).
+ * child's (Home's: the tab showing).
  */
 class AppBackStacks(
     root: MutableState<Destination>,
@@ -42,20 +42,20 @@ class AppBackStacks(
     var root by root
         private set
 
-    /** The tab showing inside Main. */
+    /** The tab showing inside Home. */
     var currentTab by currentTab
         private set
 
     fun tab(tab: Destination): MutableList<NavKey> = tabs.getValue(tab)
 
-    /** The bottom bar shows at every depth of Main, unless a flow is presented over it. */
-    val showsBottomBar: Boolean get() = root == Destination.Main && presented.isEmpty()
+    /** The bottom bar shows at every depth of Home, unless a flow is presented over it. */
+    val showsBottomBar: Boolean get() = root == Destination.Home && presented.isEmpty()
 
     /** The stack moves push on, or null when the root child has none (Splash, Update). */
     private val currentStack: MutableList<NavKey>?
         get() = when {
             presented.isNotEmpty() -> presented
-            root == Destination.Main -> tab(currentTab)
+            root == Destination.Home -> tab(currentTab)
             root == Destination.Login -> auth
             else -> null
         }
@@ -115,16 +115,16 @@ class AppBackStacks(
 
     /**
      * Dismisses any presented flow and rebuilds [destination]'s parent chain under the root
-     * child showing: switches Main to the tab it leads through, and resets that stack to the
+     * child showing: switches Home to the tab it leads through, and resets that stack to the
      * chain. Never switches the root itself, which is the AppCoordinator's call.
      */
     private fun open(destination: Destination) {
         val chain = generateSequence(destination) { it.parent }.toList().reversed()
         if (chain.first() != root) return Bark.w("Can't open $destination while showing $root")
         presented.clear()
-        // Main is a switcher, so its stacks start at the tab; Login's starts at Login
-        val screens = if (root == Destination.Main) chain.drop(1) else chain
-        val stack = if (root == Destination.Main) {
+        // Home is a switcher, so its stacks start at the tab; Login's starts at Login
+        val screens = if (root == Destination.Home) chain.drop(1) else chain
+        val stack = if (root == Destination.Home) {
             currentTab = screens.first()
             tab(currentTab)
         } else {
@@ -143,7 +143,7 @@ class AppBackStacks(
                 root = destination
                 reset()
             }
-            Destination.Main -> currentTab = destination
+            Destination.Home -> currentTab = destination
             else -> Bark.e("$destination isn't a switcher's child")
         }
     }
@@ -152,7 +152,7 @@ class AppBackStacks(
     private fun reset() {
         presented.clear()
         auth.retainOnly(ScreenKey(Destination.Login))
-        MainTabs.forEach { tab(it).retainOnly(ScreenKey(it)) }
+        HomeTabs.forEach { tab(it).retainOnly(ScreenKey(it)) }
         currentTab = Destination.Me
     }
 
@@ -180,7 +180,7 @@ fun rememberAppBackStacks(): AppBackStacks {
     val me = rememberNavBackStack(ScreenKey(Destination.Me))
     val clubs = rememberNavBackStack(ScreenKey(Destination.Clubs))
     val books = rememberNavBackStack(ScreenKey(Destination.Books))
-    val currentTab = rememberSaveable(saver = childSaver(MainTabs)) { mutableStateOf(Destination.Me) }
+    val currentTab = rememberSaveable(saver = childSaver(HomeTabs)) { mutableStateOf(Destination.Me) }
     val presented = rememberNavBackStack()
     return remember(root, auth, me, clubs, books, currentTab, presented) {
         AppBackStacks(

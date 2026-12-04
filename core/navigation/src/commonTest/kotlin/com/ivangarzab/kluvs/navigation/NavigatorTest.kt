@@ -60,13 +60,13 @@ class NavigatorTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(collected) }
         val join = Destination.Join(token = "t1")
 
-        navigator.switchTo(Destination.Main)
+        navigator.switchTo(Destination.Home)
         navigator.present(join)
         navigator.exit()
         navigator.open(clubDetails)
 
         assertEquals(
-            listOf(NavCommand.SwitchTo(Destination.Main), NavCommand.Present(join), NavCommand.Exit, NavCommand.Open(clubDetails)),
+            listOf(NavCommand.SwitchTo(Destination.Home), NavCommand.Present(join), NavCommand.Exit, NavCommand.Open(clubDetails)),
             collected
         )
     }

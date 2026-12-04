@@ -53,14 +53,14 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.ui.navigation.AppBackStacks
 import com.ivangarzab.kluvs.ui.navigation.ScreenKey
 import com.ivangarzab.kluvs.ui.navigation.DestinationScreen
-import com.ivangarzab.kluvs.ui.navigation.MainTabs
+import com.ivangarzab.kluvs.ui.navigation.HomeTabs
 
 /**
  * The signed-in app: the tab showing, each with its own back stack in [stacks], and the bottom bar,
  * which shows at every depth.
  */
 @Composable
-fun MainScreen(
+fun HomeScreen(
     modifier: Modifier = Modifier,
     userId: String,
     stacks: AppBackStacks,
@@ -87,7 +87,7 @@ fun MainScreen(
         contentWindowInsets = ScaffoldDefaults.contentWindowInsets.exclude(WindowInsets.statusBars),
         bottomBar = {
             if (stacks.showsBottomBar) {
-                MainNavigationBar(currentTab = stacks.currentTab, onTabSelected = stacks::onTabSelected)
+                HomeNavigationBar(currentTab = stacks.currentTab, onTabSelected = stacks::onTabSelected)
             }
         }
     ) { paddingValues ->
@@ -137,7 +137,7 @@ private fun TabContent(
     userId: String,
     stacks: AppBackStacks,
 ) {
-    val decorators = MainTabs.associateWith {
+    val decorators = HomeTabs.associateWith {
         listOf(
             rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
             rememberViewModelStoreNavEntryDecorator<NavKey>(),
@@ -160,7 +160,7 @@ private fun TabContent(
 }
 
 @Composable
-private fun MainNavigationBar(currentTab: Destination, onTabSelected: (Destination) -> Unit) {
+private fun HomeNavigationBar(currentTab: Destination, onTabSelected: (Destination) -> Unit) {
     NavigationBar(
         containerColor = KluvsTheme.colors.card
     ) {
@@ -171,7 +171,7 @@ private fun MainNavigationBar(currentTab: Destination, onTabSelected: (Destinati
             unselectedTextColor = KluvsTheme.colors.contentMuted,
             indicatorColor = KluvsTheme.colors.accent.copy(alpha = 0.2f)
         )
-        MainTabs.forEach { tab ->
+        HomeTabs.forEach { tab ->
             val selected = tab == currentTab
             val scale by animateFloatAsState(
                 targetValue = if (selected) 1f else 0.85f,
@@ -202,7 +202,7 @@ private fun MainNavigationBar(currentTab: Destination, onTabSelected: (Destinati
 
 @PreviewLightDark
 @Composable
-fun Preview_MainNavigationBar() = KluvsTheme {
+fun Preview_HomeNavigationBar() = KluvsTheme {
     var currentTab by remember { mutableStateOf<Destination>(Destination.Clubs) }
-    MainNavigationBar(currentTab = currentTab, onTabSelected = { currentTab = it })
+    HomeNavigationBar(currentTab = currentTab, onTabSelected = { currentTab = it })
 }

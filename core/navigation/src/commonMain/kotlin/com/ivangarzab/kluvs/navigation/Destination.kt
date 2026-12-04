@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
  * A full screen the app can navigate to. Sheets and dialogs are never destinations.
  *
  * Destinations form one tree through [parent]. A destination whose parent is a switcher (the app
- * root, or [Main]) is a child that switcher shows one at a time: [Navigator.switchTo] picks it.
+ * root, or [Home]) is a child that switcher shows one at a time: [Navigator.switchTo] picks it.
  * Any other destination is pushed with [Navigator.navigate] on the stack the user is in; its
  * [parent] only matters when it opens from outside ([Navigator.open]: auto-join, deep links).
  *
@@ -54,21 +54,21 @@ sealed interface Destination {
      * each one's stack. Re-tapping the one showing goes back to it.
      */
     @Serializable
-    data object Main : Destination
+    data object Home : Destination
 
     @Serializable
     data object Me : Destination {
-        override val parent: Destination get() = Main
+        override val parent: Destination get() = Home
     }
 
     @Serializable
     data object Clubs : Destination {
-        override val parent: Destination get() = Main
+        override val parent: Destination get() = Home
     }
 
     @Serializable
     data object Books : Destination {
-        override val parent: Destination get() = Main
+        override val parent: Destination get() = Home
     }
 
     @Serializable

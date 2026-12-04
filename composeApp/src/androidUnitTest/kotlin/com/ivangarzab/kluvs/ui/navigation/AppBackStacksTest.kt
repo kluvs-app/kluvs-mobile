@@ -25,7 +25,7 @@ class AppBackStacksTest {
         stacks = AppBackStacks(
             root = mutableStateOf(Destination.Splash),
             auth = mutableListOf(ScreenKey(Destination.Login)),
-            tabs = MainTabs.associateWith { mutableListOf<NavKey>(ScreenKey(it)) },
+            tabs = HomeTabs.associateWith { mutableListOf<NavKey>(ScreenKey(it)) },
             currentTab = mutableStateOf(Destination.Me),
             presented = mutableListOf(),
         )
@@ -35,7 +35,7 @@ class AppBackStacksTest {
 
     private fun AppBackStacks.tabDestinations(tab: Destination) = tab(tab).destinations()
 
-    private fun signIn() = stacks.apply(NavCommand.SwitchTo(Destination.Main))
+    private fun signIn() = stacks.apply(NavCommand.SwitchTo(Destination.Home))
 
     // Switching
 
@@ -46,10 +46,10 @@ class AppBackStacksTest {
     }
 
     @Test
-    fun `signing in shows Main on the Me tab with the bottom bar`() {
+    fun `signing in shows Home on the Me tab with the bottom bar`() {
         signIn()
 
-        assertEquals(Destination.Main, stacks.root)
+        assertEquals(Destination.Home, stacks.root)
         assertEquals(Destination.Me, stacks.currentTab)
         assertTrue(stacks.showsBottomBar)
     }
@@ -65,7 +65,7 @@ class AppBackStacksTest {
 
         assertEquals(Destination.Me, stacks.currentTab)
         assertTrue(stacks.presented.isEmpty())
-        MainTabs.forEach { assertEquals(listOf(it), stacks.tabDestinations(it)) }
+        HomeTabs.forEach { assertEquals(listOf(it), stacks.tabDestinations(it)) }
     }
 
     @Test
@@ -101,7 +101,7 @@ class AppBackStacksTest {
     }
 
     @Test
-    fun `the bottom bar shows at every depth of Main`() {
+    fun `the bottom bar shows at every depth of Home`() {
         signIn()
 
         stacks.apply(NavCommand.Navigate(Destination.Settings))
@@ -203,7 +203,7 @@ class AppBackStacksTest {
     // Presented flows
 
     @Test
-    fun `present shows a flow over Main without the bottom bar`() {
+    fun `present shows a flow over Home without the bottom bar`() {
         signIn()
 
         stacks.apply(NavCommand.Present(join))

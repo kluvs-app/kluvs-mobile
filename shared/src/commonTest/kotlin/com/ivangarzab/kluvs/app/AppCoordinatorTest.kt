@@ -83,13 +83,13 @@ class AppCoordinatorTest {
     }
 
     @Test
-    fun `switches to Main when a session is restored`() = runTest {
+    fun `switches to Home when a session is restored`() = runTest {
         currentUserFlow.value = user1
         val commands = collectCommands()
 
         createCoordinator()
 
-        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Main)), commands)
+        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Home)), commands)
         assertEquals("user-1", appCoordinator.userId.value)
     }
 
@@ -106,7 +106,7 @@ class AppCoordinatorTest {
     }
 
     @Test
-    fun `signing in and out switches between Login and Main`() = runTest {
+    fun `signing in and out switches between Login and Home`() = runTest {
         val commands = collectCommands()
         createCoordinator()
 
@@ -116,7 +116,7 @@ class AppCoordinatorTest {
         assertEquals(
             listOf<NavCommand>(
                 NavCommand.SwitchTo(Destination.Login),
-                NavCommand.SwitchTo(Destination.Main),
+                NavCommand.SwitchTo(Destination.Home),
                 NavCommand.SwitchTo(Destination.Login),
             ),
             commands
@@ -125,14 +125,14 @@ class AppCoordinatorTest {
     }
 
     @Test
-    fun `a different user keeps Main and updates the user ID`() = runTest {
+    fun `a different user keeps Home and updates the user ID`() = runTest {
         currentUserFlow.value = user1
         val commands = collectCommands()
         createCoordinator()
 
         currentUserFlow.value = user2
 
-        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Main)), commands)
+        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Home)), commands)
         assertEquals("user-2", appCoordinator.userId.value)
     }
 
@@ -182,7 +182,7 @@ class AppCoordinatorTest {
 
         currentUserFlow.value = user1
 
-        assertEquals(listOf("command ${NavCommand.SwitchTo(Destination.Main)}", "root Main"), seen)
+        assertEquals(listOf("command ${NavCommand.SwitchTo(Destination.Home)}", "root Home"), seen)
     }
 
     @Test

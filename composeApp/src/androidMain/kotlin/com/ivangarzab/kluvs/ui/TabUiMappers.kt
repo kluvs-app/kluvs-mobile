@@ -4,7 +4,7 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.navigation.Destination
 
-/** The bottom bar's icon for each of Main's tabs. */
+/** The bottom bar's icon for each of Home's tabs. */
 internal val Destination.tabIcon: IconType
     get() = when (this) {
         Destination.Clubs -> IconType.Club
@@ -12,7 +12,7 @@ internal val Destination.tabIcon: IconType
         else -> IconType.User
     }
 
-/** The bottom bar's label for each of Main's tabs. */
+/** The bottom bar's label for each of Home's tabs. */
 internal val Destination.tabLabel: Int
     get() = when (this) {
         Destination.Clubs -> R.string.clubs

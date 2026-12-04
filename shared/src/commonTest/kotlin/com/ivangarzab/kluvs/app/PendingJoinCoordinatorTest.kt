@@ -41,8 +41,8 @@ import kotlin.test.assertTrue
 /**
  * Tests for [PendingJoinCoordinator].
  *
- * Verifies auto-join only fires on the switch to [Destination.Main] while an invite is pending, and
- * that invite links present the Join flow only once the app shows Login or Main.
+ * Verifies auto-join only fires on the switch to [Destination.Home] while an invite is pending, and
+ * that invite links present the Join flow only once the app shows Login or Home.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendingJoinCoordinatorTest {

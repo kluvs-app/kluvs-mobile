@@ -19,7 +19,7 @@ import com.ivangarzab.kluvs.ui.settings.SettingsScreen
 
 /**
  * The screen for a [ScreenKey] on any stack. [userId] is null while signed out; the signed-in
- * screens never show then, since signing out switches the app root away from Main.
+ * screens never show then, since signing out switches the app root away from Home.
  */
 @Composable
 fun DestinationScreen(key: ScreenKey, userId: String?) {
@@ -37,7 +37,7 @@ fun DestinationScreen(key: ScreenKey, userId: String?) {
             else -> SignedInScreen(destination, userId, modifier)
         }
         // The app root's own children: switched to, never on a stack
-        Destination.Splash, Destination.Update, Destination.Main -> Bark.e("$destination isn't a stack screen")
+        Destination.Splash, Destination.Update, Destination.Home -> Bark.e("$destination isn't a stack screen")
     }
 }
 

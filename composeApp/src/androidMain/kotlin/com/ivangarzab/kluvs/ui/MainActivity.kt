@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // Invite links go through the coordinator rather than navigating directly: this can run
-        // during the splash or the update screen, so it holds the token until Login or Main shows.
+        // during the splash or the update screen, so it holds the token until Login or Home shows.
         if (pendingJoinCoordinator.onInviteLinkOpened(uri.toString())) return
 
         Bark.d("Ignoring unrecognized deep link")
