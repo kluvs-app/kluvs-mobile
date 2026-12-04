@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.auth.presentation.AuthMode
 import com.ivangarzab.kluvs.auth.presentation.AuthScreenState
-import com.ivangarzab.kluvs.auth.presentation.LoginNavigation
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.contentDarkPrimary
@@ -54,7 +53,10 @@ fun AuthFormContent(
     onConfirmPasswordFieldChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onOAuthSignIn: (AuthProvider) -> Unit,
-    onNavigate: (LoginNavigation) -> Unit,
+    /** Login's "Forgot password?" link. */
+    onForgotPassword: () -> Unit,
+    /** The footer link to the other mode: Sign up on Login, Sign in on Sign up. */
+    onSwitchMode: () -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
@@ -180,7 +182,7 @@ fun AuthFormContent(
                 TextButton(
                     modifier = Modifier.align(Alignment.End),
                     text = stringResource(R.string.forgot_password),
-                    onClick = { onNavigate(LoginNavigation.ForgetPassword) },
+                    onClick = onForgotPassword,
                     emphasized = true,
                 )
             } else {
@@ -217,15 +219,7 @@ fun AuthFormContent(
                 Text(
                     modifier = Modifier
                         .clickable(
-                            onClick = {
-                                onNavigate(
-                                    if (mode == AuthMode.LOGIN) {
-                                        LoginNavigation.SignUp
-                                    } else {
-                                        LoginNavigation.SignIn
-                                    }
-                                )
-                            }
+                            onClick = onSwitchMode
                         ),
                     text = if (mode == AuthMode.LOGIN) {
                         stringResource(R.string.sign_up)
@@ -258,7 +252,8 @@ fun Preview_LoginScreen() = KluvsTheme {
         onConfirmPasswordFieldChange = { _ -> },
         onOAuthSignIn = { _ -> },
         onSubmit = { },
-        onNavigate = { _ -> },
+        onForgotPassword = { },
+        onSwitchMode = { },
     )
 }
 
@@ -276,6 +271,7 @@ fun Preview_SignupScreen() = KluvsTheme {
         onConfirmPasswordFieldChange = { _ -> },
         onOAuthSignIn = { _ -> },
         onSubmit = { },
-        onNavigate = { _ -> },
+        onForgotPassword = { },
+        onSwitchMode = { },
     )
 }

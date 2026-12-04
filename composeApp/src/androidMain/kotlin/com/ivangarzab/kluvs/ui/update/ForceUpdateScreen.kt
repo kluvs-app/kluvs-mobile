@@ -16,7 +16,7 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /**
  * Hard block shown when the installed app is older than the backend supports
- * ([com.ivangarzab.kluvs.app.NavigationState.UpdateRequired]). The only way forward is the store,
+ * ([com.ivangarzab.kluvs.navigation.Destination.Update]). The only way forward is the store,
  * which [onUpdate] opens as a shared platform effect.
  */
 @Composable

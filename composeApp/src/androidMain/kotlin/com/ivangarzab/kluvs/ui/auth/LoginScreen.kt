@@ -9,7 +9,6 @@ import androidx.compose.ui.Modifier
 import com.ivangarzab.kluvs.auth.presentation.AuthMode
 import com.ivangarzab.kluvs.auth.presentation.AuthState
 import com.ivangarzab.kluvs.auth.presentation.AuthViewModel
-import com.ivangarzab.kluvs.auth.presentation.LoginNavigation
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.ui.OAuthCallbackHandler
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
@@ -20,8 +19,6 @@ import org.koin.androidx.compose.koinViewModel
 fun LoginScreen(
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = koinViewModel(),
-    onNavigateToSignUp: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     // Listens outside the Loading switch: a failure arrives right as the form comes back, and an
@@ -55,13 +52,8 @@ fun LoginScreen(
                         else -> { /* Apple handled natively on iOS only */ }
                     }
                 },
-                onNavigate = {
-                    when (it) {
-                        LoginNavigation.SignUp -> onNavigateToSignUp()
-                        LoginNavigation.ForgetPassword -> onNavigateToForgotPassword()
-                        LoginNavigation.SignIn -> { /* Already here */ }
-                    }
-                }
+                onForgotPassword = viewModel::onForgotPasswordClicked,
+                onSwitchMode = viewModel::onSignUpClicked,
             )
         }
     }

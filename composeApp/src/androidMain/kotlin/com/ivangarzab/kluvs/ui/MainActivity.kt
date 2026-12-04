@@ -54,9 +54,8 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // Invite links are routed through the coordinator rather than navigated to directly:
-        // this can run before auth (and the root back stack) has resolved, and the token must survive
-        // the navigation reset that every auth-state transition triggers.
+        // Invite links go through the coordinator rather than navigating directly: this can run
+        // during the splash or the update screen, so it holds the token until Login or Main shows.
         if (pendingJoinCoordinator.onInviteLinkOpened(uri.toString())) return
 
         Bark.d("Ignoring unrecognized deep link")

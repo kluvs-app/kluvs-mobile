@@ -50,20 +50,14 @@ import com.ivangarzab.kluvs.designsystem.components.OfflineBanner
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.navigation.Destination
-import com.ivangarzab.kluvs.navigation.Tab
-import com.ivangarzab.kluvs.ui.books.BookDetailScreen
-import com.ivangarzab.kluvs.ui.books.BooksScreen
-import com.ivangarzab.kluvs.ui.clubs.ClubDetailsScreen
-import com.ivangarzab.kluvs.ui.clubs.ClubsScreen
-import com.ivangarzab.kluvs.ui.clubs.DiscussionScreen
-import com.ivangarzab.kluvs.ui.me.MeScreen
 import com.ivangarzab.kluvs.ui.navigation.AppBackStacks
 import com.ivangarzab.kluvs.ui.navigation.ScreenKey
-import com.ivangarzab.kluvs.ui.navigation.TabRootKey
+import com.ivangarzab.kluvs.ui.navigation.DestinationScreen
+import com.ivangarzab.kluvs.ui.navigation.MainTabs
 
 /**
- * The signed-in app: the tab showing, each with its own back stack in [stacks], and the bottom bar.
- * The bar shows only on a tab's first screen.
+ * The signed-in app: the tab showing, each with its own back stack in [stacks], and the bottom bar,
+ * which shows at every depth.
  */
 @Composable
 fun MainScreen(
@@ -143,7 +137,7 @@ private fun TabContent(
     userId: String,
     stacks: AppBackStacks,
 ) {
-    val decorators = Tab.entries.associateWith {
+    val decorators = MainTabs.associateWith {
         listOf(
             rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
             rememberViewModelStoreNavEntryDecorator<NavKey>(),
@@ -151,49 +145,22 @@ private fun TabContent(
     }
     val tab = stacks.currentTab
     key(tab) {
-        val stack = stacks.tab(tab)
         NavDisplay(
             modifier = modifier,
-            backStack = stack,
-            onBack = { stack.removeAt(stack.lastIndex) },
+            backStack = stacks.tab(tab),
+            onBack = { stacks.back() },
             entryDecorators = decorators.getValue(tab),
-            entryProvider = { key -> NavEntry(key) { TabEntry(key, userId) } },
+            entryProvider = { key ->
+                NavEntry(key) {
+                    if (key is ScreenKey) DestinationScreen(key, userId) else Bark.e("Unknown tab screen: $key")
+                }
+            },
         )
     }
 }
 
 @Composable
-private fun TabEntry(key: NavKey, userId: String) {
-    val contentModifier = Modifier.fillMaxSize()
-    when (key) {
-        is TabRootKey -> when (key.tab) {
-            Tab.ME -> MeScreen(modifier = contentModifier, userId = userId)
-            Tab.CLUBS -> ClubsScreen(modifier = contentModifier, userId = userId)
-            Tab.BOOKS -> BooksScreen(modifier = contentModifier)
-        }
-        is ScreenKey -> when (val destination = key.destination) {
-            is Destination.ClubDetails -> ClubDetailsScreen(
-                modifier = contentModifier,
-                clubId = destination.clubId,
-                userId = userId,
-            )
-            is Destination.Discussion -> DiscussionScreen(
-                modifier = contentModifier,
-                discussionId = destination.discussionId,
-            )
-            is Destination.BookDetails -> BookDetailScreen(
-                modifier = contentModifier,
-                bookId = destination.bookId,
-            )
-            // Over the tabs, on the root stack: never on a tab's
-            Destination.Settings, is Destination.Join -> Bark.e("$destination isn't a tab screen")
-        }
-        else -> Bark.e("Unknown tab screen: $key")
-    }
-}
-
-@Composable
-private fun MainNavigationBar(currentTab: Tab, onTabSelected: (Tab) -> Unit) {
+private fun MainNavigationBar(currentTab: Destination, onTabSelected: (Destination) -> Unit) {
     NavigationBar(
         containerColor = KluvsTheme.colors.card
     ) {
@@ -204,7 +171,7 @@ private fun MainNavigationBar(currentTab: Tab, onTabSelected: (Tab) -> Unit) {
             unselectedTextColor = KluvsTheme.colors.contentMuted,
             indicatorColor = KluvsTheme.colors.accent.copy(alpha = 0.2f)
         )
-        Tab.entries.forEach { tab ->
+        MainTabs.forEach { tab ->
             val selected = tab == currentTab
             val scale by animateFloatAsState(
                 targetValue = if (selected) 1f else 0.85f,
@@ -212,7 +179,7 @@ private fun MainNavigationBar(currentTab: Tab, onTabSelected: (Tab) -> Unit) {
                     dampingRatio = Spring.DampingRatioMediumBouncy,
                     stiffness = Spring.StiffnessLow
                 ),
-                label = "tab_${tab.name.lowercase()}"
+                label = "tab_${tab.toString().lowercase()}"
             )
             NavigationBarItem(
                 icon = {
@@ -220,11 +187,11 @@ private fun MainNavigationBar(currentTab: Tab, onTabSelected: (Tab) -> Unit) {
                         modifier = Modifier
                             .size(24.dp)
                             .scale(scale),
-                        type = tab.icon,
+                        type = tab.tabIcon,
                         contentDescription = null
                     )
                 },
-                label = { Text(stringResource(tab.label)) },
+                label = { Text(stringResource(tab.tabLabel)) },
                 selected = selected,
                 colors = itemColors,
                 onClick = { onTabSelected(tab) }
@@ -236,6 +203,6 @@ private fun MainNavigationBar(currentTab: Tab, onTabSelected: (Tab) -> Unit) {
 @PreviewLightDark
 @Composable
 fun Preview_MainNavigationBar() = KluvsTheme {
-    var currentTab by remember { mutableStateOf(Tab.CLUBS) }
+    var currentTab by remember { mutableStateOf<Destination>(Destination.Clubs) }
     MainNavigationBar(currentTab = currentTab, onTabSelected = { currentTab = it })
 }
