@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -58,30 +55,16 @@ import org.koin.compose.viewmodel.koinViewModel
 fun MeScreen(
     modifier: Modifier = Modifier,
     userId: String,
-    onNavigateToSettings: () -> Unit = {},
-    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
-    /** A discussion was just deleted on the Discussion screen and it popped back here. */
-    discussionDeleted: Boolean = false,
-    onDiscussionDeletedHandled: () -> Unit = {},
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(userId) {
         viewModel.loadUserData(userId)
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
-
-    // After the screen-effect listener, so the confirmation snackbar has someone to show it
-    LaunchedEffect(discussionDeleted) {
-        if (discussionDeleted) {
-            onDiscussionDeletedHandled()
-            viewModel.onDiscussionDeleted()
-        }
-    }
+    ScreenEffectHost(viewModel.screenEffects)
 
     Column(modifier = modifier.background(color = KluvsTheme.colors.background)) {
         TopAppBar(
@@ -90,7 +73,7 @@ fun MeScreen(
                 ActionMenu(
                     items = listOf(
                         ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenModal(MeSheet.ReadingLog) }),
-                        ActionMenuItem(label = stringResource(R.string.settings), onClick = onNavigateToSettings),
+                        ActionMenuItem(label = stringResource(R.string.settings), onClick = viewModel::onSettingsClicked),
                         ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenModal(MeDialog.SignOut) }, isDestructive = true),
                     ),
                     contentDescription = stringResource(R.string.profile_menu)
@@ -105,14 +88,9 @@ fun MeScreen(
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
                 onUpdateProgress = { sessionId -> viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId)) },
-                onOpenDiscussion = onNavigateToDiscussion,
+                onOpenUpNext = viewModel::onUpNextClicked,
             )
 
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                snackbar = { KluvsSnackbar(it) }
-            )
         }
     }
 
@@ -126,7 +104,7 @@ fun MeScreenContent(
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onUpdateProgress: (sessionId: String) -> Unit = {},
-    onOpenDiscussion: (discussionId: String) -> Unit = {},
+    onOpenUpNext: () -> Unit = {},
 ) {
     // Empty is about what this screen would list: no Up Next and nothing on the shelf, whether
     // or not the member is in a club (a club with no session has nothing to track either).
@@ -232,7 +210,7 @@ fun MeScreenContent(
                                     UpNextSection(
                                         modifier = Modifier.fillMaxWidth(),
                                         upNext = state.upNext,
-                                        onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } },
+                                        onClick = onOpenUpNext,
                                         contentPadding = PaddingValues(vertical = 24.dp),
                                     )
                                     Divider()

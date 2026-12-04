@@ -47,6 +47,9 @@ import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.model.ProgressStatus
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.ReadingProgress
@@ -64,6 +67,7 @@ import dev.mokkery.mock
 import dev.mokkery.verify
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -128,6 +132,7 @@ class ClubDetailsViewModelTest {
     private lateinit var toggleSessionParticipationUseCase: ToggleSessionParticipationUseCase
     private lateinit var viewModel: ClubDetailsViewModel
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
+    private val navigator = Navigator()
 
     private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -135,8 +140,13 @@ class ClubDetailsViewModelTest {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        // BaseViewModel gets its PlatformEffectHandler from Koin
-        startKoin { modules(module { single<PlatformEffectHandler> { platformEffectHandler } }) }
+        // BaseViewModel gets its PlatformEffectHandler and Navigator from Koin
+        startKoin {
+            modules(module {
+                single<PlatformEffectHandler> { platformEffectHandler }
+                single { navigator }
+            })
+        }
         clubRepository = mock<ClubRepository>()
         memberRepository = mock<MemberRepository>()
         sessionRepository = mock<SessionRepository>()
@@ -413,16 +423,18 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
-    fun `load does nothing for the club that is already open`() = runTest {
+    fun `load does nothing for the club that is still loading`() = runTest {
         val clubId = "club-123"
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,
             members = emptyList(), activeSession = null, pastSessions = emptyList(), shameList = emptyList()
         )
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
+        val response = CompletableDeferred<Result<Club>>()
+        everySuspend { clubRepository.getClub(clubId) } calls { response.await() }
 
         viewModel.load(clubId)
         viewModel.load(clubId)
+        response.complete(Result.success(club))
 
         // One load reads the club three times: details, active session and members
         verifySuspend(VerifyMode.exactly(3)) { clubRepository.getClub(clubId) }
@@ -514,8 +526,9 @@ class ClubDetailsViewModelTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `onDeleteClub sets deletedClubId on success and leaves the confirmation to the list`() = runTest {
+    fun `onDeleteClub confirms the delete and leaves the club`() = runTest {
         val effects = collectScreenEffects()
+        val commands = collectNavCommands()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Doomed Club", serverId = null, discordChannel = null,
@@ -530,33 +543,12 @@ class ClubDetailsViewModelTest {
 
         viewModel.onDeleteClub()
 
-        assertEquals(clubId, viewModel.state.value.deletedClubId)
-        assertTrue(effects.isEmpty())
+        assertEquals(ScreenEffect.ShowSnackbar.success("Club deleted"), effects.last())
+        assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
     @Test
-    fun `onConsumeDeletedClubId clears deletedClubId`() = runTest {
-        val clubId = "club-1"
-        val club = Club(
-            id = clubId, name = "Doomed Club", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(),
-            shameList = emptyList(), role = Role.OWNER
-        )
-        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        everySuspend { clubRepository.deleteClub(clubId = clubId) } returns Result.success("Club deleted")
-        viewModel.load(clubId)
-        viewModel.onDeleteClub()
-
-        viewModel.onConsumeDeletedClubId()
-
-        assertEquals(null, viewModel.state.value.deletedClubId)
-    }
-
-    @Test
-    fun `onDiscussionDeleted reloads the club from cache then confirms the delete`() = runTest {
-        val effects = collectScreenEffects()
+    fun `coming back to the club reloads it quietly from the cache`() = runTest {
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -567,18 +559,38 @@ class ClubDetailsViewModelTest {
         everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         viewModel.load(clubId)
-        // The delete on the Discussion screen already updated the cached club
+        // A screen pushed above it (a discussion deleted) already updated the cached club
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club.copy(name = "Reloaded Club"))
 
-        viewModel.onDiscussionDeleted()
+        viewModel.load(clubId)
 
         assertEquals("Reloaded Club", viewModel.state.value.currentClubDetails?.clubName)
-        assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
+        assertFalse(viewModel.state.value.isLoading)
     }
 
     @Test
-    fun `onLeaveClub sets leftClubId on success and leaves the confirmation to the list`() = runTest {
+    fun `onDiscussionClicked opens the discussion in its club`() = runTest {
+        val commands = collectNavCommands()
+        val clubId = "club-1"
+        val club = Club(
+            id = clubId, name = "Some Club", serverId = null, discordChannel = null,
+            members = emptyList(), activeSession = null, pastSessions = emptyList(),
+            shameList = emptyList(), role = Role.MEMBER
+        )
+        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
+        viewModel.load(clubId)
+
+        viewModel.onDiscussionClicked("d1")
+
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.Discussion(clubId, "d1"))), commands)
+    }
+
+    @Test
+    fun `onLeaveClub confirms leaving and leaves the club`() = runTest {
         val effects = collectScreenEffects()
+        val commands = collectNavCommands()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -599,13 +611,14 @@ class ClubDetailsViewModelTest {
 
         viewModel.onLeaveClub()
 
-        assertEquals(clubId, viewModel.state.value.leftClubId)
-        assertTrue(effects.isEmpty())
+        assertEquals(ScreenEffect.ShowSnackbar.success("Left club"), effects.last())
+        assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
     @Test
     fun `onLeaveClub shows a error snackbar on failure`() = runTest {
         val effects = collectScreenEffects()
+        val commands = collectNavCommands()
         val clubId = "club-1"
         val club = Club(
             id = clubId, name = "Some Club", serverId = null, discordChannel = null,
@@ -621,33 +634,8 @@ class ClubDetailsViewModelTest {
 
         viewModel.onLeaveClub()
 
-        val state = viewModel.state.value
-        assertEquals(null, state.leftClubId)
+        assertTrue(commands.isEmpty())
         assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
-    }
-
-    @Test
-    fun `onConsumeLeftClubId clears leftClubId`() = runTest {
-        val clubId = "club-1"
-        val club = Club(
-            id = clubId, name = "Some Club", serverId = null, discordChannel = null,
-            members = emptyList(), activeSession = null, pastSessions = emptyList(),
-            shameList = emptyList(), role = Role.MEMBER
-        )
-        val member = Member(id = "default-member-id", userId = "u1", name = "Alice", booksRead = 0, clubs = listOf(club))
-        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns Result.success(member)
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
-        everySuspend { memberRepository.getMember("default-member-id", forceRefresh = true) } returns Result.success(
-            Member(id = "default-member-id", userId = "u1", name = "Current User", booksRead = 0, clubs = listOf(club))
-        )
-        everySuspend { memberRepository.updateMember(memberId = "default-member-id", clubIds = emptyList()) } returns
-            Result.success(Member(id = "default-member-id", userId = "u1", name = "Current User", booksRead = 0, clubs = emptyList()))
-        viewModel.load(clubId)
-        viewModel.onLeaveClub()
-
-        viewModel.onConsumeLeftClubId()
-
-        assertEquals(null, viewModel.state.value.leftClubId)
     }
 
     @Test
@@ -1511,6 +1499,13 @@ class ClubDetailsViewModelTest {
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */
+    /** Collects every navigation command sent from here on. */
+    private fun TestScope.collectNavCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
+    }
+
     private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
         val effects = mutableListOf<ScreenEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }

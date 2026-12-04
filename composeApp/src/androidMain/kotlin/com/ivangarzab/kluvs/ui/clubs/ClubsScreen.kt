@@ -15,10 +15,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsModal
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
@@ -35,9 +32,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsDialog
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsSheet
@@ -59,26 +53,17 @@ import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Entry point for the Clubs tab: owns the list → detail navigation (mirrors web's
- * `/clubs` → `/clubs/:id`). The list runs on [ClubsViewModel]; each club detail screen gets its
- * own [ClubDetailsViewModel] ([ClubDetailsScreen]). Both report snackbars into one host, so a
- * confirmation stays up across the move between them.
+ * The Clubs tab's first screen: the member's clubs (mirrors web's `/clubs`). Opening a club goes
+ * through [ClubsViewModel], which navigates to [ClubDetailsScreen].
  */
 @Composable
 fun ClubsScreen(
     modifier: Modifier = Modifier,
     userId: String,
-    initialClubId: String? = null,
-    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
-    /** A discussion was just deleted on the Discussion screen and it popped back here. */
-    discussionDeleted: Boolean = false,
-    onDiscussionDeletedHandled: () -> Unit = {},
     viewModel: ClubsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val navController = rememberNavController()
 
     val screenState = when {
         state.clubs.isNotEmpty() -> ScreenState.Content
@@ -87,136 +72,61 @@ fun ClubsScreen(
         else -> ScreenState.Empty
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
-    // Navigate into a just-created club, then consume the signal
-    LaunchedEffect(state.createdClubId) {
-        state.createdClubId?.let { clubId ->
-            navController.navigate("detail/$clubId")
-            viewModel.onConsumeCreatedClubId()
-        }
-    }
-
-    // Navigate into a club opened from outside this tab (e.g. auto-join after sign-in)
-    LaunchedEffect(initialClubId) {
-        initialClubId?.let { clubId -> navController.navigate("detail/$clubId") }
-    }
+    // Runs each time the list comes back on screen, so a club renamed, deleted or left on its
+    // detail screen is up to date here
+    LaunchedEffect(userId) { viewModel.loadUserClubs(userId) }
 
     Box(modifier = modifier) {
-        NavHost(
-            navController = navController,
-            startDestination = "list"
-        ) {
-            composable("list") {
-                // Runs each time the list comes back on screen, so a club renamed, deleted or
-                // left on its detail screen is up to date here
-                LaunchedEffect(userId) { viewModel.loadUserClubs(userId) }
-                ClubsListScreen(
-                    modifier = Modifier.fillMaxSize(),
-                    state = state,
-                    screenState = screenState,
-                    onRetry = { viewModel.loadUserClubs(userId) },
-                    onRefresh = { viewModel.loadUserClubs(userId, forceRefresh = true) },
-                    onClubSelected = { clubId -> navController.navigate("detail/$clubId") },
-                    onAddClub = { viewModel.onOpenModal(ClubsSheet.CreateClub) },
-                    onJoinWithCode = { viewModel.onOpenModal(ClubsSheet.JoinClub) }
-                )
-            }
-            composable("detail/{clubId}") { backStackEntry ->
-                val clubId = backStackEntry.arguments?.getString("clubId") ?: return@composable
-                ClubDetailsScreen(
-                    modifier = Modifier.fillMaxSize(),
-                    clubId = clubId,
-                    userId = userId,
-                    snackbarHostState = snackbarHostState,
-                    onNavigateBack = { navController.popBackStack() },
-                    onOpenDiscussion = onNavigateToDiscussion,
-                    discussionDeleted = discussionDeleted,
-                    onDiscussionDeletedHandled = onDiscussionDeletedHandled,
-                    onClubDeleted = {
-                        navController.popBackStack()
-                        viewModel.onClubDeleted()
-                    },
-                    onClubLeft = {
-                        navController.popBackStack()
-                        viewModel.onClubLeft()
-                    }
-                )
-            }
-        }
+        ClubsListScreen(
+            modifier = Modifier.fillMaxSize(),
+            state = state,
+            screenState = screenState,
+            onRetry = { viewModel.loadUserClubs(userId) },
+            onRefresh = { viewModel.loadUserClubs(userId, forceRefresh = true) },
+            onClubSelected = viewModel::onClubClicked,
+            onAddClub = { viewModel.onOpenModal(ClubsSheet.CreateClub) },
+            onJoinWithCode = { viewModel.onOpenModal(ClubsSheet.JoinClub) }
+        )
         ClubsListModalHost(
             modal = activeModal,
             userId = userId,
             viewModel = viewModel,
-            onJoined = { clubId -> navController.navigate("detail/$clubId") }
-        )
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            snackbar = { KluvsSnackbar(it) }
         )
     }
 }
 
-/**
- * One club's detail screen, loaded from [clubId] alone. Its snackbars go to the Clubs tab's
- * [snackbarHostState]. Deleting or leaving the club hands back to the list through
- * [onClubDeleted] / [onClubLeft], which confirms it.
- */
+/** One club's detail screen, loaded from [clubId] alone. */
 @Composable
 fun ClubDetailsScreen(
     clubId: String,
     userId: String,
-    snackbarHostState: SnackbarHostState,
-    onNavigateBack: () -> Unit,
-    onOpenDiscussion: (discussionId: String) -> Unit,
-    discussionDeleted: Boolean,
-    onDiscussionDeletedHandled: () -> Unit,
-    onClubDeleted: () -> Unit,
-    onClubLeft: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ClubDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
 
+    // Runs each time the screen comes back too, so a change made above it (a discussion
+    // deleted) shows up
     LaunchedEffect(clubId) { viewModel.load(clubId) }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
-    // After the screen-effect listener, so the confirmation snackbar has someone to show it
-    LaunchedEffect(discussionDeleted) {
-        if (discussionDeleted) {
-            onDiscussionDeletedHandled()
-            viewModel.onDiscussionDeleted()
-        }
+    Box(modifier = modifier) {
+        ClubsScreenContent(
+            modifier = Modifier.fillMaxSize(),
+            state = state,
+            userId = userId,
+            onNavigateBack = viewModel::onBackClicked,
+            onRetry = viewModel::refresh,
+            onRefresh = { viewModel.refresh(forceRefresh = true) },
+            onToggleParticipation = viewModel::onToggleParticipation,
+            onOpenDiscussion = viewModel::onDiscussionClicked,
+            onOpenModal = viewModel::onOpenModal
+        )
     }
-
-    LaunchedEffect(state.deletedClubId) {
-        state.deletedClubId?.let {
-            viewModel.onConsumeDeletedClubId()
-            onClubDeleted()
-        }
-    }
-
-    LaunchedEffect(state.leftClubId) {
-        state.leftClubId?.let {
-            viewModel.onConsumeLeftClubId()
-            onClubLeft()
-        }
-    }
-
-    ClubsScreenContent(
-        modifier = modifier,
-        state = state,
-        userId = userId,
-        onNavigateBack = onNavigateBack,
-        onRetry = viewModel::refresh,
-        onRefresh = { viewModel.refresh(forceRefresh = true) },
-        onToggleParticipation = viewModel::onToggleParticipation,
-        onOpenDiscussion = onOpenDiscussion,
-        onOpenModal = viewModel::onOpenModal
-    )
     ClubDetailsModalHost(
         modal = activeModal,
         state = state,

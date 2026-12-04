@@ -15,9 +15,13 @@ class DestinationTest {
     )
 
     @Test
-    fun `club screens open in the Clubs tab`() {
+    fun `club details opens in the Clubs tab`() {
         assertEquals(Placement.InTab(Tab.CLUBS), Destination.ClubDetails("c1").placement)
-        assertEquals(Placement.InTab(Tab.CLUBS), Destination.Discussion("c1", "d1").placement)
+    }
+
+    @Test
+    fun `a discussion opens on the tab that is showing`() {
+        assertEquals(Placement.CurrentTab, Destination.Discussion("c1", "d1").placement)
     }
 
     @Test

@@ -10,7 +10,7 @@ paths:
 # Navigation
 
 ## Two layers
-- **App-level navigation** is `NavigationState`. `AppCoordinator` (`shared/.../app/AppCoordinator.kt`) observes auth state and emits `Initializing`, `Unauthenticated`, `Authenticated` or `UpdateRequired`. The platforms react: `MainActivity` on Android, `AppCoordinatorWrapper` on iOS. On these transitions they clear the back stack. Only app-wide states (auth, force update, later onboarding) belong here, never feature screens. It's slated to move into `:core:navigation` and merge with the layer below once that one is in place on both platforms.
+- **App-level navigation** is `NavigationState`. `AppCoordinator` (`shared/.../app/AppCoordinator.kt`) observes auth state and emits `Initializing`, `Unauthenticated`, `Authenticated` or `UpdateRequired`. The platforms react: `MainNavHost` (`MainActivity.kt`) on Android, `AppCoordinatorWrapper` on iOS. On these transitions they clear the back stack. Only app-wide states (auth, force update, later onboarding) belong here, never feature screens. It's slated to move into `:core:navigation` and merge with the layer below once that one is in place on both platforms.
 - **Screen navigation** inside the signed-in app goes through `:core:navigation`. ViewModels decide where to go; each platform carries it out on its own back stack, keeping native back, swipe-back, predictive back and saved state.
 
 ## Rules
@@ -21,15 +21,18 @@ paths:
 - Navigation is not a `ScreenEffect`: screen effects are dropped when no screen is listening.
 - Sheets and dialogs are modals (`BaseViewModel.activeModal`), never destinations. A sheet that needs a deep link is promoted to a screen.
 - Leaving the app (a browser link, the store listing) is not navigation: it's a `PlatformEffect` (see `architecture.md`).
-- Screens that haven't migrated yet (until the Android and iOS navigation reworks land) still take `onNavigateTo…` callbacks and navigate per platform. Don't add new ones.
+- A screen's own back button calls `BaseViewModel.onBackClicked()`. System back, swipe-back and predictive back stay native to each platform's back stack.
+- Back closes the innermost screen that can close: a screen over the tabs first, then the showing tab's top screen. At a tab's first screen, back leaves the app.
+- iOS hasn't migrated yet (until its navigation rework lands): its screens still take `onNavigateTo…` callbacks. Don't add new ones.
 
 ## Destinations and placement
 - `Destination` has one case per full screen. Each case carries the IDs needed to rebuild its parent screens, so a predefined back stack (a future deep-link Journey) can be built from destinations alone.
 - Each case computes its `Placement`, so ViewModels never pick a tab:
-  - `InTab(tab)`: the screen belongs to that section. The platform switches to that tab and pushes it there (`ClubDetails`, `Discussion` → Clubs; `BookDetails` → Books). On large screens these become panes of their section.
-  - `CurrentTab`: the screen has no section of its own (e.g. a future member profile). It's pushed on whichever tab is showing.
-  - `OverTabs`: full screen above the tabs, on no tab's stack (`Settings`, `Join`).
-- Open question for the platform reworks: what back does after an `InTab` move switched tabs (return to the previous tab, or pop the new tab's stack).
+  - `InTab(tab)`: the screen belongs to that section. The platform switches to that tab and pushes it there (`ClubDetails` → Clubs; `BookDetails` → Books). On large screens these become panes of their section.
+  - `CurrentTab`: the screen is reached from several sections and is pushed on whichever tab is showing (`Discussion`, opened from Me's Up Next and from a club).
+  - `OverTabs`: full screen above the tabs, on no tab's stack (`Settings`, `Join`). A move into a tab (joining from `Join`) leaves the screens over the tabs first.
+- Each tab keeps its own back stack across tab switches. After an `InTab` move switched tabs, back pops the new tab's stack; there's no history of the tab you came from.
+- The bottom bar shows only on a tab's first screen: it hides on deeper screens and under screens over the tabs.
 
 ### Adding a destination
 1. **Write its URL first**, as if for web: `/club/<clubId>/discussion/<discussionId>`. The path is its parent chain; if the URL is awkward, the destination's shape usually is too.
@@ -37,6 +40,10 @@ paths:
 3. **Pick its placement**: does it belong to one section (`InTab`), get reached from several (`CurrentTab`), or cover the tabs (`OverTabs`)? The URL shows parents, not placement.
 4. **Check it loads from its IDs alone.** If the screen depends on another screen's state, it isn't a destination yet.
 
+## Snackbars
+- Each platform has one snackbar host at its root. A screen's screen-effect listener still listens only while its screen is on screen, but shows snackbars through the root host, so a snackbar sent right before its screen closes ("Club deleted", then `back()`) stays up on the screen below until it times out. A new snackbar replaces the one showing.
+- On Android the host sits above the bottom bar while the bar shows (`RootSnackbars`, `ScreenEffectHost`).
+
 ## Invite links (`feature/join`)
-- The full-screen `JoinScreen`/`JoinView` (`NavDestinations.JOIN`) is reachable **only** from an invite deep link: an App Link (Android) or Universal Link (iOS) on `app.kluvs.com` / `app.kluvs.xyz`. Typing a code by hand goes through `JoinBottomSheet` inside the authenticated Clubs tab.
+- The full-screen `JoinScreen`/`JoinView` (`Destination.Join`) is reachable **only** from an invite deep link: an App Link (Android) or Universal Link (iOS) on `app.kluvs.com` / `app.kluvs.xyz`. Typing a code by hand goes through `JoinBottomSheet` inside the authenticated Clubs tab.
 - Invite URLs are built and parsed **only** by `InviteLink` in `:shared`. Never hardcode the web origin at a call site. `https://kluvs.com/join/{token}` is **not** a valid invite URL: `kluvs.com` is the marketing domain and has no such route.

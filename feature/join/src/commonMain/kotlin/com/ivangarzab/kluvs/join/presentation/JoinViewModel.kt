@@ -6,6 +6,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.join.domain.JoinClubUseCase
 import com.ivangarzab.kluvs.join.domain.ObserveIsAuthenticatedUseCase
 import com.ivangarzab.kluvs.join.domain.PreviewInviteUseCase
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.launch
@@ -96,6 +97,15 @@ class JoinViewModel(
 
     fun onConsumeJoinedClubId() {
         updateState { it.copy(joinedClubId = null) }
+    }
+
+    /**
+     * The full Join screen saw [JoinState.joinedClubId]: open the club. The Join sheet on the Clubs
+     * list hands it to that screen's ViewModel instead, which owns the sheet.
+     */
+    fun onJoined(clubId: String) {
+        onConsumeJoinedClubId()
+        navigate(Destination.ClubDetails(clubId))
     }
 
     fun onConsumeJoinError() {

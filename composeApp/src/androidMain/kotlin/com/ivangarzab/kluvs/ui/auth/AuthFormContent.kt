@@ -16,8 +16,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -38,7 +36,6 @@ import com.ivangarzab.kluvs.designsystem.theme.contentDarkPrimary
 import com.ivangarzab.kluvs.designsystem.theme.providerDiscordBg
 import com.ivangarzab.kluvs.designsystem.theme.providerGoogleBg
 import com.ivangarzab.kluvs.designsystem.theme.providerGoogleText
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.fields.PasswordField
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
@@ -52,7 +49,6 @@ fun AuthFormContent(
     modifier: Modifier = Modifier,
     mode: AuthMode,
     state: AuthScreenState,
-    snackbarHostState: SnackbarHostState,
     onEmailFieldChange: (String) -> Unit,
     onPasswordFieldChange: (String) -> Unit,
     onConfirmPasswordFieldChange: (String) -> Unit,
@@ -62,7 +58,6 @@ fun AuthFormContent(
 ) {
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { KluvsSnackbar(it) }) },
     ) { paddingValues ->
         Column(
             modifier = modifier
@@ -258,7 +253,6 @@ fun Preview_LoginScreen() = KluvsTheme {
             .fillMaxSize(),
         mode = AuthMode.LOGIN,
         state = AuthScreenState(),
-        snackbarHostState = remember { SnackbarHostState() },
         onEmailFieldChange = { _ -> },
         onPasswordFieldChange = { _ -> },
         onConfirmPasswordFieldChange = { _ -> },
@@ -277,7 +271,6 @@ fun Preview_SignupScreen() = KluvsTheme {
             .fillMaxSize(),
         mode = AuthMode.SIGNUP,
         state = AuthScreenState(),
-        snackbarHostState = remember { SnackbarHostState() },
         onEmailFieldChange = { _ -> },
         onPasswordFieldChange = { _ -> },
         onConfirmPasswordFieldChange = { _ -> },

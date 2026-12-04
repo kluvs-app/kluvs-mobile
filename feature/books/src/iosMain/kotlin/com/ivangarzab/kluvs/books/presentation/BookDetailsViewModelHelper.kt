@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.books.presentation
 
 import com.ivangarzab.kluvs.model.Book
-import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 
@@ -16,8 +15,8 @@ class BookDetailsViewModelHelper : BaseViewModelHelper<BookDetailsState, Nothing
 
     val isRegistered: Boolean get() = viewModel.isRegistered
 
-    fun load(book: Book, shelfStatus: ShelfStatus?, shelfSource: ShelfSource?) =
-        viewModel.load(book, shelfStatus, shelfSource)
+    fun load(bookId: String) = viewModel.load(bookId)
+    fun onBookClicked(book: Book) = viewModel.onBookClicked(book)
     fun onAssignShelf(shelf: ShelfStatus) = viewModel.onAssignShelf(shelf)
     fun onRemoveFromShelf() = viewModel.onRemoveFromShelf()
     fun onToggleLike() = viewModel.onToggleLike()

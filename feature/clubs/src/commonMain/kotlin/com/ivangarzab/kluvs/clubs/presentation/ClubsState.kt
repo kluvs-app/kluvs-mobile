@@ -6,9 +6,7 @@ data class ClubsState(
     val isLoading: Boolean = true,
     val error: DisplayError? = null,
     val clubs: List<ClubListItem> = emptyList(),
-    val isOperationInProgress: Boolean = false,
-    /** ID of a just-created club, consumed by the UI to trigger navigation into it. */
-    val createdClubId: String? = null
+    val isOperationInProgress: Boolean = false
 )
 
 /** The Clubs list screen's modals. It has bottom sheets only. */

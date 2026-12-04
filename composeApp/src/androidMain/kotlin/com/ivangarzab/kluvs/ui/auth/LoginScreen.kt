@@ -1,6 +1,5 @@
 package com.ivangarzab.kluvs.ui.auth
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,9 +25,8 @@ fun LoginScreen(
 ) {
     val state by viewModel.state.collectAsState()
     // Listens outside the Loading switch: a failure arrives right as the form comes back, and an
-    // effect sent with no listener is dropped. The form's SnackbarHost shows it once composed.
-    val snackbarHostState = remember { SnackbarHostState() }
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    // effect sent with no listener is dropped.
+    ScreenEffectHost(viewModel.screenEffects)
 
     // Collect OAuth callbacks from MainActivity
     LaunchedEffect(Unit) {
@@ -46,7 +44,6 @@ fun LoginScreen(
                 modifier = modifier,
                 mode = AuthMode.LOGIN,
                 state = state,
-                snackbarHostState = snackbarHostState,
                 onEmailFieldChange = viewModel::onEmailFieldChanged,
                 onPasswordFieldChange = viewModel::onPasswordFieldChanged,
                 onConfirmPasswordFieldChange = viewModel::onConfirmPasswordFieldChanged,

@@ -23,9 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,37 +62,27 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun BookDetailScreen(
     modifier: Modifier = Modifier,
-    book: Book,
-    initialShelfStatus: ShelfStatus?,
-    initialShelfSource: ShelfSource?,
-    onNavigateBack: () -> Unit,
-    onNavigateToBook: (Book) -> Unit,
+    bookId: String,
     viewModel: BookDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(book.id) {
-        viewModel.load(book, initialShelfStatus, initialShelfSource)
+    LaunchedEffect(bookId) {
+        viewModel.load(bookId)
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
     Box(modifier = modifier) {
         BookDetailScreenContent(
             modifier = Modifier.fillMaxSize(),
             state = state,
             isRegistered = viewModel.isRegistered,
-            onNavigateBack = onNavigateBack,
-            onNavigateToBook = onNavigateToBook,
+            onNavigateBack = viewModel::onBackClicked,
+            onNavigateToBook = viewModel::onBookClicked,
             onAssignShelf = viewModel::onAssignShelf,
             onRemoveFromShelf = viewModel::onRemoveFromShelf,
             onToggleLike = viewModel::onToggleLike
-        )
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            snackbar = { KluvsSnackbar(it) }
         )
     }
 }

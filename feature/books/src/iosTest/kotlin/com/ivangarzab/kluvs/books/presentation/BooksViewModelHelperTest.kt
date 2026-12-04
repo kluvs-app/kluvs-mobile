@@ -60,7 +60,8 @@ class BooksViewModelHelperTest {
             assignShelf = AssignShelfUseCase(shelfRepository),
             removeFromShelf = RemoveFromShelfUseCase(shelfRepository),
             toggleLike = ToggleLikeUseCase(likeRepository),
-            searchBooks = SearchBooksUseCase(bookRepository)
+            searchBooks = SearchBooksUseCase(bookRepository),
+            openedBooks = OpenedBooks()
         )
 
         startKoin {

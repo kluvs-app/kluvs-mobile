@@ -12,6 +12,7 @@ import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
 import com.ivangarzab.kluvs.member.domain.GetUserStatisticsUseCase
 import com.ivangarzab.kluvs.model.ProgressType
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
@@ -103,17 +104,12 @@ class MeViewModel(
         currentUserId?.let { loadUserData(it, forceRefresh) }
     }
 
-    /**
-     * The Discussion screen deleted a discussion and closed, landing back here. The delete already
-     * dropped it from the cache, so reload from there, then confirm once Up Next no longer shows it.
-     */
-    fun onDiscussionDeleted() {
-        viewModelScope.launch {
-            refresh()
-            loadUserDataJob?.join()
-            send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
-        }
+    fun onUpNextClicked() {
+        val upNext = currentState.upNext ?: return
+        navigate(Destination.Discussion(upNext.clubId, upNext.discussionId))
     }
+
+    fun onSettingsClicked() = navigate(Destination.Settings)
 
     /**
      * Saves the signed-in member's reading progress on the given session's shelf item.

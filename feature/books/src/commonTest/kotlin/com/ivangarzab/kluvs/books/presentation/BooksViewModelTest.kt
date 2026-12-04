@@ -13,6 +13,9 @@ import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.model.ShelfStatus
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
@@ -28,6 +31,9 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -41,6 +47,8 @@ class BooksViewModelTest {
     private lateinit var shelfRepository: ShelfRepository
     private lateinit var likeRepository: LikeRepository
     private lateinit var bookRepository: BookRepository
+    private val navigator = Navigator()
+    private val openedBooks = OpenedBooks()
     private lateinit var getShelf: GetShelfUseCase
     private lateinit var assignShelf: AssignShelfUseCase
     private lateinit var removeFromShelf: RemoveFromShelfUseCase
@@ -56,6 +64,8 @@ class BooksViewModelTest {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // BaseViewModel gets its Navigator from Koin
+        startKoin { modules(module { single { navigator } }) }
         shelfRepository = mock<ShelfRepository>()
         likeRepository = mock<LikeRepository>()
         bookRepository = mock<BookRepository>()
@@ -67,12 +77,28 @@ class BooksViewModelTest {
         toggleLike = ToggleLikeUseCase(likeRepository)
         searchBooks = SearchBooksUseCase(bookRepository)
 
-        viewModel = BooksViewModel(getShelf, assignShelf, removeFromShelf, toggleLike, searchBooks)
+        viewModel = BooksViewModel(getShelf, assignShelf, removeFromShelf, toggleLike, searchBooks, openedBooks)
     }
 
     @AfterTest
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
+    }
+
+    // ---- onBookClicked ----
+
+    @Test
+    fun `onBookClicked keeps the book with its shelf placement and opens it`() = runTest {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        everySuspend { shelfRepository.getShelf() } returns Result.success(listOf(testEntry))
+        viewModel.loadShelf()
+
+        viewModel.onBookClicked(testBook)
+
+        assertEquals(OpenedBooks.Entry(testBook, testEntry.shelf, testEntry.source), openedBooks[testBook.id])
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.BookDetails(testBook.id))), commands)
     }
 
     // ---- loadShelf ----
