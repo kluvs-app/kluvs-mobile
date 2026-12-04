@@ -93,6 +93,9 @@ abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), K
         navigator.back()
     }
 
+    /** The screen's own back button. System back is handled by the platform's back stack. */
+    fun onBackClicked() = back()
+
     /** Opens [modal], replacing any modal already open. */
     fun onOpenModal(modal: M) {
         _activeModal.value = modal

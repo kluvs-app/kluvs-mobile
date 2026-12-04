@@ -57,14 +57,7 @@ data class DiscussionDetailsState(
     /** What's in the My Notes field. */
     val note: String = "",
     val noteStatus: NoteSaveStatus = NoteSaveStatus.Idle,
-    val isOperationInProgress: Boolean = false,
-    /**
-     * ID of the discussion once it's deleted here, consumed by the UI to navigate back out of this
-     * screen and tell the screen it returns to, which confirms the delete and refreshes its list.
-     */
-    val deletedDiscussionId: String? = null,
-    /** The discussion no longer exists on the server: the UI navigates back, with no confirmation. */
-    val isNotFound: Boolean = false
+    val isOperationInProgress: Boolean = false
 ) {
     /**
      * Whether going from the [from] posts to [posts] adds an entry in [enteringPostIds] or removes

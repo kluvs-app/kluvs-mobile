@@ -12,7 +12,9 @@ import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.model.ShelfEntry
+import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.ShelfStatus
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.launch
 
@@ -24,8 +26,16 @@ class BooksViewModel(
     private val assignShelf: AssignShelfUseCase,
     private val removeFromShelf: RemoveFromShelfUseCase,
     private val toggleLike: ToggleLikeUseCase,
-    private val searchBooks: SearchBooksUseCase
+    private val searchBooks: SearchBooksUseCase,
+    private val openedBooks: OpenedBooks
 ) : BaseViewModel<BooksState, Nothing>(BooksState()) {
+
+    /** Opens [book] (from the shelf or search) with its shelf placement, if it's on a shelf. */
+    fun onBookClicked(book: Book) {
+        val shelfEntry = currentState.shelfEntries.find { it.book.id == book.id }
+        openedBooks.put(OpenedBooks.Entry(book, shelfEntry?.shelf, shelfEntry?.source))
+        navigate(Destination.BookDetails(book.id))
+    }
 
     fun loadShelf(forceRefresh: Boolean = false) {
         viewModelScope.launch {

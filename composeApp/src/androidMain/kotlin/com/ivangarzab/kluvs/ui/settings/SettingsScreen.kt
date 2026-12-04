@@ -14,9 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -47,13 +44,11 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsScreen(
     userId: String,
-    onNavigateBack: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -71,12 +66,11 @@ fun SettingsScreen(
         viewModel.loadProfile(userId)
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
     SettingsScreenContent(
         state = state,
-        snackbarHostState = snackbarHostState,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = viewModel::onBackClicked,
         onNameChanged = viewModel::onNameChanged,
         onHandleChanged = viewModel::onHandleChanged,
         onSaveProfile = viewModel::onSaveProfile,
@@ -95,7 +89,6 @@ fun SettingsScreen(
 @Composable
 fun SettingsScreenContent(
     state: SettingsState,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNavigateBack: () -> Unit = {},
     onNameChanged: (String) -> Unit = {},
     onHandleChanged: (String) -> Unit = {},
@@ -121,7 +114,6 @@ fun SettingsScreenContent(
                 onNavigateBack = onNavigateBack,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { KluvsSnackbar(it) }) }
     ) { paddingValues ->
         Column(
             modifier = Modifier

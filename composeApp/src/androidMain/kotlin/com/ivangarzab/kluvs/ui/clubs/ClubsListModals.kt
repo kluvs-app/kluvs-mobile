@@ -5,20 +5,15 @@ import com.ivangarzab.kluvs.clubs.presentation.ClubsModal
 import com.ivangarzab.kluvs.clubs.presentation.ClubsSheet
 import com.ivangarzab.kluvs.clubs.presentation.ClubsViewModel
 
-/**
- * Draws the Clubs list screen's open modal.
- *
- * @param onJoined called once a club is joined with a code, to open it.
- */
+/** Draws the Clubs list screen's open modal. */
 @Composable
 internal fun ClubsListModalHost(
     modal: ClubsModal?,
     userId: String,
     viewModel: ClubsViewModel,
-    onJoined: (clubId: String) -> Unit,
 ) {
     when (modal) {
-        is ClubsSheet -> ClubsListSheetHost(modal, userId, viewModel, onJoined)
+        is ClubsSheet -> ClubsListSheetHost(modal, userId, viewModel)
         null -> Unit
     }
 }
@@ -29,7 +24,6 @@ private fun ClubsListSheetHost(
     sheet: ClubsSheet,
     userId: String,
     viewModel: ClubsViewModel,
-    onJoined: (clubId: String) -> Unit,
 ) {
     when (sheet) {
         ClubsSheet.CreateClub -> CreateClubBottomSheet(
@@ -37,13 +31,11 @@ private fun ClubsListSheetHost(
             onDismiss = viewModel::onDismissModal
         )
 
-        // Joining runs in JoinViewModel, so this screen closes the sheet itself once it reports back
+        // Joining runs in JoinViewModel, which reports the club back to this screen's ViewModel:
+        // opening it closes the sheet
         ClubsSheet.JoinClub -> JoinBottomSheet(
             onDismiss = viewModel::onDismissModal,
-            onJoined = { clubId ->
-                viewModel.onDismissModal()
-                onJoined(clubId)
-            }
+            onJoined = viewModel::onClubJoined
         )
     }
 }

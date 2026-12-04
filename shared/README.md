@@ -17,7 +17,7 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
 - **`AppCoordinator`**: restores the session and maps auth state to `NavigationState`
   (`Initializing`, `Unauthenticated`, `Authenticated(userId)`).
 - **`PendingJoinCoordinator`**: holds an invite token from a link and resumes the join after
-  sign-in (`AutoJoinResult`).
+  sign-in, opening the club through the `Navigator` (failures in `autoJoinFailures`).
 - **`ConnectivityCoordinator`**: forwards offline state to the shell for the "Working offline" banner.
 - **`InviteLink`**: builds and parses invite URLs.
 - **`initializeSentry()`**, **`SentryTrainer`**: crash reporting and the barK → Sentry bridge.

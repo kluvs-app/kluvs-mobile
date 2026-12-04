@@ -7,6 +7,9 @@ import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
@@ -48,13 +51,19 @@ class ClubsViewModelTest {
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var viewModel: ClubsViewModel
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
+    private val navigator = Navigator()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        // BaseViewModel gets its PlatformEffectHandler from Koin
-        startKoin { modules(module { single<PlatformEffectHandler> { platformEffectHandler } }) }
+        // BaseViewModel gets its PlatformEffectHandler and Navigator from Koin
+        startKoin {
+            modules(module {
+                single<PlatformEffectHandler> { platformEffectHandler }
+                single { navigator }
+            })
+        }
         clubRepository = mock<ClubRepository>()
         memberRepository = mock<MemberRepository>()
         avatarRepository = mock<AvatarRepository>()
@@ -165,8 +174,9 @@ class ClubsViewModelTest {
     }
 
     @Test
-    fun `onCreateClub adds the club and asks to open it`() = runTest {
+    fun `onCreateClub adds the club and opens it`() = runTest {
         val effects = collectScreenEffects()
+        val commands = collectNavCommands()
         memberOf(clubA)
         everySuspend { clubRepository.createClub(name = "New Club", creatorMemberId = "m1") } returns
             Result.success(Club(id = "club-new", name = "New Club"))
@@ -176,7 +186,7 @@ class ClubsViewModelTest {
         viewModel.onCreateClub("u1", "New Club")
 
         val state = viewModel.state.value
-        assertEquals("club-new", state.createdClubId)
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-new"))), commands)
         assertTrue(state.clubs.any { it.id == "club-new" })
         assertNull(viewModel.activeModal.value)
         assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
@@ -185,6 +195,7 @@ class ClubsViewModelTest {
     @Test
     fun `a failed create leaves the sheet open`() = runTest {
         val effects = collectScreenEffects()
+        val commands = collectNavCommands()
         memberOf(clubA)
         everySuspend { clubRepository.createClub(name = "New Club", creatorMemberId = "m1") } returns
             Result.failure(RuntimeException("Network error"))
@@ -192,47 +203,29 @@ class ClubsViewModelTest {
 
         viewModel.onCreateClub("u1", "New Club")
 
-        assertNull(viewModel.state.value.createdClubId)
+        assertTrue(commands.isEmpty())
         assertEquals(ClubsSheet.CreateClub, viewModel.activeModal.value)
         assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
     @Test
-    fun `onConsumeCreatedClubId clears createdClubId`() = runTest {
-        memberOf(clubA)
-        everySuspend { clubRepository.createClub(name = "New Club", creatorMemberId = "m1") } returns
-            Result.success(Club(id = "club-new", name = "New Club"))
-        viewModel.onCreateClub("u1", "New Club")
+    fun `onClubClicked opens the club`() = runTest {
+        val commands = collectNavCommands()
 
-        viewModel.onConsumeCreatedClubId()
+        viewModel.onClubClicked("club-a")
 
-        assertNull(viewModel.state.value.createdClubId)
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-a"))), commands)
     }
 
     @Test
-    fun `onClubDeleted reloads the list then confirms the delete`() = runTest {
-        val effects = collectScreenEffects()
-        memberOf(clubA, clubB)
-        viewModel.loadUserClubs("u1")
-        memberOf(clubA)
+    fun `onClubJoined opens the club and closes the Join sheet`() = runTest {
+        val commands = collectNavCommands()
+        viewModel.onOpenModal(ClubsSheet.JoinClub)
 
-        viewModel.onClubDeleted()
+        viewModel.onClubJoined("club-b")
 
-        assertEquals(listOf("club-a"), viewModel.state.value.clubs.map { it.id })
-        assertEquals(ScreenEffect.ShowSnackbar.success("Club deleted"), effects.last())
-    }
-
-    @Test
-    fun `onClubLeft reloads the list then confirms leaving`() = runTest {
-        val effects = collectScreenEffects()
-        memberOf(clubA, clubB)
-        viewModel.loadUserClubs("u1")
-        memberOf(clubB)
-
-        viewModel.onClubLeft()
-
-        assertEquals(listOf("club-b"), viewModel.state.value.clubs.map { it.id })
-        assertEquals(ScreenEffect.ShowSnackbar.success("Left club"), effects.last())
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-b"))), commands)
+        assertNull(viewModel.activeModal.value)
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */
@@ -240,6 +233,13 @@ class ClubsViewModelTest {
         val effects = mutableListOf<ScreenEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }
         return effects
+    }
+
+    /** Collects every navigation command sent from here on. */
+    private fun TestScope.collectNavCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
     }
 
     private fun List<ScreenEffect>.lastSnackbar() = last() as ScreenEffect.ShowSnackbar

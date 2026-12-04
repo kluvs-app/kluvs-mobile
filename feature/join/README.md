@@ -11,7 +11,9 @@ then join it. If the user isn't signed in, the state asks the UI to route to sig
 
 - **`JoinViewModel`**: `state: StateFlow<JoinState>`; `onTokenChanged()`, `previewInvite()`,
   `onJoinClicked()`, and `onConsume*()` intents for one-shot flags (`needsSignIn`,
-  `joinedClubId`, `joinError`).
+  `joinedClubId`, `joinError`). `joinedClubId` reports the club just joined: the full Join
+  screen hands it to `onJoined(clubId)`, which opens the club; the Clubs tab's join sheet hands
+  it to `ClubsViewModel.onClubJoined(clubId)`, since that ViewModel owns the sheet.
 - **UseCases** (`domain/`):
   - `PreviewInviteUseCase`: token → `ClubPreview`
   - `JoinClubUseCase`: token → joined club ID

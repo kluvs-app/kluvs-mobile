@@ -25,12 +25,11 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
 
     fun load(clubId: String) = viewModel.load(clubId)
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
-    fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
+    fun onDiscussionClicked(discussionId: String) = viewModel.onDiscussionClicked(discussionId)
 
     // General tab
     fun onUpdateClubName(newName: String) = viewModel.onUpdateClubName(newName)
     fun onDeleteClub() = viewModel.onDeleteClub()
-    fun onConsumeDeletedClubId() = viewModel.onConsumeDeletedClubId()
     fun onUpdateJoinPolicy(joinPolicy: JoinPolicy) = viewModel.onUpdateJoinPolicy(joinPolicy)
     fun onRotateInviteLink() = viewModel.onRotateInviteLink()
     fun onCopyInviteLink(inviteUrl: String) = viewModel.onCopyInviteLink(inviteUrl)
@@ -72,7 +71,6 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
     fun onRemoveMember(memberId: String, currentMemberId: String) =
         viewModel.onRemoveMember(memberId, currentMemberId)
     fun onLeaveClub() = viewModel.onLeaveClub()
-    fun onConsumeLeftClubId() = viewModel.onConsumeLeftClubId()
     fun onTransferOwnership(newOwnerId: String) = viewModel.onTransferOwnership(newOwnerId)
 
     // ── Date helpers ──────────────────────────────────────────────────────────

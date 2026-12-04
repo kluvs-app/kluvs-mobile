@@ -14,7 +14,6 @@ class ClubsViewModelHelper : BaseViewModelHelper<ClubsState, ClubsModal>() {
     fun loadUserClubs(userId: String, forceRefresh: Boolean = false) = viewModel.loadUserClubs(userId, forceRefresh)
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
     fun onCreateClub(userId: String, name: String) = viewModel.onCreateClub(userId, name)
-    fun onConsumeCreatedClubId() = viewModel.onConsumeCreatedClubId()
-    fun onClubDeleted() = viewModel.onClubDeleted()
-    fun onClubLeft() = viewModel.onClubLeft()
+    fun onClubClicked(clubId: String) = viewModel.onClubClicked(clubId)
+    fun onClubJoined(clubId: String) = viewModel.onClubJoined(clubId)
 }

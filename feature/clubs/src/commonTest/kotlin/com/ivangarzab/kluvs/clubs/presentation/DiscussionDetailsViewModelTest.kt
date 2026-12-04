@@ -45,7 +45,10 @@ import com.ivangarzab.kluvs.model.DiscussionNote
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
+import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.calls
@@ -72,6 +75,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -88,6 +94,7 @@ class DiscussionDetailsViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
+    private val navigator = Navigator()
 
     private lateinit var discussionRepository: DiscussionRepository
     private lateinit var attendanceRepository: DiscussionAttendanceRepository
@@ -138,7 +145,12 @@ class DiscussionDetailsViewModelTest {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
-        startKoin { modules(module { single<PlatformEffectHandler> { platformEffectHandler } }) }
+        startKoin {
+            modules(module {
+                single<PlatformEffectHandler> { platformEffectHandler }
+                single { navigator }
+            })
+        }
 
         discussionRepository = mock<DiscussionRepository>()
         attendanceRepository = mock<DiscussionAttendanceRepository>()
@@ -263,13 +275,14 @@ class DiscussionDetailsViewModelTest {
     }
 
     @Test
-    fun `load not found with a cached detail on screen still signals the screen to pop back`() = runTest {
+    fun `load not found with a cached detail on screen still leaves the screen`() = runTest {
+        val commands = collectNavCommands()
         everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns detail()
         everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.failure(AppError.NotFound())
 
         viewModel.load(DISCUSSION_ID)
 
-        assertTrue(viewModel.state.value.isNotFound)
+        assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
     @Test
@@ -317,13 +330,15 @@ class DiscussionDetailsViewModelTest {
     }
 
     @Test
-    fun `load not found signals the screen to pop back`() = runTest {
+    fun `load not found leaves the screen with no confirmation`() = runTest {
+        val commands = collectNavCommands()
+        val effects = collectScreenEffects()
         everySuspend { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) } returns Result.failure(AppError.NotFound())
 
         viewModel.load(DISCUSSION_ID)
 
-        assertTrue(viewModel.state.value.isNotFound)
-        assertNull(viewModel.state.value.deletedDiscussionId)
+        assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
+        assertTrue(effects.isEmpty())
         assertNull(viewModel.state.value.error)
     }
 
@@ -585,7 +600,9 @@ class DiscussionDetailsViewModelTest {
     // -------------------------------------------------------------------------
 
     @Test
-    fun `deleting the discussion closes the dialog and signals the screen to pop back`() = runTest {
+    fun `deleting the discussion closes the dialog confirms it and leaves the screen`() = runTest {
+        val commands = collectNavCommands()
+        val effects = collectScreenEffects()
         loadWith(detail(myRole = Role.OWNER))
         everySuspend { discussionRepository.deleteDiscussion(DISCUSSION_ID) } returns Result.success(Unit)
         viewModel.onOpenModal(DiscussionDetailsDialog.DeleteDiscussion)
@@ -593,30 +610,30 @@ class DiscussionDetailsViewModelTest {
         viewModel.onDeleteDiscussion()
 
         assertNull(viewModel.activeModal.value)
-        assertEquals(DISCUSSION_ID, viewModel.state.value.deletedDiscussionId)
-
-        viewModel.onConsumeDeletedDiscussionId()
-        assertNull(viewModel.state.value.deletedDiscussionId)
+        assertEquals(ScreenEffect.ShowSnackbar.success("Discussion deleted"), effects.last())
+        assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
     @Test
     fun `members cannot delete the discussion`() = runTest {
+        val commands = collectNavCommands()
         loadWith(detail(myRole = Role.MEMBER))
 
         viewModel.onDeleteDiscussion()
 
         verifySuspend(VerifyMode.not) { discussionRepository.deleteDiscussion(any()) }
-        assertNull(viewModel.state.value.deletedDiscussionId)
+        assertTrue(commands.isEmpty())
     }
 
     @Test
     fun `failed delete keeps the screen open`() = runTest {
+        val commands = collectNavCommands()
         loadWith(detail(myRole = Role.ADMIN))
         everySuspend { discussionRepository.deleteDiscussion(DISCUSSION_ID) } returns Result.failure(AppError.ServerError)
 
         viewModel.onDeleteDiscussion()
 
-        assertNull(viewModel.state.value.deletedDiscussionId)
+        assertTrue(commands.isEmpty())
         assertFalse(viewModel.state.value.isOperationInProgress)
     }
 
@@ -1117,5 +1134,19 @@ class DiscussionDetailsViewModelTest {
     private companion object {
         const val DISCUSSION_ID = "disc-1"
         const val USER_ID = "u1"
+    }
+
+    /** Collects every navigation command sent from here on. */
+    private fun TestScope.collectNavCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
+    }
+
+    /** Collects every screen effect the ViewModel sends from here on. */
+    private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
+        val effects = mutableListOf<ScreenEffect>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }
+        return effects
     }
 }

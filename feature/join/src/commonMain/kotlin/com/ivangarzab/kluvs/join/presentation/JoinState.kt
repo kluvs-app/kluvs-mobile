@@ -12,6 +12,10 @@ data class JoinState(
     val preview: ClubPreview? = null,
     val previewError: String? = null,
     val isJoining: Boolean = false,
+    /**
+     * The club just joined, until the UI reports it: the full Join screen to [JoinViewModel.onJoined],
+     * the Join sheet to the Clubs list's ViewModel, which owns the sheet.
+     */
     val joinedClubId: String? = null,
     val joinError: String? = null,
     /**

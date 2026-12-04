@@ -21,10 +21,6 @@ data class ClubDetailsState(
     val currentMemberId: String? = null,
     val userRole: Role? = null,
     val isOperationInProgress: Boolean = false,
-    /** ID of a just-deleted club, consumed by the UI to navigate back out of its detail screen. */
-    val deletedClubId: String? = null,
-    /** ID of a club the signed-in member just left, consumed by the UI to navigate back out of its detail screen. */
-    val leftClubId: String? = null,
     /** Book search state for the Create Session sheet's book-selection field. */
     val bookSearchQuery: String = "",
     val bookSearchResults: List<Book> = emptyList(),

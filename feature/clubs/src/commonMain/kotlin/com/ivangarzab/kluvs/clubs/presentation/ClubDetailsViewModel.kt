@@ -32,6 +32,7 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.JoinPolicy
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
@@ -79,14 +80,15 @@ class ClubDetailsViewModel(
     private var loadClubDataJob: Job? = null
 
     /**
-     * Opens [clubId]. Opening the club that's already loaded (or loading) does nothing, so the
-     * screen can call this every time it appears; a club that failed to load loads again.
+     * Opens [clubId]. The screen calls this every time it appears. Coming back to the club already
+     * on screen reloads it behind what's shown (cache first), so a change made on a screen pushed
+     * above it (a discussion deleted) shows up; a club still loading is left alone, and a club
+     * that failed to load loads again.
      */
     fun load(clubId: String) {
-        val alreadyOpen = clubId == currentClubId &&
-            (currentState.currentClubDetails != null || loadClubDataJob?.isActive == true)
-        if (alreadyOpen) return
-        loadClub(clubId, forceRefresh = false, isReload = false)
+        if (clubId == currentClubId && loadClubDataJob?.isActive == true) return
+        val isOpen = clubId == currentClubId && currentState.currentClubDetails != null
+        loadClub(clubId, forceRefresh = false, isReload = isOpen)
     }
 
     /**
@@ -112,7 +114,8 @@ class ClubDetailsViewModel(
                 currentState.currentClubDetails?.clubId == clubId
             updateState {
                 if (keepContent) {
-                    it.copy(isLoading = true, error = null)
+                    // Only a pull shows the refresh indicator; other reloads run quietly
+                    it.copy(isLoading = forceRefresh, error = null)
                 } else {
                     it.copy(
                         isLoading = true,
@@ -215,9 +218,7 @@ class ClubDetailsViewModel(
     /**
      * Deletes the current club. Unlike other mutations, this doesn't go through
      * [launchMutation] — refreshing a club that was just deleted would just error out.
-     * Instead it signals [ClubDetailsState.deletedClubId] so the UI navigates back out of
-     * the now-gone club's detail screen. The Clubs list confirms the delete once it's back
-     * ([ClubsViewModel.onClubDeleted]).
+     * Instead it confirms and leaves the now-gone club's detail screen.
      */
     fun onDeleteClub() {
         onDismissModal()
@@ -227,8 +228,9 @@ class ClubDetailsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             deleteClubUseCase(DeleteClubUseCase.Params(clubId), role)
                 .onSuccess {
-                    updateState { it.copy(isOperationInProgress = false, deletedClubId = clubId) }
-                    onDismissModal()
+                    updateState { it.copy(isOperationInProgress = false) }
+                    send(ScreenEffect.ShowSnackbar.success("Club deleted"))
+                    back()
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Delete club. ${error.message}", error)
@@ -236,14 +238,6 @@ class ClubDetailsViewModel(
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
-    }
-
-    fun onConsumeDeletedClubId() {
-        updateState { it.copy(deletedClubId = null) }
-    }
-
-    fun onConsumeLeftClubId() {
-        updateState { it.copy(leftClubId = null) }
     }
 
     /**
@@ -530,16 +524,9 @@ class ClubDetailsViewModel(
         }
     }
 
-    /**
-     * The Discussion screen deleted a discussion and closed, landing back here. The delete already
-     * dropped it from the cache, so reload from there, then confirm once the timeline shows it gone.
-     */
-    fun onDiscussionDeleted() {
-        viewModelScope.launch {
-            refresh(forceRefresh = false)
-            loadClubDataJob?.join()
-            send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
-        }
+    fun onDiscussionClicked(discussionId: String) {
+        val clubId = currentClubId ?: return
+        navigate(Destination.Discussion(clubId, discussionId))
     }
 
     fun onDeleteDiscussion(discussionId: String) {
@@ -575,9 +562,7 @@ class ClubDetailsViewModel(
     /**
      * Removes the signed-in member from the current club. Unlike other mutations, this doesn't
      * go through [launchMutation] — refreshing a club just left would just error out. Instead it
-     * signals [ClubDetailsState.leftClubId] so the UI navigates back out of the now-departed
-     * club's detail screen, mirroring [onDeleteClub]; the Clubs list confirms it
-     * ([ClubsViewModel.onClubLeft]).
+     * confirms and leaves the now-departed club's detail screen, mirroring [onDeleteClub].
      */
     fun onLeaveClub() {
         onDismissModal()
@@ -588,8 +573,9 @@ class ClubDetailsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             leaveClubUseCase(LeaveClubUseCase.Params(memberId, clubId), role)
                 .onSuccess {
-                    updateState { it.copy(isOperationInProgress = false, leftClubId = clubId) }
-                    onDismissModal()
+                    updateState { it.copy(isOperationInProgress = false) }
+                    send(ScreenEffect.ShowSnackbar.success("Left club"))
+                    back()
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Leave club. ${error.message}", error)
