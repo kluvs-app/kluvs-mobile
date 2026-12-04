@@ -5,18 +5,21 @@ Join a club from an invite token or link.
 ## Purpose
 
 Shared presentation and domain logic for the join flow: preview the club behind an invite token,
-then join it. If the user isn't signed in, the state asks the UI to route to sign-in first.
+then join it. If the user isn't signed in, the invite is kept for after sign-in and Login is pushed
+on the Join flow.
 
 ## Key Components
 
 - **`JoinViewModel`**: `state: StateFlow<JoinState>`; `onTokenChanged()`, `previewInvite()`,
-  `onJoinClicked()`, and `onConsume*()` intents for one-shot flags (`needsSignIn`,
-  `joinedClubId`, `joinError`). `joinedClubId` reports the club just joined: the full Join
-  screen hands it to `onJoined(clubId)`, which opens the club; the Clubs tab's join sheet hands
-  it to `ClubsViewModel.onClubJoined(clubId)`, since that ViewModel owns the sheet.
+  `onJoinClicked()`, and `onConsume*()` intents for one-shot flags (`joinedClubId`, `joinError`).
+  `joinedClubId` reports the club just joined: the full Join screen hands it to
+  `onJoined(clubId)`, which `open`s the club in the Clubs tab; the Clubs tab's join sheet hands it
+  to `ClubsViewModel.onClubJoined(clubId)`, since that ViewModel owns the sheet.
 - **UseCases** (`domain/`):
   - `PreviewInviteUseCase`: token → `ClubPreview`
   - `JoinClubUseCase`: token → joined club ID
+  - `JoinAfterSignInUseCase`: keeps the token as the pending invite (`JoinRepository`), joined by
+    `PendingJoinCoordinator` once the user signs in
 - **`JoinViewModelHelper`** (iosMain): iOS bridge, consumed by
   `iosApp/iosApp/Helpers/JoinViewModelWrapper.swift`.
 - `joinFeatureModule`: Koin wiring.
