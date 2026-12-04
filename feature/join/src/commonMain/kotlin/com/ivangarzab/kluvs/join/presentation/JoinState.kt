@@ -17,11 +17,5 @@ data class JoinState(
      * the Join sheet to the Clubs list's ViewModel, which owns the sheet.
      */
     val joinedClubId: String? = null,
-    val joinError: String? = null,
-    /**
-     * One-shot signal: the user tapped Join while signed out. The platform UI should
-     * stash [tokenInput] with the pending-join coordinator, navigate to auth, and call
-     * [com.ivangarzab.kluvs.join.presentation.JoinViewModel.onConsumeNeedsSignIn].
-     */
-    val needsSignIn: Boolean = false
+    val joinError: String? = null
 )

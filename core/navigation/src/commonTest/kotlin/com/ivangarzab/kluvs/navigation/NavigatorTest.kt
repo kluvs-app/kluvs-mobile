@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class NavigatorTest {
@@ -50,5 +51,28 @@ class NavigatorTest {
 
         assertEquals(listOf<NavCommand>(NavCommand.Navigate(clubDetails)), first)
         assertEquals(listOf<NavCommand>(NavCommand.Back), second)
+    }
+
+    @Test
+    fun `every move becomes its command`() = runTest {
+        val navigator = Navigator()
+        val collected = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(collected) }
+        val join = Destination.Join(token = "t1")
+
+        navigator.switchTo(Destination.Main)
+        navigator.present(join)
+        navigator.exit()
+        navigator.open(clubDetails)
+
+        assertEquals(
+            listOf(NavCommand.SwitchTo(Destination.Main), NavCommand.Present(join), NavCommand.Exit, NavCommand.Open(clubDetails)),
+            collected
+        )
+    }
+
+    @Test
+    fun `open refuses a destination with no parent`() {
+        assertFailsWith<IllegalArgumentException> { Navigator().open(Destination.Join(token = "t1")) }
     }
 }

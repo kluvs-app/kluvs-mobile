@@ -81,7 +81,10 @@ abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), K
         _screenEffects.tryEmit(effect)
     }
 
-    /** Opens [destination], closing any modal open on this screen first. */
+    /**
+     * Pushes [destination] on the stack the user is in (or goes back to it if it's already
+     * there), closing any modal open on this screen first.
+     */
     protected fun navigate(destination: Destination) {
         closeOpenModal()
         navigator.navigate(destination)
@@ -91,6 +94,27 @@ abstract class BaseViewModel<S : Any, M : Any>(initialState: S) : ViewModel(), K
     protected fun back() {
         closeOpenModal()
         navigator.back()
+    }
+
+    /** Closes the flow this screen is in (dismisses a presented flow), closing any modal first. */
+    protected fun exit() {
+        closeOpenModal()
+        navigator.exit()
+    }
+
+    /** Opens [destination]'s flow full screen over everything, closing any modal first. */
+    protected fun present(destination: Destination) {
+        closeOpenModal()
+        navigator.present(destination)
+    }
+
+    /**
+     * Opens [destination] in its home tab, as if from outside the app: dismisses any presented
+     * flow. Closes any modal first.
+     */
+    protected fun open(destination: Destination) {
+        closeOpenModal()
+        navigator.open(destination)
     }
 
     /** The screen's own back button. System back is handled by the platform's back stack. */

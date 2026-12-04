@@ -13,6 +13,7 @@ import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import dev.mokkery.MockMode
+import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
@@ -22,8 +23,10 @@ import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -33,24 +36,24 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
  * Tests for [PendingJoinCoordinator].
  *
- * Verifies auto-join only fires on the transition to [NavigationState.Authenticated]
- * while a pending invite token is set, and never on an unrelated auth-state emission,
- * plus the invite deep-link intake that feeds the Join screen.
+ * Verifies auto-join only fires on the switch to [Destination.Main] while an invite is pending, and
+ * that invite links present the Join flow only once the app shows Login or Main.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PendingJoinCoordinatorTest {
 
     private lateinit var authRepository: AuthRepository
     private lateinit var joinRepository: JoinRepository
+    private lateinit var configRepository: ConfigRepository
     private lateinit var appCoordinator: AppCoordinator
     private lateinit var navigator: Navigator
     private lateinit var currentUserFlow: MutableStateFlow<User?>
+    private var pendingInvite: String? = null
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private val testUser = User(
@@ -72,23 +75,21 @@ class PendingJoinCoordinatorTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         authRepository = mock<AuthRepository>()
-        joinRepository = mock<JoinRepository>()
         navigator = Navigator()
+
+        // The pending invite behaves like the real repository: taken once
+        pendingInvite = null
+        joinRepository = mock<JoinRepository>()
+        every { joinRepository.takePendingInvite() } calls { pendingInvite.also { pendingInvite = null } }
 
         currentUserFlow = MutableStateFlow(null)
         every { authRepository.currentUser } returns currentUserFlow
         everySuspend { authRepository.initialize() } returns Result.success(null)
 
         // No minimum supported version, so no update is required
-        val configRepository = mock<ConfigRepository>()
+        configRepository = mock<ConfigRepository>()
         everySuspend { configRepository.getConfig() } returns
             Result.success(ClientConfig(flags = emptyMap(), minSupportedVersion = null))
-
-        appCoordinator = AppCoordinator(
-            authRepository,
-            CheckUpdateRequiredUseCase(configRepository, "1.0.0"),
-            mock<PlatformEffectHandler>(MockMode.autoUnit)
-        )
     }
 
     @AfterTest
@@ -96,80 +97,86 @@ class PendingJoinCoordinatorTest {
         Dispatchers.resetMain()
     }
 
-    @Test
-    fun `auto-joins and opens the club when a pending token exists and user becomes authenticated`() = runTest {
-        everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        val results = mutableListOf<Any?>()
-        val job = launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
-        val navJob = launch(testDispatcher) { navigator.commands.collect { results.add(it) } }
+    private fun createAppCoordinator() {
+        appCoordinator = AppCoordinator(
+            authRepository,
+            CheckUpdateRequiredUseCase(configRepository, "1.0.0"),
+            navigator,
+            mock<PlatformEffectHandler>(MockMode.autoUnit)
+        )
+    }
 
-        coordinator.setPendingToken("token-1")
+    private fun createCoordinator(): PendingJoinCoordinator {
+        createAppCoordinator()
+        return PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
+    }
+
+    /** Collects auto-join failures and every command but the app's own switches. */
+    private fun TestScope.collectResults(coordinator: PendingJoinCoordinator): List<Any?> {
+        val results = mutableListOf<Any?>()
+        backgroundScope.launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
+        backgroundScope.launch(testDispatcher) {
+            navigator.commands.collect { if (it !is NavCommand.SwitchTo) results.add(it) }
+        }
+        return results
+    }
+
+    @Test
+    fun `auto-joins and opens the club when an invite is pending and the user signs in`() = runTest {
+        everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
+
+        pendingInvite = "token-1"
         currentUserFlow.value = testUser
         testScheduler.advanceUntilIdle()
 
-        assertEquals(listOf<Any?>(NavCommand.Navigate(Destination.ClubDetails("club-1"))), results)
-        job.cancel()
-        navJob.cancel()
+        assertEquals(listOf<Any?>(NavCommand.Open(Destination.ClubDetails("club-1"))), results)
     }
 
     @Test
-    fun `does not auto-join when already authenticated with no pending token`() = runTest {
+    fun `does not auto-join when already signed in with no pending invite`() = runTest {
         // Simulates app launch with an already-restored session and no pending invite
         currentUserFlow.value = testUser
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        val results = mutableListOf<Any?>()
-        val job = launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
-        val navJob = launch(testDispatcher) { navigator.commands.collect { results.add(it) } }
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
         assertTrue(results.isEmpty())
         verifySuspend(mode = VerifyMode.not) { joinRepository.joinClub(any()) }
-        job.cancel()
-        navJob.cancel()
     }
 
     @Test
-    fun `does not auto-join without a pending token even on a real auth transition`() = runTest {
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        val results = mutableListOf<Any?>()
-        val job = launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
-        val navJob = launch(testDispatcher) { navigator.commands.collect { results.add(it) } }
+    fun `does not auto-join without a pending invite even when the user signs in`() = runTest {
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
         currentUserFlow.value = testUser
 
         assertTrue(results.isEmpty())
         verifySuspend(mode = VerifyMode.not) { joinRepository.joinClub(any()) }
-        job.cancel()
-        navJob.cancel()
     }
 
     @Test
     fun `reports the failure when auto-join fails`() = runTest {
         val error = Exception("boom")
         everySuspend { joinRepository.joinClub("token-1") } returns Result.failure(error)
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        val results = mutableListOf<Any?>()
-        val job = launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
-        val navJob = launch(testDispatcher) { navigator.commands.collect { results.add(it) } }
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
-        coordinator.setPendingToken("token-1")
+        pendingInvite = "token-1"
         currentUserFlow.value = testUser
         testScheduler.advanceUntilIdle()
 
         assertEquals(listOf<Any?>(error.toDisplayMessage()), results)
-        job.cancel()
-        navJob.cancel()
     }
 
     @Test
-    fun `pending token is consumed once and does not rejoin on a later auth transition`() = runTest {
+    fun `a pending invite is joined once and not again on a later sign-in`() = runTest {
         everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        val results = mutableListOf<Any?>()
-        val job = launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
-        val navJob = launch(testDispatcher) { navigator.commands.collect { results.add(it) } }
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
-        coordinator.setPendingToken("token-1")
+        pendingInvite = "token-1"
         currentUserFlow.value = testUser
         testScheduler.advanceUntilIdle()
         currentUserFlow.value = null
@@ -177,56 +184,76 @@ class PendingJoinCoordinatorTest {
         testScheduler.advanceUntilIdle()
 
         assertEquals(1, results.size)
-        job.cancel()
-        navJob.cancel()
     }
 
     @Test
-    fun `invite deep link surfaces its token for navigation`() = runTest {
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
+    fun `an invite link presents the Join flow`() = runTest {
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
         val handled = coordinator.onInviteLinkOpened("https://app.kluvs.com/join/token-1")
 
         assertTrue(handled)
-        assertEquals("token-1", coordinator.incomingInviteToken.value)
+        assertEquals(listOf<Any?>(NavCommand.Present(Destination.Join("token-1"))), results)
     }
 
     @Test
-    fun `unrecognized deep link is reported unhandled and sets no token`() = runTest {
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
+    fun `an invite link waits for the splash to end`() = runTest {
+        everySuspend { authRepository.initialize() } calls { awaitCancellation() }
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
+
+        coordinator.onInviteLinkOpened("https://app.kluvs.com/join/token-1")
+
+        assertTrue(results.isEmpty())
+    }
+
+    @Test
+    fun `an invite link is not presented over the update screen`() = runTest {
+        everySuspend { configRepository.getConfig() } returns
+            Result.success(ClientConfig(flags = emptyMap(), minSupportedVersion = "2.0.0"))
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
+
+        coordinator.onInviteLinkOpened("https://app.kluvs.com/join/token-1")
+
+        assertTrue(results.isEmpty())
+    }
+
+    @Test
+    fun `an invite link is presented once`() = runTest {
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
+
+        coordinator.onInviteLinkOpened("https://app.kluvs.com/join/token-1")
+        currentUserFlow.value = testUser
+
+        assertEquals(listOf<Any?>(NavCommand.Present(Destination.Join("token-1"))), results)
+    }
+
+    @Test
+    fun `unrecognized deep link is reported unhandled and presents nothing`() = runTest {
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
         val handled = coordinator.onInviteLinkOpened("kluvs://auth/callback")
 
         assertFalse(handled)
-        assertNull(coordinator.incomingInviteToken.value)
+        assertTrue(results.isEmpty())
     }
 
     @Test
-    fun `an invite deep link does not auto-join on its own`() = runTest {
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        val results = mutableListOf<Any?>()
-        val job = launch(testDispatcher) { coordinator.autoJoinFailures.collect { results.add(it) } }
-        val navJob = launch(testDispatcher) { navigator.commands.collect { results.add(it) } }
+    fun `an invite link does not auto-join on its own`() = runTest {
+        val coordinator = createCoordinator()
+        val results = collectResults(coordinator)
 
-        // The recipient must see the club preview and tap Join themselves — opening a link is
-        // not consent to join, so this must not short-circuit into the pending-token flow.
+        // The recipient must see the club preview and tap Join themselves: opening a link is
+        // not consent to join, so this must not short-circuit into the pending-invite flow.
         coordinator.onInviteLinkOpened("https://app.kluvs.com/join/token-1")
         currentUserFlow.value = testUser
         testScheduler.advanceUntilIdle()
 
-        assertTrue(results.isEmpty())
+        assertEquals(listOf<Any?>(NavCommand.Present(Destination.Join("token-1"))), results)
         verifySuspend(mode = VerifyMode.not) { joinRepository.joinClub(any()) }
-        job.cancel()
-        navJob.cancel()
-    }
-
-    @Test
-    fun `consuming the incoming token clears it`() = runTest {
-        val coordinator = PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
-        coordinator.onInviteLinkOpened("https://app.kluvs.com/join/token-1")
-
-        coordinator.onConsumeIncomingInviteToken()
-
-        assertNull(coordinator.incomingInviteToken.value)
     }
 }
