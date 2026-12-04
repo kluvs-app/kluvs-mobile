@@ -2,8 +2,8 @@ import SwiftUI
 import Shared
 
 /// A `Destination` on a back stack. `id` makes each push its own entry, so the same destination
-/// twice (on one stack or two tabs) gets its own view and ViewModel.
-struct ScreenRoute: Hashable {
+/// twice (on two tabs, or opened again after leaving it) gets its own view and ViewModel.
+struct ScreenRoute: Hashable, Identifiable {
     let id = UUID()
     let destination: any Shared.Destination
 
@@ -11,130 +11,215 @@ struct ScreenRoute: Hashable {
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
 
-/// iOS's back stacks, mirroring Android's `AppBackStacks`: one per `Tab`, and the `OverTabs`
-/// screens (Settings, Join) above them, or above sign-in. Applies the shared Navigator's commands
-/// and the app-level resets.
-///
-/// SwiftUI shows them all in the app's one `NavigationStack` (nested stacks aren't supported), as
-/// `path`: the showing tab's screens, then the screens over the tabs.
-///
-/// Every tab keeps its own stack across tab switches. An `InTab` move switches to its tab and
-/// pushes there; back then pops that tab's stack. A move into a tab leaves any `OverTabs` screen
-/// (Join, Settings) first.
-@MainActor
-final class AppBackStacks: ObservableObject {
-    /// Screens over the tabs (or over sign-in).
-    @Published private var overTabs: [ScreenRoute] = []
-    @Published private var tabs: [Shared.Tab: [ScreenRoute]] = [.me: [], .clubs: [], .books: []]
-    /// The tab showing inside `MainView`.
-    @Published private(set) var currentTab: Shared.Tab = .me
-    /// The tabs are the root screen: signed in.
-    @Published private(set) var showsTabs = false
+/// `Destination.Home`'s children, in bottom bar order.
+enum HomeTab: CaseIterable {
+    case me, clubs, books
 
-    // Moves into a tab sent before the tabs show (an auto-join landing mid sign-in)
-    private var pending: [any Shared.Destination] = []
-
-    /// The bottom bar shows only on the first screen of the tab showing.
-    var showsBottomBar: Bool { showsTabs && path.isEmpty }
-
-    /// What the app's `NavigationStack` shows over its root screen. Swipe-back and the system back
-    /// write through it, only ever popping.
-    var path: [ScreenRoute] {
-        get { (showsTabs ? stack(currentTab) : []) + overTabs }
-        set {
-            let tabCount = showsTabs ? stack(currentTab).count : 0
-            if newValue.count > tabCount {
-                overTabs = Array(newValue.dropFirst(tabCount))
-            } else {
-                overTabs = []
-                if showsTabs { tabs[currentTab] = newValue }
-            }
+    var destination: any Shared.Destination {
+        switch self {
+        case .me: Shared.DestinationMe.shared
+        case .clubs: Shared.DestinationClubs.shared
+        case .books: Shared.DestinationBooks.shared
         }
     }
 
-    func onTabSelected(_ tab: Shared.Tab) {
-        currentTab = tab
+    init?(_ destination: any Shared.Destination) {
+        guard let tab = HomeTab.allCases.first(where: { isSame($0.destination, destination) }) else { return nil }
+        self = tab
+    }
+}
+
+/// Whether two destinations are equal (Kotlin's `equals`).
+func isSame(_ lhs: (any Shared.Destination)?, _ rhs: any Shared.Destination) -> Bool {
+    guard let lhs = lhs as? NSObject else { return false }
+    return lhs.isEqual(rhs)
+}
+
+/// iOS's navigation state, mirroring Android's `AppBackStacks`. Applies the shared Navigator's
+/// commands:
+/// - `root`: the app root's child showing (Splash, Update, Login or Home). Switching it clears
+///   every stack.
+/// - `authPath`: Login's stack. Each of Home's tabs keeps its own, across tab switches.
+/// - `presented`: a flow shown full screen over everything (Join), with its own stack.
+///
+/// Moves push on the stack the user is in: the presented one when it shows, otherwise the root
+/// child's (Home's: the tab showing). A `NavigationStack`'s path holds the screens above its
+/// first one, so each stack's first screen (Login, a tab's own screen, the presented one) isn't
+/// in its path.
+@MainActor
+final class AppBackStacks: ObservableObject {
+    @Published private(set) var root: any Shared.Destination = Shared.DestinationSplash.shared
+    /// Screens above Login.
+    @Published var authPath: [ScreenRoute] = []
+    @Published private var tabs: [HomeTab: [ScreenRoute]] = [:]
+    /// The tab showing inside Home.
+    @Published private(set) var currentTab: HomeTab = .me
+    /// The first screen of the flow presented over everything, if any.
+    @Published private(set) var presented: ScreenRoute?
+    /// Screens above `presented`.
+    @Published var presentedPath: [ScreenRoute] = []
+
+    var showsHome: Bool { isSame(root, Shared.DestinationHome.shared) }
+
+    /// The bottom bar shows at every depth of Home, unless a flow is presented over it.
+    var showsBottomBar: Bool { showsHome && presented == nil }
+
+    /// The screens above the showing tab's own, for Home's `NavigationStack`. Swipe-back and the
+    /// system back write through it.
+    var tabPath: [ScreenRoute] {
+        get { tabs[currentTab] ?? [] }
+        set { tabs[currentTab] = newValue }
+    }
+
+    /// A bottom bar tap. Tapping the tab showing goes back to its first screen.
+    func onTabSelected(_ tab: HomeTab) {
+        if tab == currentTab { tabs[tab] = [] } else { currentTab = tab }
     }
 
     func apply(_ command: any Shared.NavCommand) {
-        if let navigate = command as? Shared.NavCommandNavigate {
-            self.navigate(navigate.destination)
-        } else if command is Shared.NavCommandBack {
-            back()
+        switch command {
+        case let navigate as Shared.NavCommandNavigate: self.navigate(navigate.destination)
+        case is Shared.NavCommandBack: back()
+        case is Shared.NavCommandExit: exit()
+        case let present as Shared.NavCommandPresent: self.present(present.destination)
+        case let open as Shared.NavCommandOpen: self.open(open.destination)
+        case let switchTo as Shared.NavCommandSwitchTo: self.switchTo(switchTo.destination)
+        default: Bark.e("Unknown navigation command: \(command)")
         }
     }
 
-    /// Opens `destination` where its placement says.
-    func navigate(_ destination: any Shared.Destination) {
-        switch destination.placement {
-        case is Shared.PlacementOverTabs:
-            if !isOnTop(overTabs.last, destination) {
-                overTabs.append(ScreenRoute(destination: destination))
-            }
-        case let inTab as Shared.PlacementInTab:
-            intoTab(destination, inTab.tab)
-        case is Shared.PlacementCurrentTab:
-            intoTab(destination, currentTab)
-        default:
-            Bark.e("Unknown placement for \(destination)")
-        }
+    /// Closes the presented flow.
+    func exit() {
+        presented = nil
+        presentedPath = []
     }
 
-    /// Closes the innermost screen that can close. Returns false when there was none.
-    @discardableResult
-    func back() -> Bool {
-        if !overTabs.isEmpty {
-            overTabs.removeLast()
-            return true
-        }
-        if showsTabs, !stack(currentTab).isEmpty {
-            tabs[currentTab]?.removeLast()
-            return true
-        }
-        Bark.w("Nothing to go back from")
-        return false
-    }
+    // MARK: - Commands
 
-    /// Signed in: starts every tab fresh, on Me, then applies any move into a tab sent before the
-    /// tabs showed (an auto-join after sign-in).
-    func showTabs() {
-        overTabs = []
-        tabs = [.me: [], .clubs: [], .books: []]
-        currentTab = .me
-        showsTabs = true
-        Bark.d("Navigation reset to the tabs")
-        let held = pending
-        pending = []
-        held.forEach(navigate)
-    }
-
-    /// Signed out or an update required: clears every screen pushed over the root and drops any
-    /// held move into a tab.
-    func leaveTabs() {
-        overTabs = []
-        showsTabs = false
-        pending = []
-    }
-
-    private func stack(_ tab: Shared.Tab) -> [ScreenRoute] { tabs[tab] ?? [] }
-
-    private func intoTab(_ destination: any Shared.Destination, _ tab: Shared.Tab) {
-        guard showsTabs else {
-            Bark.d("Holding a move into a tab until the tabs show")
-            pending.append(destination)
+    /// Pushes `destination` where the user is, or goes back to it if it's already there.
+    private func navigate(_ destination: any Shared.Destination) {
+        guard let stack = currentStack else {
+            Bark.w("Nowhere to push \(destination) on \(root)")
             return
         }
-        // Leave any screen over the tabs (e.g. Join, after joining)
-        overTabs = []
-        currentTab = tab
-        if !isOnTop(stack(tab).last, destination) {
-            tabs[tab, default: []].append(ScreenRoute(destination: destination))
+        if isSame(firstScreen(of: stack), destination) {
+            setPath(of: stack, to: [])
+            return
+        }
+        var path = path(of: stack)
+        if let index = path.firstIndex(where: { isSame($0.destination, destination) }) {
+            setPath(of: stack, to: Array(path.prefix(through: index)))
+        } else {
+            path.append(ScreenRoute(destination: destination))
+            setPath(of: stack, to: path)
         }
     }
 
-    // A double tap sends the same move twice: open it once
-    private func isOnTop(_ top: ScreenRoute?, _ destination: any Shared.Destination) -> Bool {
-        guard let top = top?.destination as? NSObject else { return false }
-        return top.isEqual(destination)
+    /// Closes the screen on top, or the presented flow on its first screen.
+    private func back() {
+        if let stack = currentStack, !path(of: stack).isEmpty {
+            var path = path(of: stack)
+            path.removeLast()
+            setPath(of: stack, to: path)
+        } else if presented != nil {
+            exit()
+        } else {
+            Bark.w("Nothing to go back from")
+        }
+    }
+
+    /// Shows `destination`'s flow over everything, in place of any flow presented already.
+    private func present(_ destination: any Shared.Destination) {
+        presentedPath = []
+        presented = ScreenRoute(destination: destination)
+    }
+
+    /// Dismisses any presented flow and rebuilds `destination`'s parent chain under the root
+    /// child showing: switches Home to the tab it leads through, and resets that stack to the
+    /// chain. Never switches the root itself, which is the AppCoordinator's call.
+    private func open(_ destination: any Shared.Destination) {
+        var chain: [any Shared.Destination] = []
+        var next: (any Shared.Destination)? = destination
+        while let current = next {
+            chain.insert(current, at: 0)
+            next = current.parent
+        }
+        guard isSame(chain.first, root) else {
+            Bark.w("Can't open \(destination) while showing \(root)")
+            return
+        }
+        exit()
+        if showsHome {
+            // Home is a switcher, so its stacks start at the tab
+            guard chain.count > 1, let tab = HomeTab(chain[1]) else {
+                Bark.e("\(destination) isn't under one of Home's tabs")
+                return
+            }
+            currentTab = tab
+            tabs[tab] = chain.dropFirst(2).map { ScreenRoute(destination: $0) }
+        } else {
+            // Login's stack starts at Login
+            authPath = chain.dropFirst().map { ScreenRoute(destination: $0) }
+        }
+    }
+
+    /// Shows `destination` as its parent switcher's child. Nothing happens if it already shows.
+    private func switchTo(_ destination: any Shared.Destination) {
+        if destination.parent == nil {
+            guard !isSame(root, destination) else { return }
+            Bark.d("Navigation switched to \(destination)")
+            root = destination
+            reset()
+        } else if let tab = HomeTab(destination) {
+            currentTab = tab
+        } else {
+            Bark.e("\(destination) isn't a switcher's child")
+        }
+    }
+
+    // The app root switched: every stack starts fresh
+    private func reset() {
+        exit()
+        authPath = []
+        tabs = [:]
+        currentTab = .me
+    }
+
+    // MARK: - Stacks
+
+    private enum Stack {
+        case presented, auth, tab(HomeTab)
+    }
+
+    /// The stack moves push on, or nil when the root child has none (Splash, Update).
+    private var currentStack: Stack? {
+        if presented != nil { return .presented }
+        if showsHome { return .tab(currentTab) }
+        if isSame(root, Shared.DestinationLogin.shared) { return .auth }
+        return nil
+    }
+
+    private func firstScreen(of stack: Stack) -> (any Shared.Destination)? {
+        switch stack {
+        case .presented: presented?.destination
+        case .auth: Shared.DestinationLogin.shared
+        case .tab(let tab): tab.destination
+        }
+    }
+
+    private func path(of stack: Stack) -> [ScreenRoute] {
+        switch stack {
+        case .presented: presentedPath
+        case .auth: authPath
+        case .tab(let tab): tabs[tab] ?? []
+        }
+    }
+
+    private func setPath(of stack: Stack, to path: [ScreenRoute]) {
+        switch stack {
+        case .presented: presentedPath = path
+        case .auth: authPath = path
+        case .tab(let tab): tabs[tab] = path
+        }
     }
 }

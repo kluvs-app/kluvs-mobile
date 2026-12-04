@@ -12,7 +12,10 @@ import DesignSystem
 struct AuthFormView: View {
     let mode: AuthMode
     @ObservedObject var viewModel: AuthViewModelWrapper
-    let onNavigate: (LoginNavigation) -> Void
+    /// Login's "Forgot password?" link.
+    let onForgotPassword: () -> Void
+    /// The footer link to the other mode: Sign up on Login, Sign in on Sign up.
+    let onSwitchMode: () -> Void
 
     @FocusState private var focusedField: Field?
     @State private var snackbarData: SnackbarData?
@@ -154,7 +157,7 @@ struct AuthFormView: View {
                 if mode == .login {
                     HStack {
                         Spacer()
-                        TextButton(text: "Forgot password?", action: { onNavigate(.forgetPassword) }, emphasized: true)
+                        TextButton(text: "Forgot password?", action: onForgotPassword, emphasized: true)
                     }
                     .frame(height: 20) // Fixed height to match signup spacing
                 }
@@ -176,7 +179,7 @@ struct AuthFormView: View {
                         .foregroundColor(KluvsTheme.colors.contentMuted)
 
                     Button(mode == .login ? "Sign Up" : "Sign In") {
-                        onNavigate(mode == .login ? .signUp : .signIn)
+                        onSwitchMode()
                     }
                     .kluvsStyle(KluvsTheme.typography.label)
                     .foregroundColor(KluvsTheme.colors.accent)
@@ -206,16 +209,11 @@ enum AuthMode {
     case signup
 }
 
-enum LoginNavigation {
-    case signIn
-    case signUp
-    case forgetPassword
-}
-
 #Preview {
     AuthFormView(
         mode: .login,
         viewModel: AuthViewModelWrapper(),
-        onNavigate: { _ in }
+        onForgotPassword: {},
+        onSwitchMode: {}
     )
 }

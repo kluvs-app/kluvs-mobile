@@ -84,6 +84,18 @@ class AuthViewModelWrapper: ObservableObject {
         helper.signInWithApple(idToken: idToken)
     }
 
+    func onSignUpClicked() {
+        helper.onSignUpClicked()
+    }
+
+    func onForgotPasswordClicked() {
+        helper.onForgotPasswordClicked()
+    }
+
+    func onSignInClicked() {
+        helper.onSignInClicked()
+    }
+
     func dismissEmailConfirmationSheet() {
         helper.dismissEmailConfirmationSheet()
     }
