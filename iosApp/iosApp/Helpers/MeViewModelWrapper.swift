@@ -64,9 +64,8 @@ class MeViewModelWrapper: ObservableObject {
         helper.refresh(forceRefresh: forceRefresh)
     }
 
-    func onDiscussionDeleted() {
-        helper.onDiscussionDeleted()
-    }
+    func onUpNextClicked() { helper.onUpNextClicked() }
+    func onSettingsClicked() { helper.onSettingsClicked() }
 
     func onSignOutDialogConfirmed() {
         helper.confirmLogout()

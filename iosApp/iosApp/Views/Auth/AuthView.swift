@@ -86,4 +86,5 @@ struct AuthView: View {
 
 #Preview {
     AuthView()
+        .environmentObject(RootSnackbars())
 }

@@ -23,6 +23,8 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
 - **`initializeSentry()`**, **`SentryTrainer`**: crash reporting and the barK → Sentry bridge.
 - **`*CoordinatorHelper`** (iosMain): iOS bridges for the coordinators, consumed by
   `iosApp/iosApp/Helpers/*CoordinatorWrapper.swift`.
+- **`NavigatorHelper`** (iosMain): iOS bridge for the `Navigator`'s commands, observed once by
+  `ContentView`, which applies them to `AppBackStacks`.
 
 ## iOS framework exports
 

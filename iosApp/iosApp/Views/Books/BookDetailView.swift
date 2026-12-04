@@ -82,17 +82,13 @@ private func buildDetailRows(book: Shared.Book, volumeInfo: Shared.BookVolumeInf
 /// "Details", "About the Author", and "More by this author". Mirrors web's
 /// `BooksPage.tsx` detail panel section order, and Android's `BookDetailScreen`.
 struct BookDetailView: View {
-    let book: Shared.Book
-    let initialShelfStatus: Shared.ShelfStatus?
-    let initialShelfSource: Shared.ShelfSource?
-    let onNavigateToBook: (Shared.Book) -> Void
+    let bookId: String
 
     @StateObject private var viewModel = BookDetailsViewModelWrapper()
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            TopAppBar(header: String(localized: "book_eyebrow"), onNavigateBack: { dismiss() })
+            TopAppBar(header: String(localized: "book_eyebrow"), onNavigateBack: { viewModel.onBackClicked() })
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 4) {
@@ -121,7 +117,8 @@ struct BookDetailView: View {
         .background(Color.kluvsBackground)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            viewModel.load(book: book, shelfStatus: initialShelfStatus, shelfSource: initialShelfSource)
+            // Leaves on its own when the book can't be loaded (see BookDetailsViewModel.load)
+            viewModel.load(bookId: bookId)
         }
         .screenEffects(viewModel.screenEffectSource)
     }
@@ -227,7 +224,7 @@ struct BookDetailView: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(authorBooks, id: \.id) { authorBook in
-                                BookCard(book: authorBook, onTap: { onNavigateToBook(authorBook) })
+                                BookCard(book: authorBook, onTap: { viewModel.onBookClicked(authorBook) })
                             }
                         }
                     }
@@ -355,11 +352,7 @@ private struct FlowLayout: Layout {
 
 #Preview {
     NavigationStack {
-        BookDetailView(
-            book: Book(id: "1", title: "The Hobbit", author: "J.R.R. Tolkien", edition: nil, year: 1937, isbn: "978-0-395-07122-1", pageCount: nil, imageUrl: nil, externalGoogleId: nil),
-            initialShelfStatus: .currentlyReading,
-            initialShelfSource: nil,
-            onNavigateToBook: { _ in }
-        )
+        BookDetailView(bookId: "1")
     }
+    .environmentObject(RootSnackbars())
 }

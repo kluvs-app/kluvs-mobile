@@ -14,7 +14,6 @@ class ClubsViewModelWrapper: ObservableObject {
     @Published var screenState: ClubScreenState = .loading
     @Published var isLoading: Bool = false
     @Published var clubs: [Shared.ClubListItem] = []
-    @Published var createdClubId: String? = nil
 
     // The open sheet — owned by the shared ViewModel, see BaseViewModel.activeModal
     @Published var activeModal: Shared.ClubsModal? = nil
@@ -41,7 +40,6 @@ class ClubsViewModelWrapper: ObservableObject {
                 }()
                 self.isLoading = state.isLoading
                 self.clubs = state.clubs
-                self.createdClubId = state.createdClubId
             }
         }
         cancellables.append(stateCancellable)
@@ -56,9 +54,9 @@ class ClubsViewModelWrapper: ObservableObject {
 
     func loadUserClubs(userId: String, forceRefresh: Bool = false) { helper.loadUserClubs(userId: userId, forceRefresh: forceRefresh) }
     func onCreateClub(userId: String, name: String) { helper.onCreateClub(userId: userId, name: name) }
-    func onConsumeCreatedClubId() { helper.onConsumeCreatedClubId() }
-    func onClubDeleted() { helper.onClubDeleted() }
-    func onClubLeft() { helper.onClubLeft() }
+    func onClubClicked(_ clubId: String) { helper.onClubClicked(clubId: clubId) }
+    /// The Join sheet joined `clubId`: closes the sheet and opens the club.
+    func onClubJoined(_ clubId: String) { helper.onClubJoined(clubId: clubId) }
 
     // Sheets
     func onOpenModal(_ modal: Shared.ClubsModal) { helper.onOpenModal(modal: modal) }
