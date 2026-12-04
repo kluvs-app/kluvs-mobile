@@ -2,7 +2,7 @@ package com.ivangarzab.kluvs.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbarVisuals
 import com.ivangarzab.kluvs.designsystem.components.SnackbarVariant
@@ -21,15 +21,15 @@ import kotlinx.coroutines.flow.Flow
  */
 @Composable
 fun ScreenEffectHost(effects: Flow<ScreenEffect>) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbars = LocalRootSnackbars.current
-    LaunchedEffect(effects, snackbars) {
+    LaunchedEffect(effects, snackbars, resources) {
         effects.collect { effect ->
             when (effect) {
                 is ScreenEffect.ShowSnackbar -> {
                     val message = when (val m = effect.message) {
                         is SnackbarMessage.Text -> m.text
-                        is SnackbarMessage.Notice -> context.getString(m.key.stringRes)
+                        is SnackbarMessage.Notice -> resources.getString(m.key.stringRes)
                     }
                     snackbars.show(
                         KluvsSnackbarVisuals(message = message, variant = effect.tone.variant)

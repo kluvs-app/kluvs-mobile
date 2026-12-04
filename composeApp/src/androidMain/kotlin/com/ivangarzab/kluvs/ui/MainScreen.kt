@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -49,7 +48,6 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.OfflineBanner
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
-import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Tab
@@ -67,7 +65,6 @@ import com.ivangarzab.kluvs.ui.navigation.TabRootKey
  * The signed-in app: the tab showing, each with its own back stack in [stacks], and the bottom bar.
  * The bar shows only on a tab's first screen.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
@@ -235,20 +232,6 @@ private fun MainNavigationBar(currentTab: Tab, onTabSelected: (Tab) -> Unit) {
         }
     }
 }
-
-private val Tab.icon: IconType
-    get() = when (this) {
-        Tab.ME -> IconType.User
-        Tab.CLUBS -> IconType.Club
-        Tab.BOOKS -> IconType.Book
-    }
-
-private val Tab.label: Int
-    get() = when (this) {
-        Tab.ME -> R.string.me
-        Tab.CLUBS -> R.string.clubs
-        Tab.BOOKS -> R.string.books
-    }
 
 @PreviewLightDark
 @Composable
