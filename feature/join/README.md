@@ -10,12 +10,13 @@ on the Join flow.
 
 ## Key Components
 
-- **`JoinViewModel`**: `state: StateFlow<JoinState>`; `onTokenChanged()`, `previewInvite()`,
-  `onJoinClicked()`, and `onConsume*()` intents for one-shot flags (`joinedClubId`, `joinError`).
-  `joinedClubId` reports the club just joined: the full Join screen hands it to
-  `onJoined(clubId)`, which `open`s the club in the Clubs tab; the Clubs tab's join sheet hands it
-  to `ClubsViewModel.onClubJoined(clubId)`, since that ViewModel owns the sheet.
-- **UseCases** (`domain/`):
+- **`JoinViewModel`**: serves the Join screen (`Destination.Join`), presented from an invite link
+  (code pre-filled) or from "Join with a code" on the Clubs list (empty). `state:
+  StateFlow<JoinState>`; `onTokenChanged()`, `previewInvite()`, `onJoinClicked()` and
+  `onConsumeJoinError()`. `JoinState.canPreview` / `canJoin` drive the buttons, and the intents
+  ignore taps they don't allow: Join does nothing until a club is previewed. A successful join
+  `open`s the club in the Clubs tab, which closes the Join flow.
+- **UseCases** (`domain/`), which ignore spaces around the code:
   - `PreviewInviteUseCase`: token → `ClubPreview`
   - `JoinClubUseCase`: token → joined club ID
   - `JoinAfterSignInUseCase`: keeps the token as the pending invite (`JoinRepository`), joined by

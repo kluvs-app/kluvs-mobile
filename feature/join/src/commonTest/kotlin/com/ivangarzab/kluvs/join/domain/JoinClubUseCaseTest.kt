@@ -43,4 +43,13 @@ class JoinClubUseCaseTest {
         assertTrue(result.isFailure)
         assertEquals(exception, result.exceptionOrNull())
     }
+
+    @Test
+    fun `invoke ignores spaces around the code`() = runTest {
+        everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
+
+        useCase(" token-1 ")
+
+        verifySuspend { joinRepository.joinClub("token-1") }
+    }
 }

@@ -218,14 +218,12 @@ class ClubsViewModelTest {
     }
 
     @Test
-    fun `onClubJoined opens the club and closes the Join sheet`() = runTest {
+    fun `onJoinWithCodeClicked presents the Join flow with no code`() = runTest {
         val commands = collectNavCommands()
-        viewModel.onOpenModal(ClubsSheet.JoinClub)
 
-        viewModel.onClubJoined("club-b")
+        viewModel.onJoinWithCodeClicked()
 
-        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-b"))), commands)
-        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<NavCommand>(NavCommand.Present(Destination.Join())), commands)
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */

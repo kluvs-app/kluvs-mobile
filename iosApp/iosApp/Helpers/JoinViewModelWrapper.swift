@@ -13,8 +13,9 @@ class JoinViewModelWrapper: ObservableObject {
     @Published var preview: Shared.ClubPreview? = nil
     @Published var previewError: String? = nil
     @Published var isJoining: Bool = false
-    @Published var joinedClubId: String? = nil
     @Published var joinError: String? = nil
+    @Published var canPreview: Bool = false
+    @Published var canJoin: Bool = false
 
     private let helper: JoinViewModelHelper
     private var cancellables: [Shared.Closeable] = []
@@ -34,8 +35,9 @@ class JoinViewModelWrapper: ObservableObject {
                 self.preview = state.preview
                 self.previewError = state.previewError
                 self.isJoining = state.isJoining
-                self.joinedClubId = state.joinedClubId
                 self.joinError = state.joinError
+                self.canPreview = state.canPreview
+                self.canJoin = state.canJoin
             }
         }
         cancellables.append(stateCancellable)
@@ -44,9 +46,6 @@ class JoinViewModelWrapper: ObservableObject {
     func onTokenChanged(_ token: String) { helper.onTokenChanged(token: token) }
     func previewInvite() { helper.previewInvite() }
     func onJoinClicked() { helper.onJoinClicked() }
-    func onConsumeJoinedClubId() { helper.onConsumeJoinedClubId() }
-    /// The full Join screen saw `joinedClubId`: opens the club.
-    func onJoined(_ clubId: String) { helper.onJoined(clubId: clubId) }
     func onBackClicked() { helper.onBackClicked() }
     func onConsumeJoinError() { helper.onConsumeJoinError() }
 
