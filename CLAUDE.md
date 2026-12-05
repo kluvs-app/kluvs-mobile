@@ -71,6 +71,7 @@ Repo skills (`.claude/skills/`). Several load automatically based on context:
 | `bark-logging` | Any log statement or exception handling. |
 | `koin-watcher` | Adding injectable classes or wiring Koin modules. |
 | `migrate-room-db` | Room schema changes (`MigrationXToY.kt`). |
+| `ios-archive` | `/ios-archive [build-number]`: manual iOS release. Picks the build number from Xcode Cloud, runs `tools/ios-archive.sh`, opens the Organizer. Never uploads. |
 
 ## CI/CD
 - GitHub Actions (`.github/workflows/`) run Android CI, releases, and API-model regeneration. `unit-tests.yml` runs on PRs. `full-tests.yml` runs on pushes to `main`/`develop` against a local Supabase and uploads coverage to Codecov.
