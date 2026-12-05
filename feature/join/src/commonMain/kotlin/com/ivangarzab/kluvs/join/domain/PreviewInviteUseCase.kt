@@ -12,8 +12,9 @@ import com.ivangarzab.kluvs.model.ClubPreview
 class PreviewInviteUseCase(
     private val joinRepository: JoinRepository
 ) {
+    /** @param token The code as typed: surrounding spaces are ignored. */
     suspend operator fun invoke(token: String): Result<ClubPreview> {
         Bark.d("Previewing invite via use case")
-        return joinRepository.previewInvite(token)
+        return joinRepository.previewInvite(token.trim())
     }
 }

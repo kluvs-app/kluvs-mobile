@@ -2,11 +2,10 @@ import SwiftUI
 import Shared
 import DesignSystem
 
-/// Join-by-invite-token screen, the first screen of the Join flow presented from an invite
-/// Universal Link. "Join with a code" inside the (already-authenticated) Clubs tab opens
-/// `JoinFields` in a local bottom sheet instead: a deep link needs to land somewhere signed out
-/// too, and joining signed out pushes Login on the flow, neither of which a nested bottom sheet
-/// can do. Mirrors Android's `JoinScreen`.
+/// Join-by-invite-token screen, the first screen of the Join flow. It's presented from an invite
+/// Universal Link, signed in or not, and from "Join with a code" on the Clubs list, with an empty
+/// code field. Joining closes the flow and opens the club in the Clubs tab. Mirrors Android's
+/// `JoinScreen`.
 ///
 /// When `initialToken` is present the code is pre-filled and previewed immediately, so a
 /// recipient who tapped a link sees the club rather than an empty text field.
@@ -35,7 +34,7 @@ struct JoinView: View {
                 SecondaryButton(
                     text: "Preview",
                     action: { viewModel.previewInvite() },
-                    enabled: !viewModel.tokenInput.trimmingCharacters(in: .whitespaces).isEmpty && !viewModel.isLoadingPreview,
+                    enabled: viewModel.canPreview,
                     fillWidth: true
                 )
 
@@ -63,7 +62,7 @@ struct JoinView: View {
                     PrimaryButton(
                         text: viewModel.isJoining ? "Joining…" : "Join",
                         action: { viewModel.onJoinClicked() },
-                        enabled: !viewModel.isJoining,
+                        enabled: viewModel.canJoin,
                         fillWidth: true
                     )
                 }
@@ -80,11 +79,6 @@ struct JoinView: View {
             guard let initialToken, !initialToken.isEmpty else { return }
             viewModel.onTokenChanged(initialToken)
             viewModel.previewInvite()
-        }
-        .onChange(of: viewModel.joinedClubId) { _, newValue in
-            if let clubId = newValue {
-                viewModel.onJoined(clubId)
-            }
         }
     }
 }

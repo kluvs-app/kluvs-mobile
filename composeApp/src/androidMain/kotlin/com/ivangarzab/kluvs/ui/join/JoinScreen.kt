@@ -28,11 +28,9 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Join-by-invite-token screen, the first screen of the Join flow presented from an invite App
- * Link. "Join with a code" inside the (already-authenticated) Clubs tab opens
- * [com.ivangarzab.kluvs.ui.clubs.JoinBottomSheet] in-place instead: a deep link needs to land
- * somewhere signed out too, and joining signed out pushes Login on the flow, neither of which a
- * nested bottom sheet can do.
+ * Join-by-invite-token screen, the first screen of the Join flow. It's presented from an invite
+ * App Link, signed in or not, and from "Join with a code" on the Clubs list, with an empty code
+ * field. Joining closes the flow and opens the club in the Clubs tab.
  *
  * When [initialToken] is present the code is pre-filled and previewed immediately, so a
  * recipient who tapped a link sees the club rather than an empty text field.
@@ -53,10 +51,6 @@ fun JoinScreen(
             viewModel.onTokenChanged(initialToken)
             viewModel.previewInvite()
         }
-    }
-
-    LaunchedEffect(state.joinedClubId) {
-        state.joinedClubId?.let(viewModel::onJoined)
     }
 
     JoinScreenContent(
@@ -102,7 +96,7 @@ private fun JoinScreenContent(
                 text = "Preview",
                 onClick = onPreviewInvite,
                 modifier = Modifier.fillMaxWidth(),
-                enabled = state.tokenInput.isNotBlank() && !state.isLoadingPreview
+                enabled = state.canPreview
             )
 
             if (state.isLoadingPreview) {
@@ -136,7 +130,7 @@ private fun JoinScreenContent(
                     text = if (state.isJoining) "Joining…" else "Join",
                     onClick = onJoinClicked,
                     modifier = Modifier.fillMaxWidth(),
-                    enabled = !state.isJoining
+                    enabled = state.canJoin
                 )
             }
         }

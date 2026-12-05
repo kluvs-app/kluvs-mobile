@@ -87,7 +87,7 @@ fun ClubsScreen(
             onRefresh = { viewModel.loadUserClubs(userId, forceRefresh = true) },
             onClubSelected = viewModel::onClubClicked,
             onAddClub = { viewModel.onOpenModal(ClubsSheet.CreateClub) },
-            onJoinWithCode = { viewModel.onOpenModal(ClubsSheet.JoinClub) }
+            onJoinWithCode = viewModel::onJoinWithCodeClicked
         )
         ClubsListModalHost(
             modal = activeModal,

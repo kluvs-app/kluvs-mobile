@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
  * The purpose of this ViewModel is to serve the join-by-invite-token screen:
  * previewing the club behind a token and joining it.
  *
- * The Join screen is the first screen of the Join flow, presented over the app. When
+ * The Join screen is the first screen of the Join flow, presented over the app from an invite
+ * link (code pre-filled) or from "Join with a code" on the Clubs list (empty). When
  * [onJoinClicked] is called while signed out, this ViewModel does NOT attempt to join: it keeps
  * the invite for after sign-in and pushes Login on the Join flow's stack, so back returns to the
  * preview. Signing in switches the app to the signed-in flow, which closes this one; the join
@@ -44,8 +45,8 @@ class JoinViewModel(
     }
 
     fun previewInvite() {
-        val token = currentState.tokenInput.trim()
-        if (token.isEmpty()) return
+        if (!currentState.canPreview) return
+        val token = currentState.tokenInput
 
         viewModelScope.launch {
             updateState { it.copy(isLoadingPreview = true, previewError = null) }
@@ -68,8 +69,8 @@ class JoinViewModel(
     }
 
     fun onJoinClicked() {
-        val token = currentState.tokenInput.trim()
-        if (token.isEmpty()) return
+        if (!currentState.canJoin) return
+        val token = currentState.tokenInput
 
         if (!currentState.isAuthenticated) {
             Bark.d("Join requested while signed out — deferring to sign-in flow")
@@ -83,7 +84,9 @@ class JoinViewModel(
             joinClub(token)
                 .onSuccess { clubId ->
                     Bark.i("Joined club (ID: $clubId)")
-                    updateState { it.copy(isJoining = false, joinedClubId = clubId) }
+                    updateState { it.copy(isJoining = false) }
+                    // Close the Join flow and open the club in the Clubs tab
+                    open(Destination.ClubDetails(clubId))
                 }
                 .onFailure { error ->
                     Bark.e("Failed to join club", error)
@@ -92,20 +95,6 @@ class JoinViewModel(
                     }
                 }
         }
-    }
-
-    fun onConsumeJoinedClubId() {
-        updateState { it.copy(joinedClubId = null) }
-    }
-
-    /**
-     * The full Join screen saw [JoinState.joinedClubId]: close the Join flow and open the club in
-     * the Clubs tab. The Join sheet on the Clubs list hands it to that screen's ViewModel instead,
-     * which owns the sheet.
-     */
-    fun onJoined(clubId: String) {
-        onConsumeJoinedClubId()
-        open(Destination.ClubDetails(clubId))
     }
 
     fun onConsumeJoinError() {

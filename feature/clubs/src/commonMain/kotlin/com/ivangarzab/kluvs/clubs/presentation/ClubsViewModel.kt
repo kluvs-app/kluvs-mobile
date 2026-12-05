@@ -64,8 +64,8 @@ class ClubsViewModel(
 
     fun onClubClicked(clubId: String) = navigate(Destination.ClubDetails(clubId))
 
-    /** A club was joined with a code in the Join sheet: open it, which closes the sheet. */
-    fun onClubJoined(clubId: String) = navigate(Destination.ClubDetails(clubId))
+    /** "Join with a code": present the Join flow with an empty code field. */
+    fun onJoinWithCodeClicked() = present(Destination.Join())
 
     /** Creates a new club, then opens it. */
     fun onCreateClub(userId: String, name: String) {

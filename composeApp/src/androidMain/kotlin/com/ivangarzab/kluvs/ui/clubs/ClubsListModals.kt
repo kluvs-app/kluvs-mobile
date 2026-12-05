@@ -30,12 +30,5 @@ private fun ClubsListSheetHost(
             onCreate = { name -> viewModel.onCreateClub(userId, name) },
             onDismiss = viewModel::onDismissModal
         )
-
-        // Joining runs in JoinViewModel, which reports the club back to this screen's ViewModel:
-        // opening it closes the sheet
-        ClubsSheet.JoinClub -> JoinBottomSheet(
-            onDismiss = viewModel::onDismissModal,
-            onJoined = viewModel::onClubJoined
-        )
     }
 }

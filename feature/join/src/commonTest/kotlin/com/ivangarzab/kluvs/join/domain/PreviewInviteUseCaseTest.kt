@@ -45,4 +45,13 @@ class PreviewInviteUseCaseTest {
         assertTrue(result.isFailure)
         assertEquals(exception, result.exceptionOrNull())
     }
+
+    @Test
+    fun `invoke ignores spaces around the code`() = runTest {
+        everySuspend { joinRepository.previewInvite("token-1") } returns Result.success(ClubPreview(id = "club-1", name = "Sci-Fi Club"))
+
+        useCase(" token-1 ")
+
+        verifySuspend { joinRepository.previewInvite("token-1") }
+    }
 }

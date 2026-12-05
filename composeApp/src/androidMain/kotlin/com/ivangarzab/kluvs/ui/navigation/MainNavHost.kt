@@ -1,6 +1,9 @@
 package com.ivangarzab.kluvs.ui.navigation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -12,8 +15,12 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -90,16 +97,7 @@ fun MainNavHost(modifier: Modifier = Modifier) {
                 // Session restore and the update check
                 else -> LoadingScreen()
             }
-            if (stacks.presented.isNotEmpty()) {
-                StackDisplay(
-                    stack = stacks.presented,
-                    stacks = stacks,
-                    userId = userId,
-                    modifier = Modifier.background(KluvsTheme.colors.background),
-                )
-                // On the flow's first screen, back dismisses it
-                BackHandler(enabled = stacks.presented.size == 1) { stacks.back() }
-            }
+            PresentedFlow(stacks = stacks, userId = userId)
             // The app's one snackbar host: above the bottom bar while it shows, above the keyboard
             // and the system bar otherwise
             val barPadding by animateDpAsState(
@@ -117,6 +115,37 @@ fun MainNavHost(modifier: Modifier = Modifier) {
             )
         }
     }
+}
+
+/**
+ * The flow presented over everything (see [AppBackStacks.presented]), sliding up from the bottom
+ * edge as it opens and back down as it closes, like a full-screen cover on iOS.
+ */
+@Composable
+private fun PresentedFlow(stacks: AppBackStacks, userId: String?) {
+    val isPresented = stacks.presented.isNotEmpty()
+    // Closing the flow empties its stack at once, so keep its last screens on screen while it
+    // slides out
+    var closingFlow by remember { mutableStateOf<List<NavKey>>(emptyList()) }
+    SideEffect { if (isPresented) closingFlow = stacks.presented.toList() }
+
+    AnimatedVisibility(
+        visible = isPresented,
+        enter = slideInVertically { fullHeight -> fullHeight },
+        exit = slideOutVertically { fullHeight -> fullHeight },
+    ) {
+        val stack = if (isPresented) stacks.presented else closingFlow
+        if (stack.isNotEmpty()) {
+            StackDisplay(
+                stack = stack,
+                stacks = stacks,
+                userId = userId,
+                modifier = Modifier.background(KluvsTheme.colors.background),
+            )
+        }
+    }
+    // On the flow's first screen, back dismisses it
+    BackHandler(enabled = stacks.presented.size == 1) { stacks.back() }
 }
 
 /** One stack of [ScreenKey]s, with native and predictive back. */
