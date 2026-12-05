@@ -53,7 +53,11 @@ public struct Dropdown<T: Equatable>: View {
                     onSelect(option)
                 } label: {
                     if option == selected {
-                        Label(label(option), systemImage: "checkmark")
+                        Label {
+                            Text(label(option))
+                        } icon: {
+                            IconType.check.image
+                        }
                     } else {
                         Text(label(option))
                     }

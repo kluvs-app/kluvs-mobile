@@ -40,7 +40,7 @@ public struct TopAppBar<Action: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
                 if let onNavigateBack {
-                    IconButton(type: .arrowBack, contentDescription: "Back", action: onNavigateBack)
+                    IconButton(type: .back, contentDescription: "Back", action: onNavigateBack, tint: KluvsTheme.colors.contentMuted)
                 }
                 Text(header.uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
@@ -71,7 +71,7 @@ public struct TopAppBar<Action: View>: View {
             IconButton(type: .help, contentDescription: "More", action: {})
         }
         TopAppBar(header: "Club", title: "The Great Gatsby Book Club", onNavigateBack: {}) {
-            IconButton(type: .moreVert, contentDescription: "More", action: {})
+            IconButton(type: .more, contentDescription: "More", action: {})
         }
     }
     .background(KluvsTheme.colors.background)

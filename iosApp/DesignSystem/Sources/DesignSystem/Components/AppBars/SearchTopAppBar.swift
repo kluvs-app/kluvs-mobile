@@ -66,7 +66,7 @@ public struct SearchTopAppBar<Action: View>: View {
         Group {
             if isSearchActive {
                 HStack {
-                    IconButton(type: .arrowBack, contentDescription: "Close search", action: { setSearchActive(false) }, tint: KluvsTheme.colors.content)
+                    IconButton(type: .back, contentDescription: "Close search", action: { setSearchActive(false) }, tint: KluvsTheme.colors.content)
                     SearchField(value: $searchQuery, placeholder: searchPlaceholder, isLoading: isSearchLoading, focus: $isSearchFieldFocused)
                 }
                 .padding(.horizontal, 8)

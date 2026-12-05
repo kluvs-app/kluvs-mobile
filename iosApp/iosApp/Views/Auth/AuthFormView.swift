@@ -58,7 +58,7 @@ struct AuthFormView: View {
 
                 SocialButton(
                     text: String(localized: "button_continue_apple"),
-                    icon: IconType.apple,
+                    icon: IconType.brandApple,
                     backgroundColor: .black,
                     textColor: .white,
                     action: {
@@ -81,7 +81,7 @@ struct AuthFormView: View {
 
                 SocialButton(
                     text: String(localized: "button_continue_discord"),
-                    icon: IconType.discord,
+                    icon: IconType.brandDiscord,
                     backgroundColor: .discordBlue,
                     textColor: .white,
                     action: {
@@ -91,7 +91,7 @@ struct AuthFormView: View {
 
                 SocialButton(
                     text: String(localized: "button_continue_google"),
-                    icon: IconType.google,
+                    icon: IconType.brandGoogle,
                     backgroundColor: .googleGray,
                     textColor: .googleTextGray,
                     action: {

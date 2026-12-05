@@ -38,11 +38,11 @@ public struct Icon: View {
 
 #Preview {
     HStack(spacing: 12) {
-        Icon(type: .arrowBack, contentDescription: "Back")
+        Icon(type: .back, contentDescription: "Back")
             .frame(width: 24, height: 24)
-        Icon(type: .moreVert, contentDescription: "More options")
+        Icon(type: .more, contentDescription: "More options")
             .frame(width: 24, height: 24)
-        Icon(type: .favorite, contentDescription: nil, tint: .brandOrange)
+        Icon(type: .like, contentDescription: nil, tint: .brandOrange)
             .frame(width: 24, height: 24)
         Icon(type: .club, contentDescription: nil)
             .frame(width: 24, height: 24)
