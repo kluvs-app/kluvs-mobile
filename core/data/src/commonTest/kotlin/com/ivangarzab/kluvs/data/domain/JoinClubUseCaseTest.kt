@@ -1,4 +1,4 @@
-package com.ivangarzab.kluvs.join.domain
+package com.ivangarzab.kluvs.data.domain
 
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import dev.mokkery.answering.returns
@@ -42,5 +42,14 @@ class JoinClubUseCaseTest {
 
         assertTrue(result.isFailure)
         assertEquals(exception, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `invoke ignores spaces around the code`() = runTest {
+        everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
+
+        useCase(" token-1 ")
+
+        verifySuspend { joinRepository.joinClub("token-1") }
     }
 }

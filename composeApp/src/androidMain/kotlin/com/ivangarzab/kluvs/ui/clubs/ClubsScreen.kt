@@ -91,6 +91,7 @@ fun ClubsScreen(
         )
         ClubsListModalHost(
             modal = activeModal,
+            state = state,
             userId = userId,
             viewModel = viewModel,
         )

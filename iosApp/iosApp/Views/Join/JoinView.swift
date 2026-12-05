@@ -26,7 +26,7 @@ struct JoinView: View {
                 InputField(
                     label: "Invite code",
                     value: Binding(
-                        get: { viewModel.tokenInput },
+                        get: { viewModel.form.tokenInput },
                         set: { viewModel.onTokenChanged($0) }
                     )
                 )
@@ -35,35 +35,35 @@ struct JoinView: View {
                 SecondaryButton(
                     text: "Preview",
                     action: { viewModel.previewInvite() },
-                    enabled: !viewModel.tokenInput.trimmingCharacters(in: .whitespaces).isEmpty && !viewModel.isLoadingPreview,
+                    enabled: viewModel.form.canPreview,
                     fillWidth: true
                 )
 
-                if viewModel.isLoadingPreview {
+                if viewModel.form.isLoadingPreview {
                     LoadingSpinner()
                 }
 
-                if let previewError = viewModel.previewError {
+                if let previewError = viewModel.form.previewError {
                     Text(previewError)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
                         .foregroundColor(KluvsTheme.colors.danger)
                 }
 
-                if let preview = viewModel.preview {
+                if let preview = viewModel.form.preview {
                     Text(preview.name)
                         .kluvsStyle(KluvsTheme.typography.headline.small)
                         .foregroundColor(KluvsTheme.colors.content)
 
-                    if let joinError = viewModel.joinError {
+                    if let joinError = viewModel.form.joinError {
                         Text(joinError)
                             .kluvsStyle(KluvsTheme.typography.body.medium)
                             .foregroundColor(KluvsTheme.colors.danger)
                     }
 
                     PrimaryButton(
-                        text: viewModel.isJoining ? "Joining…" : "Join",
+                        text: viewModel.form.isJoining ? "Joining…" : "Join",
                         action: { viewModel.onJoinClicked() },
-                        enabled: !viewModel.isJoining,
+                        enabled: viewModel.form.canJoin,
                         fillWidth: true
                     )
                 }
@@ -80,11 +80,6 @@ struct JoinView: View {
             guard let initialToken, !initialToken.isEmpty else { return }
             viewModel.onTokenChanged(initialToken)
             viewModel.previewInvite()
-        }
-        .onChange(of: viewModel.joinedClubId) { _, newValue in
-            if let clubId = newValue {
-                viewModel.onJoined(clubId)
-            }
         }
     }
 }

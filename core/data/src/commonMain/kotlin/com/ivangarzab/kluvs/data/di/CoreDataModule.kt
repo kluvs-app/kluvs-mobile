@@ -1,6 +1,8 @@
 package com.ivangarzab.kluvs.data.di
 
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.JoinClubUseCase
+import com.ivangarzab.kluvs.data.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
@@ -294,6 +296,8 @@ val coreDataModule = module {
     // Use Cases shared across features
     factory<SearchBooksUseCase> { SearchBooksUseCase(get<BookRepository>()) }
     factory<RegisterBookUseCase> { RegisterBookUseCase(get<BookRepository>()) }
+    factory<PreviewInviteUseCase> { PreviewInviteUseCase(get<JoinRepository>()) }
+    factory<JoinClubUseCase> { JoinClubUseCase(get<JoinRepository>()) }
 
     // Use Cases for the app shell
     factory<CheckUpdateRequiredUseCase> {

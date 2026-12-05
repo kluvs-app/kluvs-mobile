@@ -1,4 +1,4 @@
-package com.ivangarzab.kluvs.join.domain
+package com.ivangarzab.kluvs.data.domain
 
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import com.ivangarzab.kluvs.model.ClubPreview
@@ -44,5 +44,14 @@ class PreviewInviteUseCaseTest {
 
         assertTrue(result.isFailure)
         assertEquals(exception, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `invoke ignores spaces around the code`() = runTest {
+        everySuspend { joinRepository.previewInvite("token-1") } returns Result.success(ClubPreview(id = "club-1", name = "Sci-Fi Club"))
+
+        useCase(" token-1 ")
+
+        verifySuspend { joinRepository.previewInvite("token-1") }
     }
 }

@@ -4,21 +4,27 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.data.domain.JoinClubUseCase
+import com.ivangarzab.kluvs.data.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
+import com.ivangarzab.kluvs.presentation.join.JoinFormState
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
  * The purpose of this ViewModel is to serve the Clubs list screen: the signed-in member's clubs,
- * creating a club, and joining one with a code (the join itself runs in `JoinViewModel`).
+ * creating a club, and joining one with a code in the Join sheet. The sheet's form
+ * ([JoinFormState]) is shared with the full Join screen.
  */
 class ClubsViewModel(
     private val getMemberClubsUseCase: GetMemberClubsUseCase,
-    private val createClubUseCase: CreateClubUseCase
+    private val createClubUseCase: CreateClubUseCase,
+    private val previewInviteUseCase: PreviewInviteUseCase,
+    private val joinClubUseCase: JoinClubUseCase
 ) : BaseViewModel<ClubsState, ClubsModal>(ClubsState()) {
 
     private var currentUserId: String? = null
@@ -64,9 +70,6 @@ class ClubsViewModel(
 
     fun onClubClicked(clubId: String) = navigate(Destination.ClubDetails(clubId))
 
-    /** A club was joined with a code in the Join sheet: open it, which closes the sheet. */
-    fun onClubJoined(clubId: String) = navigate(Destination.ClubDetails(clubId))
-
     /** Creates a new club, then opens it. */
     fun onCreateClub(userId: String, name: String) {
         // The sheet stays open while saving, so ignore a second tap on Create
@@ -86,5 +89,41 @@ class ClubsViewModel(
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
+    }
+
+    fun onJoinTokenChanged(token: String) = updateJoinForm { it.withTokenInput(token) }
+
+    fun onPreviewInvite() {
+        val form = currentState.joinForm
+        if (!form.canPreview) return
+
+        viewModelScope.launch {
+            updateJoinForm { it.previewStarted() }
+            val result = previewInviteUseCase(form.tokenInput)
+            updateJoinForm { it.previewFinished(result) }
+        }
+    }
+
+    /** Joins the previewed club, then opens it, which closes the sheet. */
+    fun onJoinClicked() {
+        val form = currentState.joinForm
+        if (!form.canJoin) return
+
+        viewModelScope.launch {
+            updateJoinForm { it.joinStarted() }
+            joinClubUseCase(form.tokenInput)
+                .onSuccess { clubId -> navigate(Destination.ClubDetails(clubId)) }
+                .onFailure { error -> updateJoinForm { it.joinFailed(error) } }
+        }
+    }
+
+    override fun onModalClosed(modal: ClubsModal) {
+        if (modal == ClubsSheet.JoinClub) updateState { it.copy(joinForm = JoinFormState()) }
+    }
+
+    /** Changes the Join sheet's form. A result that lands after the sheet closed is dropped. */
+    private fun updateJoinForm(transform: (JoinFormState) -> JoinFormState) {
+        if (currentModal != ClubsSheet.JoinClub) return
+        updateState { it.copy(joinForm = transform(it.joinForm)) }
     }
 }

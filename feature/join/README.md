@@ -10,14 +10,13 @@ on the Join flow.
 
 ## Key Components
 
-- **`JoinViewModel`**: `state: StateFlow<JoinState>`; `onTokenChanged()`, `previewInvite()`,
-  `onJoinClicked()`, and `onConsume*()` intents for one-shot flags (`joinedClubId`, `joinError`).
-  `joinedClubId` reports the club just joined: the full Join screen hands it to
-  `onJoined(clubId)`, which `open`s the club in the Clubs tab; the Clubs tab's join sheet hands it
-  to `ClubsViewModel.onClubJoined(clubId)`, since that ViewModel owns the sheet.
+- **`JoinViewModel`**: serves only the full Join screen. `state: StateFlow<JoinState>` (the
+  shared `JoinFormState` plus `isAuthenticated`); `onTokenChanged()`, `previewInvite()`,
+  `onJoinClicked()`. A join `open`s the club in the Clubs tab, which closes the Join flow.
+- The "Join with a code" sheet on the Clubs list doesn't use this module: it runs on
+  `ClubsViewModel`. Both share the form (`JoinFormState`, `:core:presentation`) and the
+  `PreviewInviteUseCase` / `JoinClubUseCase` UseCases (`:core:data`).
 - **UseCases** (`domain/`):
-  - `PreviewInviteUseCase`: token → `ClubPreview`
-  - `JoinClubUseCase`: token → joined club ID
   - `JoinAfterSignInUseCase`: keeps the token as the pending invite (`JoinRepository`), joined by
     `PendingJoinCoordinator` once the user signs in
 - **`JoinViewModelHelper`** (iosMain): iOS bridge, consumed by
@@ -43,7 +42,7 @@ live in `:shared`, not here.
 @Composable
 fun JoinScreen(viewModel: JoinViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsState()
-    // TextField(state.tokenInput, viewModel::onTokenChanged); preview via viewModel.previewInvite()
-    state.preview?.let { PrimaryButton(text = "Join", onClick = viewModel::onJoinClicked) }
+    // TextField(state.form.tokenInput, viewModel::onTokenChanged); preview via viewModel.previewInvite()
+    state.form.preview?.let { PrimaryButton(text = "Join", onClick = viewModel::onJoinClicked) }
 }
 ```

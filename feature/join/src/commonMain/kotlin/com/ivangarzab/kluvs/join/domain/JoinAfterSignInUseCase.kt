@@ -12,5 +12,6 @@ import com.ivangarzab.kluvs.data.repositories.JoinRepository
 class JoinAfterSignInUseCase(
     private val joinRepository: JoinRepository
 ) {
-    operator fun invoke(token: String) = joinRepository.setPendingInvite(token)
+    /** @param token The code as typed: surrounding spaces are ignored. */
+    operator fun invoke(token: String) = joinRepository.setPendingInvite(token.trim())
 }

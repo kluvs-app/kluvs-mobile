@@ -1,11 +1,11 @@
 package com.ivangarzab.kluvs.join.presentation
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import com.ivangarzab.kluvs.data.domain.JoinClubUseCase
+import com.ivangarzab.kluvs.data.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import com.ivangarzab.kluvs.join.domain.JoinAfterSignInUseCase
-import com.ivangarzab.kluvs.join.domain.JoinClubUseCase
 import com.ivangarzab.kluvs.join.domain.ObserveIsAuthenticatedUseCase
-import com.ivangarzab.kluvs.join.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.ClubPreview
 import com.ivangarzab.kluvs.navigation.Destination
@@ -23,6 +23,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -75,18 +76,23 @@ class JoinViewModelTest {
     private fun createViewModel() =
         JoinViewModel(previewInvite, joinClub, JoinAfterSignInUseCase(joinRepository), ObserveIsAuthenticatedUseCase(authRepository))
 
+    /** Types [token] and previews its club, as the Join button only shows after a preview. */
+    private fun JoinViewModel.preview(token: String = "token-1") {
+        everySuspend { joinRepository.previewInvite(token) } returns Result.success(testPreview)
+        onTokenChanged(token)
+        previewInvite()
+    }
+
     @Test
     fun `previewInvite success updates preview`() = runTest {
         val viewModel = createViewModel()
-        everySuspend { joinRepository.previewInvite("token-1") } returns Result.success(testPreview)
 
-        viewModel.onTokenChanged("token-1")
-        viewModel.previewInvite()
+        viewModel.preview()
 
-        val state = viewModel.state.value
-        assertFalse(state.isLoadingPreview)
-        assertEquals(testPreview, state.preview)
-        assertNull(state.previewError)
+        val form = viewModel.state.value.form
+        assertFalse(form.isLoadingPreview)
+        assertEquals(testPreview, form.preview)
+        assertNull(form.previewError)
     }
 
     @Test
@@ -97,38 +103,36 @@ class JoinViewModelTest {
         viewModel.onTokenChanged("bad-token")
         viewModel.previewInvite()
 
-        val state = viewModel.state.value
-        assertFalse(state.isLoadingPreview)
-        assertNull(state.preview)
-        assertEquals("This invite link is invalid or has expired.", state.previewError)
+        val form = viewModel.state.value.form
+        assertFalse(form.isLoadingPreview)
+        assertNull(form.preview)
+        assertEquals("This invite link is invalid or has expired.", form.previewError)
     }
 
     @Test
-    fun `onJoinClicked while signed in joins immediately`() = runTest {
+    fun `onJoinClicked while signed in joins and opens the club`() = runTest {
+        val commands = collectNavCommands()
         isAuthenticatedFlow.value = true
         val viewModel = createViewModel()
         everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
+        viewModel.preview()
 
-        viewModel.onTokenChanged("token-1")
         viewModel.onJoinClicked()
 
-        val state = viewModel.state.value
-        assertFalse(state.isJoining)
-        assertEquals("club-1", state.joinedClubId)
+        assertFalse(viewModel.state.value.form.isJoining)
+        assertEquals(listOf<NavCommand>(NavCommand.Open(Destination.ClubDetails("club-1"))), commands)
     }
 
     @Test
     fun `onJoinClicked while signed out keeps the invite and pushes Login without joining`() = runTest {
-        val commands = mutableListOf<NavCommand>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        val commands = collectNavCommands()
         isAuthenticatedFlow.value = false
         every { joinRepository.setPendingInvite("token-1") } returns Unit
         val viewModel = createViewModel()
+        viewModel.preview()
 
-        viewModel.onTokenChanged("token-1")
         viewModel.onJoinClicked()
 
-        assertNull(viewModel.state.value.joinedClubId)
         verify { joinRepository.setPendingInvite("token-1") }
         verifySuspend(mode = dev.mokkery.verify.VerifyMode.not) { joinRepository.joinClub(any()) }
         assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.Login)), commands)
@@ -136,32 +140,35 @@ class JoinViewModelTest {
 
     @Test
     fun `onJoinClicked failure surfaces error message`() = runTest {
+        val commands = collectNavCommands()
         isAuthenticatedFlow.value = true
         val viewModel = createViewModel()
         everySuspend { joinRepository.joinClub("token-1") } returns Result.failure(AppError.Conflict("Already a member"))
+        viewModel.preview()
 
-        viewModel.onTokenChanged("token-1")
         viewModel.onJoinClicked()
 
-        val state = viewModel.state.value
-        assertFalse(state.isJoining)
-        assertNull(state.joinedClubId)
-        assertEquals("Already a member", state.joinError)
+        val form = viewModel.state.value.form
+        assertFalse(form.isJoining)
+        assertEquals("Already a member", form.joinError)
+        assertTrue(commands.isEmpty())
     }
 
     @Test
-    fun `onJoined clears joinedClubId and opens the club`() = runTest {
-        val commands = mutableListOf<NavCommand>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+    fun `onJoinClicked does nothing before a preview`() = runTest {
         isAuthenticatedFlow.value = true
         val viewModel = createViewModel()
-        everySuspend { joinRepository.joinClub("token-1") } returns Result.success("club-1")
+
         viewModel.onTokenChanged("token-1")
         viewModel.onJoinClicked()
 
-        viewModel.onJoined("club-1")
+        verifySuspend(mode = dev.mokkery.verify.VerifyMode.not) { joinRepository.joinClub(any()) }
+    }
 
-        assertNull(viewModel.state.value.joinedClubId)
-        assertEquals(listOf<NavCommand>(NavCommand.Open(Destination.ClubDetails("club-1"))), commands)
+    /** Collects every navigation command sent from here on. */
+    private fun TestScope.collectNavCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
     }
 }

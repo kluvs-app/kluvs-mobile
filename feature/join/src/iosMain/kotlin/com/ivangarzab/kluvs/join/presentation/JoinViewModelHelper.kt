@@ -14,7 +14,4 @@ class JoinViewModelHelper : BaseViewModelHelper<JoinState, Nothing>() {
     fun onTokenChanged(token: String) = viewModel.onTokenChanged(token)
     fun previewInvite() = viewModel.previewInvite()
     fun onJoinClicked() = viewModel.onJoinClicked()
-    fun onConsumeJoinedClubId() = viewModel.onConsumeJoinedClubId()
-    fun onJoined(clubId: String) = viewModel.onJoined(clubId)
-    fun onConsumeJoinError() = viewModel.onConsumeJoinError()
 }

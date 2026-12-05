@@ -17,6 +17,10 @@ state types, and a few UseCases used by more than one feature (reading progress)
 - **`ScreenState`**: `Loading`, `Error(message)`, `Empty`, `Content`.
 - **`GetSessionProgressUseCase`**, **`SaveProgressUseCase`**, **`OwnProgressInfo`**: the
   member's reading progress for a session (used by `:feature:clubs` and `:feature:member`).
+- **`JoinFormState`**: the invite-code form (code, preview, joining, errors) and its transitions,
+  shared by the full Join screen (`:feature:join`) and the Join sheet on the Clubs list
+  (`:feature:clubs`). Each ViewModel calls `PreviewInviteUseCase` / `JoinClubUseCase`
+  (`:core:data`) and decides where to go after a join.
 - **`Closeable`** (iosMain): returned by every `{Name}ViewModelHelper.observeState()` so Swift can
   cancel observation.
 - `corePresentationModule`: Koin wiring.

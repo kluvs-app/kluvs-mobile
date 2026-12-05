@@ -54,7 +54,6 @@ func formatPercent(_ value: Float) -> String {
 struct ClubsView: View {
     let userId: String
     @StateObject private var viewModel = ClubsViewModelWrapper()
-    @StateObject private var joinViewModel = JoinViewModelWrapper()
     @State private var newClubName = ""
 
     private var isEmptyScreenState: Bool {
@@ -117,25 +116,17 @@ struct ClubsView: View {
             viewModel.loadUserClubs(userId: userId)
         }
         .screenEffects(viewModel.screenEffectSource)
-        .onChange(of: joinViewModel.joinedClubId) { _, newValue in
-            if let clubId = newValue {
-                joinViewModel.onConsumeJoinedClubId()
-                // Joining runs in JoinViewModel; the list's ViewModel owns the sheet, closes it
-                // and opens the club
-                viewModel.onClubJoined(clubId)
-            }
-        }
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.JoinClub.shared), header: "Join with a Code") {
-            JoinFields(viewModel: joinViewModel)
+            // Joining opens the club, which closes the sheet
+            JoinFields(form: viewModel.joinForm, onTokenChanged: { viewModel.onJoinTokenChanged($0) })
         } footer: {
-            let hasPreview = joinViewModel.preview != nil
+            let form = viewModel.joinForm
+            let hasPreview = form.preview != nil
             BottomSheetFooter(
-                actionLabel: hasPreview ? (joinViewModel.isJoining ? "Joining…" : "Join") : "Preview",
-                onAction: hasPreview ? { joinViewModel.onJoinClicked() } : { joinViewModel.previewInvite() },
+                actionLabel: hasPreview ? (form.isJoining ? "Joining…" : "Join") : "Preview",
+                onAction: hasPreview ? { viewModel.onJoinClicked() } : { viewModel.onPreviewInvite() },
                 onCancel: { viewModel.onDismissModal() },
-                actionEnabled: hasPreview
-                    ? !joinViewModel.isJoining
-                    : !joinViewModel.tokenInput.trimmingCharacters(in: .whitespaces).isEmpty && !joinViewModel.isLoadingPreview
+                actionEnabled: hasPreview ? form.canJoin : form.canPreview
             )
         }
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.CreateClub.shared), header: "New Club") {

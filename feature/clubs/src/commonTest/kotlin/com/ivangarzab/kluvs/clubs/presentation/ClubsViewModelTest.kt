@@ -2,10 +2,15 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.data.domain.JoinClubUseCase
+import com.ivangarzab.kluvs.data.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
+import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubPreview
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
@@ -49,6 +54,7 @@ class ClubsViewModelTest {
     private lateinit var clubRepository: ClubRepository
     private lateinit var memberRepository: MemberRepository
     private lateinit var avatarRepository: AvatarRepository
+    private lateinit var joinRepository: JoinRepository
     private lateinit var viewModel: ClubsViewModel
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
     private val navigator = Navigator()
@@ -67,12 +73,15 @@ class ClubsViewModelTest {
         clubRepository = mock<ClubRepository>()
         memberRepository = mock<MemberRepository>()
         avatarRepository = mock<AvatarRepository>()
+        joinRepository = mock<JoinRepository>()
         every { avatarRepository.getAvatarUrl(any()) } returns null
 
         // Use REAL UseCases with mocked repositories
         viewModel = ClubsViewModel(
             GetMemberClubsUseCase(memberRepository, clubRepository, avatarRepository),
-            CreateClubUseCase(clubRepository, memberRepository)
+            CreateClubUseCase(clubRepository, memberRepository),
+            PreviewInviteUseCase(joinRepository),
+            JoinClubUseCase(joinRepository)
         )
     }
 
@@ -218,14 +227,64 @@ class ClubsViewModelTest {
     }
 
     @Test
-    fun `onClubJoined opens the club and closes the Join sheet`() = runTest {
-        val commands = collectNavCommands()
+    fun `onPreviewInvite loads the club behind the code into the Join sheet`() = runTest {
+        val preview = ClubPreview(id = "club-b", name = "Weird Fiction Club")
+        everySuspend { joinRepository.previewInvite("abc123") } returns Result.success(preview)
         viewModel.onOpenModal(ClubsSheet.JoinClub)
 
-        viewModel.onClubJoined("club-b")
+        viewModel.onJoinTokenChanged(" abc123 ")
+        viewModel.onPreviewInvite()
+
+        val form = viewModel.state.value.joinForm
+        assertEquals(preview, form.preview)
+        assertFalse(form.isLoadingPreview)
+        assertTrue(form.canJoin)
+    }
+
+    @Test
+    fun `onJoinClicked joins the club then opens it and closes the Join sheet`() = runTest {
+        val commands = collectNavCommands()
+        everySuspend { joinRepository.previewInvite("abc123") } returns
+            Result.success(ClubPreview(id = "club-b", name = "Weird Fiction Club"))
+        everySuspend { joinRepository.joinClub("abc123") } returns Result.success("club-b")
+        viewModel.onOpenModal(ClubsSheet.JoinClub)
+        viewModel.onJoinTokenChanged("abc123")
+        viewModel.onPreviewInvite()
+
+        viewModel.onJoinClicked()
 
         assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-b"))), commands)
         assertNull(viewModel.activeModal.value)
+        assertEquals("", viewModel.state.value.joinForm.tokenInput)
+    }
+
+    @Test
+    fun `a failed join leaves the Join sheet open with the error`() = runTest {
+        val commands = collectNavCommands()
+        everySuspend { joinRepository.previewInvite("abc123") } returns
+            Result.success(ClubPreview(id = "club-b", name = "Weird Fiction Club"))
+        everySuspend { joinRepository.joinClub("abc123") } returns Result.failure(AppError.Conflict("Already a member"))
+        viewModel.onOpenModal(ClubsSheet.JoinClub)
+        viewModel.onJoinTokenChanged("abc123")
+        viewModel.onPreviewInvite()
+
+        viewModel.onJoinClicked()
+
+        assertTrue(commands.isEmpty())
+        assertEquals(ClubsSheet.JoinClub, viewModel.activeModal.value)
+        assertEquals("Already a member", viewModel.state.value.joinForm.joinError)
+        assertFalse(viewModel.state.value.joinForm.isJoining)
+    }
+
+    @Test
+    fun `closing the Join sheet clears its form`() = runTest {
+        viewModel.onOpenModal(ClubsSheet.JoinClub)
+        viewModel.onJoinTokenChanged("abc123")
+
+        viewModel.onDismissModal()
+        viewModel.onOpenModal(ClubsSheet.JoinClub)
+
+        assertEquals("", viewModel.state.value.joinForm.tokenInput)
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */

@@ -2,8 +2,11 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.data.domain.JoinClubUseCase
+import com.ivangarzab.kluvs.data.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
+import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.Member
@@ -45,11 +48,14 @@ class ClubsViewModelHelperTest {
         clubRepository = mock<ClubRepository>()
         memberRepository = mock<MemberRepository>()
         val avatarRepository = mock<AvatarRepository>()
+        val joinRepository = mock<JoinRepository>()
         testScope = CoroutineScope(testDispatcher + Job())
 
         viewModel = ClubsViewModel(
             GetMemberClubsUseCase(memberRepository, clubRepository, avatarRepository),
-            CreateClubUseCase(clubRepository, memberRepository)
+            CreateClubUseCase(clubRepository, memberRepository),
+            PreviewInviteUseCase(joinRepository),
+            JoinClubUseCase(joinRepository)
         )
 
         startKoin {

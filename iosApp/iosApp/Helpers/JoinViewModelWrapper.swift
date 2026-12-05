@@ -7,14 +7,9 @@ import Shared
 
 @MainActor
 class JoinViewModelWrapper: ObservableObject {
-    @Published var tokenInput: String = ""
     @Published var isAuthenticated: Bool = false
-    @Published var isLoadingPreview: Bool = false
-    @Published var preview: Shared.ClubPreview? = nil
-    @Published var previewError: String? = nil
-    @Published var isJoining: Bool = false
-    @Published var joinedClubId: String? = nil
-    @Published var joinError: String? = nil
+    /// The invite-code form, shared with the Join sheet on the Clubs list.
+    @Published var form: Shared.JoinFormState = .empty
 
     private let helper: JoinViewModelHelper
     private var cancellables: [Shared.Closeable] = []
@@ -28,14 +23,8 @@ class JoinViewModelWrapper: ObservableObject {
         let stateCancellable = helper.observeState { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.tokenInput = state.tokenInput
                 self.isAuthenticated = state.isAuthenticated
-                self.isLoadingPreview = state.isLoadingPreview
-                self.preview = state.preview
-                self.previewError = state.previewError
-                self.isJoining = state.isJoining
-                self.joinedClubId = state.joinedClubId
-                self.joinError = state.joinError
+                self.form = state.form
             }
         }
         cancellables.append(stateCancellable)
@@ -44,14 +33,22 @@ class JoinViewModelWrapper: ObservableObject {
     func onTokenChanged(_ token: String) { helper.onTokenChanged(token: token) }
     func previewInvite() { helper.previewInvite() }
     func onJoinClicked() { helper.onJoinClicked() }
-    func onConsumeJoinedClubId() { helper.onConsumeJoinedClubId() }
-    /// The full Join screen saw `joinedClubId`: opens the club.
-    func onJoined(_ clubId: String) { helper.onJoined(clubId: clubId) }
     func onBackClicked() { helper.onBackClicked() }
-    func onConsumeJoinError() { helper.onConsumeJoinError() }
 
     deinit {
         cancellables.forEach { $0.close() }
         helper.close()
     }
+}
+
+extension Shared.JoinFormState {
+    /// A blank form, before anything is typed. Kotlin's default arguments don't reach Swift.
+    static let empty = Shared.JoinFormState(
+        tokenInput: "",
+        isLoadingPreview: false,
+        preview: nil,
+        previewError: nil,
+        isJoining: false,
+        joinError: nil
+    )
 }
