@@ -8,10 +8,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,9 +26,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.components.icons.Icon
+import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 private val OfflineBannerHeight = 32.dp
+private val OfflineBannerIconSize = 16.dp
+private val OfflineBannerIconGap = 8.dp
 private const val OfflineBannerMotionMs = 250
 private val OfflineBannerEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
@@ -34,7 +41,8 @@ private val OfflineBannerEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
  * top of the main tab shell, above the content, so it pushes the content down rather than
  * covering it. See design-system/docs/states.md § Offline Banner.
  *
- * It has no icon, no action and no dismiss: it mirrors live state, shown while [visible] is true.
+ * A leading offline icon sits 8dp before the text, centered with it as one group. It has no
+ * action and no dismiss: it mirrors live state, shown while [visible] is true.
  * Entry and exit slide and fade over 250ms on the design system's identity easing (the platform's
  * animation scale still applies, so it is instant when system animations are off).
  *
@@ -70,14 +78,25 @@ fun OfflineBanner(
                 .semantics { liveRegion = LiveRegionMode.Polite },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = text,
-                color = KluvsTheme.colors.onOffline,
-                style = KluvsTheme.typography.label,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(OfflineBannerIconGap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    type = IconType.Offline,
+                    contentDescription = null,
+                    tint = KluvsTheme.colors.onOffline,
+                    modifier = Modifier.size(OfflineBannerIconSize),
+                )
+                Text(
+                    text = text,
+                    color = KluvsTheme.colors.onOffline,
+                    style = KluvsTheme.typography.label,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

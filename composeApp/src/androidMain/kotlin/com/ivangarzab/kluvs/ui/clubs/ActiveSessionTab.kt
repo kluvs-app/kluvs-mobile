@@ -208,7 +208,7 @@ private fun DiscussionTimelineItem(
                 ) {
                     if (discussion.isPast) {
                         Icon(
-                            type = IconType.Checkmark,
+                            type = IconType.Check,
                             contentDescription = null,
                             tint = KluvsTheme.colors.background,
                             modifier = Modifier.size(10.dp)

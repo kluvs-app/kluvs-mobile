@@ -105,7 +105,7 @@ fun MemberListItem(
                         modifier = Modifier
                             .size(32.dp)
                             .padding(8.dp),
-                        type = IconType.Reading,
+                        type = if (reading) IconType.Reading else IconType.ReadingOff,
                         contentDescription = if (reading) {
                             stringResource(R.string.member_reading)
                         } else {

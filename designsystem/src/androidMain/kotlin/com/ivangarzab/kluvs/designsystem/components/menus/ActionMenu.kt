@@ -47,7 +47,7 @@ data class ActionMenuItem(
 fun ActionMenu(
     items: List<ActionMenuItem>,
     modifier: Modifier = Modifier,
-    icon: IconType = IconType.MoreVert,
+    icon: IconType = IconType.More,
     contentDescription: String? = "More options",
 ) {
     var expanded by remember { mutableStateOf(false) }

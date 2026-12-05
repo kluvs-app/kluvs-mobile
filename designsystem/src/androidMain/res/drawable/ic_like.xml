@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- design-system/assets/icons/ic_like.svg: Material Symbols' viewBox starts at y=-960, so shift it into the viewport -->
+    <group android:translateY="960">
+        <path
+            android:fillColor="#e3e3e3"
+            android:pathData="m479.43-94-71-63.87q-103.26-92.69-170.67-160.39-67.41-67.7-106.7-121.61Q91.78-493.78 76-539.48 60.22-585.17 60.22-634q0-102.48 68.37-171.13 68.37-68.65 170.84-68.65 51.44 0 97.87 19.74 46.44 19.73 82.13 56.91 35.7-37.18 82.14-56.91 46.43-19.74 97.86-19.74 102.48 0 171.42 68.65 68.93 68.65 68.93 171.13 0 48.26-15.5 93.96-15.5 45.69-55.06 99.32-39.57 53.63-107.26 121.61-67.7 67.98-171.52 161.24L479.43-94Z" />
+    </group>
+</vector>

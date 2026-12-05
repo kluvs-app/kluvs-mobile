@@ -82,7 +82,7 @@ fun AuthFormContent(
 
             SocialButton(
                 text = stringResource(R.string.continue_with_discord),
-                icon = IconType.Discord,
+                icon = IconType.BrandDiscord,
                 iconSize = 20.dp,
                 backgroundColor = providerDiscordBg,
                 textColor = contentDarkPrimary,
@@ -93,7 +93,7 @@ fun AuthFormContent(
 
             SocialButton(
                 text = stringResource(R.string.continue_with_google),
-                icon = IconType.Google,
+                icon = IconType.BrandGoogle,
                 iconSize = 20.dp,
                 backgroundColor = providerGoogleBg,
                 textColor = providerGoogleText,

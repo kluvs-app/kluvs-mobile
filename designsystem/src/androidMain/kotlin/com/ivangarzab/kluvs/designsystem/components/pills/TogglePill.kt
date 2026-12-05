@@ -149,15 +149,15 @@ private fun Preview_TogglePill() = KluvsTheme {
         TogglePill(
             checked = checked,
             onToggle = { checked = !checked },
-            iconChecked = IconType.Favorite,
-            iconUnchecked = IconType.FavoriteOutline,
+            iconChecked = IconType.Like,
+            iconUnchecked = IconType.LikeOutlined,
             contentDescription = "Like",
         )
         TogglePill(
             checked = true,
             onToggle = {},
-            iconChecked = IconType.Favorite,
-            iconUnchecked = IconType.FavoriteOutline,
+            iconChecked = IconType.Like,
+            iconUnchecked = IconType.LikeOutlined,
             contentDescription = "Like",
             enabled = false,
         )
