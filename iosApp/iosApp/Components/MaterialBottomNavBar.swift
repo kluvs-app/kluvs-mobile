@@ -6,8 +6,8 @@ struct MaterialBottomNavBar: View {
     /// Its height, including the home indicator area it sits over.
     static let height: CGFloat = 80
 
-    let selectedTab: Shared.Tab
-    let onTabSelected: (Shared.Tab) -> Void
+    let selectedTab: HomeTab
+    let onTabSelected: (HomeTab) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
@@ -81,7 +81,7 @@ struct MaterialNavBarItem: View {
 }
 
 #Preview {
-    @Previewable @State var selectedTab: Shared.Tab = .clubs
+    @Previewable @State var selectedTab: HomeTab = .clubs
     VStack {
         Spacer()
         MaterialBottomNavBar(selectedTab: selectedTab, onTabSelected: { selectedTab = $0 })

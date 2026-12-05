@@ -43,8 +43,11 @@ class BaseViewModelTest {
         fun openUrl(url: String) = send(PlatformEffect.OpenUrl(url))
         fun notify(effect: ScreenEffect) = send(effect)
         fun saveSucceeded(from: TestModal) = closeModal(ifShowing = from)
-        fun open(destination: Destination) = navigate(destination)
+        fun goTo(destination: Destination) = navigate(destination)
         fun leave() = back()
+        fun leaveFlow() = exit()
+        fun showOver(destination: Destination) = present(destination)
+        fun openFromOutside(destination: Destination) = open(destination)
 
         override fun onModalOpened(modal: TestModal) {
             opened += modal
@@ -207,10 +210,39 @@ class BaseViewModelTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(collected) }
         val destination = Destination.ClubDetails(clubId = "c1")
 
-        viewModel.open(destination)
+        viewModel.goTo(destination)
         viewModel.leave()
 
         assertEquals(listOf(NavCommand.Navigate(destination), NavCommand.Back), collected)
+    }
+
+    @Test
+    fun `exit present and open go to the Navigator from Koin`() = runTest {
+        val navigator = Navigator()
+        startKoin { modules(module { single { navigator } }) }
+        val viewModel = TestViewModel()
+        val collected = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(collected) }
+        val join = Destination.Join(token = "t1")
+        val club = Destination.ClubDetails(clubId = "c1")
+
+        viewModel.showOver(join)
+        viewModel.leaveFlow()
+        viewModel.openFromOutside(club)
+
+        assertEquals(listOf(NavCommand.Present(join), NavCommand.Exit, NavCommand.Open(club)), collected)
+    }
+
+    @Test
+    fun `present closes the open modal and runs the close hook`() {
+        startKoin { modules(module { single { Navigator() } }) }
+        val viewModel = TestViewModel()
+        viewModel.onOpenModal(TestModal.First)
+
+        viewModel.showOver(Destination.Join(token = "t1"))
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<TestModal>(TestModal.First), viewModel.closed)
     }
 
     @Test
@@ -219,7 +251,7 @@ class BaseViewModelTest {
         val viewModel = TestViewModel()
         viewModel.onOpenModal(TestModal.First)
 
-        viewModel.open(Destination.Settings)
+        viewModel.goTo(Destination.Settings)
 
         assertNull(viewModel.activeModal.value)
         assertEquals(listOf<TestModal>(TestModal.First), viewModel.closed)

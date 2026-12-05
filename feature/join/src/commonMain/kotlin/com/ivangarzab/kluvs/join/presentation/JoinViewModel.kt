@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.join.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.join.domain.JoinAfterSignInUseCase
 import com.ivangarzab.kluvs.join.domain.JoinClubUseCase
 import com.ivangarzab.kluvs.join.domain.ObserveIsAuthenticatedUseCase
 import com.ivangarzab.kluvs.join.domain.PreviewInviteUseCase
@@ -15,15 +16,16 @@ import kotlinx.coroutines.launch
  * The purpose of this ViewModel is to serve the join-by-invite-token screen:
  * previewing the club behind a token and joining it.
  *
- * When [onJoinClicked] is called while signed out, this ViewModel does NOT attempt to join —
- * it only flips [JoinState.needsSignIn] so the platform UI can route through auth first. The
- * actual "resume join after sign-in" flow is owned by the app-level
- * `PendingJoinCoordinator` (in `:shared`), not this ViewModel, since it must outlive this
- * screen across an auth-state transition.
+ * The Join screen is the first screen of the Join flow, presented over the app. When
+ * [onJoinClicked] is called while signed out, this ViewModel does NOT attempt to join: it keeps
+ * the invite for after sign-in and pushes Login on the Join flow's stack, so back returns to the
+ * preview. Signing in switches the app to the signed-in flow, which closes this one; the join
+ * then finishes in the app-level `PendingJoinCoordinator` (in `:shared`).
  */
 class JoinViewModel(
     private val previewInvite: PreviewInviteUseCase,
     private val joinClub: JoinClubUseCase,
+    private val joinAfterSignIn: JoinAfterSignInUseCase,
     private val observeIsAuthenticated: ObserveIsAuthenticatedUseCase
 ) : BaseViewModel<JoinState, Nothing>(JoinState()) {
 
@@ -71,7 +73,8 @@ class JoinViewModel(
 
         if (!currentState.isAuthenticated) {
             Bark.d("Join requested while signed out — deferring to sign-in flow")
-            updateState { it.copy(needsSignIn = true) }
+            joinAfterSignIn(token)
+            navigate(Destination.Login)
             return
         }
 
@@ -91,21 +94,18 @@ class JoinViewModel(
         }
     }
 
-    fun onConsumeNeedsSignIn() {
-        updateState { it.copy(needsSignIn = false) }
-    }
-
     fun onConsumeJoinedClubId() {
         updateState { it.copy(joinedClubId = null) }
     }
 
     /**
-     * The full Join screen saw [JoinState.joinedClubId]: open the club. The Join sheet on the Clubs
-     * list hands it to that screen's ViewModel instead, which owns the sheet.
+     * The full Join screen saw [JoinState.joinedClubId]: close the Join flow and open the club in
+     * the Clubs tab. The Join sheet on the Clubs list hands it to that screen's ViewModel instead,
+     * which owns the sheet.
      */
     fun onJoined(clubId: String) {
         onConsumeJoinedClubId()
-        navigate(Destination.ClubDetails(clubId))
+        open(Destination.ClubDetails(clubId))
     }
 
     fun onConsumeJoinError() {

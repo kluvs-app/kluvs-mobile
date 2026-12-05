@@ -29,4 +29,22 @@ class Navigator {
     fun back() {
         channel.trySend(NavCommand.Back)
     }
+
+    fun exit() {
+        channel.trySend(NavCommand.Exit)
+    }
+
+    fun present(destination: Destination) {
+        channel.trySend(NavCommand.Present(destination))
+    }
+
+    /** For destinations opened from outside any stack. Requires a [Destination.parent]. */
+    fun open(destination: Destination) {
+        require(destination.parent != null) { "$destination has no parent to open in" }
+        channel.trySend(NavCommand.Open(destination))
+    }
+
+    fun switchTo(destination: Destination) {
+        channel.trySend(NavCommand.SwitchTo(destination))
+    }
 }

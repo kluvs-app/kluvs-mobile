@@ -9,7 +9,9 @@ import Shared
 
 @MainActor
 class AppCoordinatorWrapper: ObservableObject {
-    @Published var navigationState: NavigationStateWrapper = .initializing
+    /// The signed-in user's ID, or nil when signed out. Where the app shows comes from the
+    /// shared Navigator instead.
+    @Published var userId: String?
 
     private let helper: AppCoordinatorHelper
     private var cancellable: Shared.Closeable?
@@ -20,10 +22,9 @@ class AppCoordinatorWrapper: ObservableObject {
     }
 
     private func startObserving() {
-        cancellable = helper.observeNavigationState { [weak self] state in
+        cancellable = helper.observeUserId { [weak self] userId in
             Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.navigationState = NavigationStateWrapper.from(state)
+                self?.userId = userId
             }
         }
     }
@@ -34,26 +35,5 @@ class AppCoordinatorWrapper: ObservableObject {
 
     deinit {
         cancellable?.close()
-    }
-}
-
-// Swift-friendly enum wrapper for NavigationState
-enum NavigationStateWrapper: Equatable {
-    case initializing
-    case unauthenticated
-    case authenticated(userId: String)
-    case updateRequired
-
-    static func from(_ kotlinState: Shared.NavigationState) -> NavigationStateWrapper {
-        if kotlinState is Shared.NavigationState.Initializing {
-            return .initializing
-        } else if kotlinState is Shared.NavigationState.Unauthenticated {
-            return .unauthenticated
-        } else if let authenticated = kotlinState as? Shared.NavigationState.Authenticated {
-            return .authenticated(userId: authenticated.userId)
-        } else if kotlinState is Shared.NavigationState.UpdateRequired {
-            return .updateRequired
-        }
-        return .initializing
     }
 }

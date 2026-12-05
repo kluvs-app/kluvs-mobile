@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,21 +26,17 @@ import androidx.navigation3.ui.NavDisplay
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.app.ConnectivityCoordinator
-import com.ivangarzab.kluvs.app.NavigationState
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbarVisuals
 import com.ivangarzab.kluvs.designsystem.components.SnackbarVariant
+import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Navigator
-import com.ivangarzab.kluvs.ui.MainScreen
-import com.ivangarzab.kluvs.ui.auth.ForgotPasswordScreen
-import com.ivangarzab.kluvs.ui.auth.LoginScreen
-import com.ivangarzab.kluvs.ui.auth.SignupScreen
+import com.ivangarzab.kluvs.ui.HomeScreen
+import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.LocalRootSnackbars
 import com.ivangarzab.kluvs.ui.components.rememberRootSnackbars
-import com.ivangarzab.kluvs.ui.join.JoinScreen
-import com.ivangarzab.kluvs.ui.settings.SettingsScreen
 import com.ivangarzab.kluvs.ui.update.ForceUpdateScreen
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -48,8 +45,8 @@ import org.koin.compose.viewmodel.koinViewModel
 private val BottomBarHeight = 80.dp
 
 /**
- * The app's root: the root back stack (auth screens, the tabs, and the screens over them), kept in
- * step with [NavigationState], and the one listener that applies the shared Navigator's commands.
+ * The app's root: the app root's child showing (see [AppBackStacks.root]), any flow presented over
+ * it, and the one listener that applies the shared Navigator's commands.
  */
 @Composable
 fun MainNavHost(modifier: Modifier = Modifier) {
@@ -57,7 +54,7 @@ fun MainNavHost(modifier: Modifier = Modifier) {
     val pendingJoinCoordinator: PendingJoinCoordinator = koinViewModel()
     val connectivityCoordinator: ConnectivityCoordinator = koinViewModel()
     val navigator: Navigator = koinInject()
-    val navState by appCoordinator.navigationState.collectAsState()
+    val userId by appCoordinator.userId.collectAsState()
     // Lifecycle-aware on purpose: observing this is what keeps the background connectivity probe
     // running, so it must stop when the app is no longer started (plain collectAsState would keep
     // probing while backgrounded).
@@ -65,56 +62,9 @@ fun MainNavHost(modifier: Modifier = Modifier) {
     val snackbars = rememberRootSnackbars()
     val stacks = rememberAppBackStacks()
 
-    // Every screen-to-screen move the ViewModels decide. Signed out too: the Join screen opened
-    // from an invite link has a back button.
+    // Every move, the app root's switches included
     LaunchedEffect(stacks) {
         navigator.commands.collect(stacks::apply)
-    }
-
-    // Navigate based on app-level state. The back stacks are saved, so after a configuration
-    // change this reruns against the stack the user was on and must leave it alone.
-    LaunchedEffect(navState) {
-        val top = stacks.root.lastOrNull()
-        when (navState) {
-            is NavigationState.Unauthenticated -> {
-                // Never off the Join screen: it's a legitimate signed-out destination when opened
-                // from an invite link. The recipient previews the club there first and hands off to
-                // Login themselves (onNeedsSignIn); yanking them to Login would lose the invite.
-                // Forgot Password stays so an auth-state emission doesn't pull the user off it
-                // mid-reset. Sign Up is reset to Login, as before.
-                val staysSignedOut = top == RootKey.Login || top == RootKey.ForgotPassword ||
-                    (top as? ScreenKey)?.destination is Destination.Join
-                if (!staysSignedOut) stacks.resetTo(RootKey.Login)
-            }
-            is NavigationState.Authenticated -> {
-                // Already in the signed-in app (on the tabs or a screen over them): stay there
-                val signedIn = RootKey.Main in stacks.root && (top == RootKey.Main || top is ScreenKey)
-                if (!signedIn) stacks.resetTo(RootKey.Main)
-            }
-            NavigationState.Initializing -> {
-                // Do nothing - show splash/loading
-            }
-            NavigationState.UpdateRequired -> {
-                // Hard block: clear the whole back stack so Back exits the app instead of
-                // returning to a screen the outdated app can no longer use.
-                if (top != RootKey.Update) stacks.resetTo(RootKey.Update)
-            }
-        }
-    }
-
-    val incomingInviteToken by pendingJoinCoordinator.incomingInviteToken.collectAsState()
-
-    // Deep-linked invite: wait for auth to resolve (the effect above resets the back stack on
-    // every auth transition, so navigating sooner would just get undone), then open Join with
-    // the token pre-filled. Works signed in or out — JoinScreen handles both.
-    LaunchedEffect(incomingInviteToken, navState) {
-        val token = incomingInviteToken ?: return@LaunchedEffect
-        if (navState is NavigationState.Initializing) return@LaunchedEffect
-        // Leave the token pending: an outdated app can't open Join
-        if (navState is NavigationState.UpdateRequired) return@LaunchedEffect
-
-        stacks.navigate(Destination.Join(token))
-        pendingJoinCoordinator.onConsumeIncomingInviteToken()
     }
 
     // A successful auto-join navigates through the Navigator; only failures land here
@@ -131,27 +81,25 @@ fun MainNavHost(modifier: Modifier = Modifier) {
 
     CompositionLocalProvider(LocalRootSnackbars provides snackbars) {
         Box(modifier = modifier) {
-            NavDisplay(
-                modifier = Modifier.fillMaxSize(),
-                backStack = stacks.root,
-                onBack = { stacks.root.removeAt(stacks.root.lastIndex) },
-                entryDecorators = listOf(
-                    rememberSaveableStateHolderNavEntryDecorator(),
-                    rememberViewModelStoreNavEntryDecorator(),
-                ),
-                entryProvider = { key ->
-                    NavEntry(key) {
-                        RootEntry(
-                            key = key,
-                            navState = navState,
-                            isOffline = isOffline,
-                            stacks = stacks,
-                            appCoordinator = appCoordinator,
-                            pendingJoinCoordinator = pendingJoinCoordinator,
-                        )
-                    }
-                },
-            )
+            when (stacks.root) {
+                Destination.Update -> ForceUpdateScreen(onUpdate = appCoordinator::onUpdateApp)
+                Destination.Login -> StackDisplay(stack = stacks.auth, stacks = stacks, userId = userId)
+                Destination.Home -> userId?.let {
+                    HomeScreen(userId = it, stacks = stacks, isOffline = isOffline)
+                }
+                // Session restore and the update check
+                else -> LoadingScreen()
+            }
+            if (stacks.presented.isNotEmpty()) {
+                StackDisplay(
+                    stack = stacks.presented,
+                    stacks = stacks,
+                    userId = userId,
+                    modifier = Modifier.background(KluvsTheme.colors.background),
+                )
+                // On the flow's first screen, back dismisses it
+                BackHandler(enabled = stacks.presented.size == 1) { stacks.back() }
+            }
             // The app's one snackbar host: above the bottom bar while it shows, above the keyboard
             // and the system bar otherwise
             val barPadding by animateDpAsState(
@@ -171,44 +119,30 @@ fun MainNavHost(modifier: Modifier = Modifier) {
     }
 }
 
+/** One stack of [ScreenKey]s, with native and predictive back. */
 @Composable
-private fun RootEntry(
-    key: NavKey,
-    navState: NavigationState,
-    isOffline: Boolean,
+private fun StackDisplay(
+    stack: List<NavKey>,
     stacks: AppBackStacks,
-    appCoordinator: AppCoordinator,
-    pendingJoinCoordinator: PendingJoinCoordinator,
+    userId: String?,
+    modifier: Modifier = Modifier,
 ) {
-    val userId = (navState as? NavigationState.Authenticated)?.userId
-    when (key) {
-        RootKey.Login -> LoginScreen(
-            onNavigateToSignUp = { stacks.root.add(RootKey.Signup) },
-            onNavigateToForgotPassword = { stacks.root.add(RootKey.ForgotPassword) },
-        )
-        // Both are opened from Login, so going back to it is a pop
-        RootKey.Signup -> SignupScreen(onNavigateToLogIn = { stacks.back() })
-        RootKey.ForgotPassword -> ForgotPasswordScreen(onNavigateBack = { stacks.back() })
-        RootKey.Update -> ForceUpdateScreen(onUpdate = appCoordinator::onUpdateApp)
-        RootKey.Main -> if (userId != null) {
-            MainScreen(userId = userId, stacks = stacks, isOffline = isOffline)
-        }
-        is ScreenKey -> when (val destination = key.destination) {
-            Destination.Settings -> if (userId != null) SettingsScreen(userId = userId)
-            // Reached only from an invite App Link (see handleDeepLinkIntent). "Join with a code"
-            // inside the Clubs tab opens JoinBottomSheet in place instead: a deep link needs a full
-            // screen it can land on before auth resolves, plus the hand-off to Login below.
-            is Destination.Join -> JoinScreen(
-                initialToken = destination.token,
-                onNeedsSignIn = { token ->
-                    pendingJoinCoordinator.setPendingToken(token)
-                    stacks.root.add(RootKey.Login)
+    NavDisplay(
+        modifier = modifier.fillMaxSize(),
+        backStack = stack,
+        onBack = { stacks.back() },
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = { key ->
+            NavEntry(key) {
+                if (key is ScreenKey) {
+                    DestinationScreen(key, userId)
+                } else {
+                    Bark.e("Unknown screen: $key")
                 }
-            )
-            // On a tab's stack: never the root's
-            is Destination.ClubDetails, is Destination.Discussion, is Destination.BookDetails ->
-                Bark.e("$destination isn't a root screen")
-        }
-        else -> Bark.e("Unknown root screen: $key")
-    }
+            }
+        },
+    )
 }

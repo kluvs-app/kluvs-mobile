@@ -37,6 +37,10 @@ class ForgotPasswordViewModelWrapper: ObservableObject {
         helper.onEmailFieldChanged(value: value)
     }
 
+    func onBackClicked() {
+        helper.onBackClicked()
+    }
+
     func onSendResetLink() {
         helper.onSendResetLink()
     }

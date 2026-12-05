@@ -126,7 +126,7 @@ fun DiscussionScreen(
 
     ScreenEffectHost(viewModel.screenEffects)
 
-    // Inside MainScreen's Scaffold, which pads for the system bars; this pads for the keyboard
+    // Inside HomeScreen's Scaffold, which pads for the system bars; this pads for the keyboard
     // (the notes field sits at the bottom).
     Box(
         modifier = modifier

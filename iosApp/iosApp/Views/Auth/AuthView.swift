@@ -2,7 +2,7 @@
 //  AuthView.swift
 //  iosApp
 //
-//  Single view that toggles between login/signup modes (standard iOS pattern)
+//  Login and Sign up: the same form in either mode, each its own screen on Login's stack
 //
 import SwiftUI
 import Shared
@@ -10,8 +10,7 @@ import Shared
 struct AuthView: View {
     @StateObject private var viewModel = AuthViewModelWrapper()
     @StateObject private var oauthHandler = OAuthCallbackHandler.shared
-    @State private var authMode: AuthMode = .login
-    @State private var isShowingForgotPassword = false
+    let mode: AuthMode
 
     var body: some View {
         Group {
@@ -22,22 +21,10 @@ struct AuthView: View {
                 EmptyView() // Navigation handled by AppCoordinator
             case .unauthenticated, .emailConfirmationPending:
                 AuthFormView(
-                    mode: authMode,
+                    mode: mode,
                     viewModel: viewModel,
-                    onNavigate: { navigation in
-                        switch navigation {
-                        case .signUp:
-                            withAnimation {
-                                authMode = .signup
-                            }
-                        case .signIn:
-                            withAnimation {
-                                authMode = .login
-                            }
-                        case .forgetPassword:
-                            isShowingForgotPassword = true
-                        }
-                    }
+                    onForgotPassword: viewModel.onForgotPasswordClicked,
+                    onSwitchMode: mode == .login ? viewModel.onSignUpClicked : viewModel.onSignInClicked
                 )
             }
         }
@@ -50,9 +37,8 @@ struct AuthView: View {
                 oauthHandler.clearCallback()
             }
         }
-        .navigationDestination(isPresented: $isShowingForgotPassword) {
-            ForgotPasswordView()
-        }
+        // Sign up goes back through its "Sign in" link or swipe-back, as on Android
+        .toolbar(mode == .signup ? .hidden : .automatic, for: .navigationBar)
         .authSignupSentSheet(
             isPresented: isEmailConfirmationPendingBinding,
             email: emailConfirmationPendingEmail,
@@ -85,6 +71,6 @@ struct AuthView: View {
 }
 
 #Preview {
-    AuthView()
+    AuthView(mode: .login)
         .environmentObject(RootSnackbars())
 }

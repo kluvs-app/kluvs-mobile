@@ -10,12 +10,13 @@ Discord/Google OAuth, native Apple sign-in, and forgot-password.
 ## Key Components
 
 - **`AuthViewModel`**: Sign in and Sign up, on `BaseViewModel<AuthScreenState, Nothing>` (`authState`
-  plus form fields and field errors). OAuth URLs open through `PlatformEffect.OpenUrl`.
+  plus form fields and field errors). OAuth URLs open through `PlatformEffect.OpenUrl`. Its links
+  navigate between Login, Signup and ForgotPassword (`onSignUpClicked()`, `onSignInClicked()`,
+  `onForgotPasswordClicked()`).
 - **`ForgotPasswordViewModel`**: the Forgot Password screen, on `BaseViewModel<ForgotPasswordState, Nothing>`.
   Failures are danger snackbars keyed by `NoticeKey.AUTH_*` (`AuthErrorNotice.kt`).
 - **`AuthState`**: `Unauthenticated`, `Loading`, `Authenticated(user)`,
   `EmailConfirmationPending(email)`. Failures aren't a state: they're danger snackbars.
-- **`LoginNavigation`**: `SignIn`, `SignUp`, `ForgetPassword`.
 - **`AuthViewModelHelper`** / **`ForgotPasswordViewModelHelper`** (iosMain): iOS bridges on
   `BaseViewModelHelper`, consumed by the matching `iosApp/iosApp/Helpers/*ViewModelWrapper.swift`.
 - `authFeatureModule`: Koin wiring.
