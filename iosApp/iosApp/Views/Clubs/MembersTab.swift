@@ -127,7 +127,7 @@ private struct MemberListItem: View {
                         // 16pt icon inside 8pt padding = 32pt total box, matching Android's
                         // Modifier.size(32.dp).padding(8.dp) (fixed outer box, smaller visible icon).
                         Icon(
-                            type: .reading,
+                            type: isReading ? .reading : .readingOff,
                             contentDescription: isReading ? "Reading" : "Skipping",
                             tint: isReading ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
                         )

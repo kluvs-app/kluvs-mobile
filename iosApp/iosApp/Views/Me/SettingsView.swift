@@ -227,9 +227,8 @@ private struct AccountRow: View {
                     .kluvsStyle(KluvsTheme.typography.body.large)
                     .foregroundColor(textColor)
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(KluvsTheme.colors.contentMuted)
+                Icon(type: .chevronRight, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                    .frame(width: 16, height: 16)
             }
             .padding(.vertical, 12)
         }
@@ -282,9 +281,8 @@ private struct LegalRow: View {
                     .kluvsStyle(KluvsTheme.typography.body.large)
                     .foregroundColor(KluvsTheme.colors.accent)
                 Spacer()
-                Image(systemName: "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(KluvsTheme.colors.contentMuted)
+                Icon(type: .chevronRight, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                    .frame(width: 16, height: 16)
             }
             .padding(.vertical, 12)
         }

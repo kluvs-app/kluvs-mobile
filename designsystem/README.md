@@ -19,6 +19,9 @@ Tokens follow the `design-system` repo; don't hardcode colors or spacing in scre
   `ConfirmationDialog`), `appbars/`, `avatars/`, `pills/`, `controls/`, `menus/`, `pickers/`,
   `progress/`, `loading/`, `icons/`, plus screen-level pieces like `EmptyState`, `ErrorScreen`
   and `OfflineBanner`.
+- **Icons** (`components/icons/`): `Icon(type = IconType.X)` draws every icon. Each `IconType` maps to
+  a VectorDrawable exported from `design-system/assets/` under its registry name (`ic_<name>`,
+  `brand_<name>`; see `design-system/docs/icons.md`). No Material `Icons.*`.
 
 ## Dependencies
 

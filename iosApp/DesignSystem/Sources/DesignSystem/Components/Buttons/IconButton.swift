@@ -43,9 +43,9 @@ public struct IconButton: View {
 
 #Preview {
     HStack(spacing: 8) {
-        IconButton(type: .arrowBack, contentDescription: "Back", action: {})
-        IconButton(type: .moreVert, contentDescription: "More options", action: {})
-        IconButton(type: .moreVert, contentDescription: "More options", action: {}, enabled: false)
+        IconButton(type: .back, contentDescription: "Back", action: {})
+        IconButton(type: .more, contentDescription: "More options", action: {})
+        IconButton(type: .more, contentDescription: "More options", action: {}, enabled: false)
     }
     .padding()
 }

@@ -5,8 +5,8 @@ import UIKit
 /// design-system/docs/states.md § Offline Banner. Mirrors Android's `OfflineBanner`.
 ///
 /// Place it at the top of the main tab shell, above the content, so it pushes the content down
-/// rather than covering it. It has no icon, no action and no dismiss: it mirrors live state,
-/// shown while `visible` is true. The host animates the change: apply
+/// rather than covering it. It leads with `ic_offline` and has no action and no dismiss: it
+/// mirrors live state, shown while `visible` is true. The host animates the change: apply
 /// `.animation(OfflineBanner.animation, value: visible)` to the container that holds it, so the
 /// content below slides with it. Announced to VoiceOver once, when it appears.
 ///
@@ -35,19 +35,22 @@ public struct OfflineBanner: View {
     }
 
     private var band: some View {
-        Text(text)
-            .kluvsStyle(KluvsTheme.typography.label)
-            .foregroundColor(KluvsTheme.colors.onOffline)
-            .multilineTextAlignment(.center)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity)
-            .frame(height: 32)
-            .background(KluvsTheme.colors.offline, ignoresSafeAreaEdges: extendsUnderStatusBar ? .top : [])
-            .onAppear {
-                UIAccessibility.post(notification: .announcement, argument: text)
-            }
+        HStack(spacing: 8) { // component.bars.offline-banner-icon-gap
+            Icon(type: .offline, contentDescription: nil, tint: KluvsTheme.colors.onOffline)
+                .frame(width: 16, height: 16) // component.bars.offline-banner-icon-size
+            Text(text)
+                .kluvsStyle(KluvsTheme.typography.label)
+                .foregroundColor(KluvsTheme.colors.onOffline)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+        .frame(height: 32)
+        .background(KluvsTheme.colors.offline, ignoresSafeAreaEdges: extendsUnderStatusBar ? .top : [])
+        .onAppear {
+            UIAccessibility.post(notification: .announcement, argument: text)
+        }
     }
 }
 

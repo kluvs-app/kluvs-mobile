@@ -43,24 +43,14 @@ public struct SocialButton: View {
     public var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                // Apple's mark is a template asset (tint to white); the others carry their own
-                // brand colors and must render unmodified — same reasoning as Android's
-                // `SocialButton`, which reads `painterResource(...)` directly instead of going
-                // through the shared, always-tinted `Icon` composable.
-                if icon == .apple {
-                    icon.image
-                        .resizable()
-                        .renderingMode(.template)
-                        .scaledToFit()
-                        .frame(width: iconSize, height: iconSize)
-                        .foregroundColor(.white)
-                } else {
-                    icon.image
-                        .resizable()
-                        .renderingMode(.original)
-                        .scaledToFit()
-                        .frame(width: iconSize, height: iconSize)
-                }
+                // Brand marks carry their own colors and must render unmodified — same reasoning
+                // as Android's `SocialButton`, which reads `painterResource(...)` directly instead
+                // of going through the shared, always-tinted `Icon` composable.
+                icon.image
+                    .resizable()
+                    .renderingMode(.original)
+                    .scaledToFit()
+                    .frame(width: iconSize, height: iconSize)
 
                 Text(text)
                     .kluvsStyle(KluvsTheme.typography.label)
@@ -80,21 +70,21 @@ public struct SocialButton: View {
     VStack(spacing: 12) {
         SocialButton(
             text: "Continue with Discord",
-            icon: .discord,
+            icon: .brandDiscord,
             backgroundColor: .discordBlue,
             textColor: .white,
             action: {}
         )
         SocialButton(
             text: "Continue with Google",
-            icon: .google,
+            icon: .brandGoogle,
             backgroundColor: .googleGray,
             textColor: .googleTextGray,
             action: {}
         )
         SocialButton(
             text: "Continue with Google",
-            icon: .google,
+            icon: .brandGoogle,
             backgroundColor: .googleGray,
             textColor: .googleTextGray,
             action: {},

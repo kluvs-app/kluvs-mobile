@@ -187,7 +187,7 @@ private fun HomeNavigationBar(currentTab: Destination, onTabSelected: (Destinati
                         modifier = Modifier
                             .size(24.dp)
                             .scale(scale),
-                        type = tab.tabIcon,
+                        type = tab.tabIcon(selected),
                         contentDescription = null
                     )
                 },

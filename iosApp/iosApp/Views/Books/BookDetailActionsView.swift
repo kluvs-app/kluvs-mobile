@@ -25,8 +25,8 @@ struct BookDetailActionsView: View {
                 TogglePill(
                     checked: isLiked,
                     onToggle: onToggleLike,
-                    iconChecked: .favorite,
-                    iconUnchecked: .favoriteOutline,
+                    iconChecked: .like,
+                    iconUnchecked: .likeOutlined,
                     contentDescription: String(localized: isLiked ? "unlike_book" : "like_book"),
                     enabled: !isMutationInProgress
                 )

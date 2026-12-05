@@ -42,9 +42,8 @@ struct ClubsFAB: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "plus")
-                .font(.system(size: 20, weight: .semibold))
-                .foregroundColor(.brandOnPrimary)
+            Icon(type: .add, contentDescription: "New club", tint: .brandOnPrimary)
+                .frame(width: 24, height: 24)
                 .frame(width: 56, height: 56)
                 .background(Color.brandOrange)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
@@ -89,8 +88,8 @@ private struct ClubListRow: View {
 
             Spacer()
 
-            Image(systemName: "chevron.right")
-                .foregroundColor(KluvsTheme.colors.contentMuted)
+            Icon(type: .chevronRight, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                .frame(width: 20, height: 20)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 16)

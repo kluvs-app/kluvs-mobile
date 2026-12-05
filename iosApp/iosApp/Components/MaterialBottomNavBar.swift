@@ -12,21 +12,24 @@ struct MaterialBottomNavBar: View {
     var body: some View {
         HStack(spacing: 0) {
             MaterialNavBarItem(
-                icon: .user,
+                icon: .profileOutlined,
+                selectedIcon: .profile,
                 label: String(localized: "tab_me"),
                 isSelected: selectedTab == .me,
                 action: { onTabSelected(.me) }
             )
 
             MaterialNavBarItem(
-                icon: .club,
+                icon: .clubOutlined,
+                selectedIcon: .club,
                 label: String(localized: "tab_clubs"),
                 isSelected: selectedTab == .clubs,
                 action: { onTabSelected(.clubs) }
             )
 
             MaterialNavBarItem(
-                icon: .book,
+                icon: .bookOutlined,
+                selectedIcon: .book,
                 label: String(localized: "tab_books"),
                 isSelected: selectedTab == .books,
                 action: { onTabSelected(.books) }
@@ -45,6 +48,7 @@ struct MaterialBottomNavBar: View {
 
 struct MaterialNavBarItem: View {
     let icon: IconType
+    let selectedIcon: IconType
     let label: String
     let isSelected: Bool
     let action: () -> Void
@@ -61,7 +65,7 @@ struct MaterialNavBarItem: View {
                     }
 
                     // Icon
-                    icon.image
+                    (isSelected ? selectedIcon : icon).image
                         .font(.system(size: 24))
                         .foregroundColor(isSelected ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
                         .scaleEffect(isSelected ? 1.0 : 0.85)

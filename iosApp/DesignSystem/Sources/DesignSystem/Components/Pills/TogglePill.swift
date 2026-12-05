@@ -111,8 +111,8 @@ public struct TogglePill: View {
 
 #Preview {
     HStack(spacing: 12) {
-        TogglePill(checked: false, onToggle: {}, iconChecked: .favorite, iconUnchecked: .favoriteOutline, contentDescription: "Like")
-        TogglePill(checked: true, onToggle: {}, iconChecked: .favorite, iconUnchecked: .favoriteOutline, contentDescription: "Like", enabled: false)
+        TogglePill(checked: false, onToggle: {}, iconChecked: .like, iconUnchecked: .likeOutlined, contentDescription: "Like")
+        TogglePill(checked: true, onToggle: {}, iconChecked: .like, iconUnchecked: .likeOutlined, contentDescription: "Like", enabled: false)
     }
     .padding()
 }

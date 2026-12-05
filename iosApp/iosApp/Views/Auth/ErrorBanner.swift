@@ -10,9 +10,8 @@ struct ErrorBanner: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 14))
-                .foregroundColor(KluvsTheme.colors.danger)
+            Icon(type: .error, contentDescription: nil, tint: KluvsTheme.colors.danger)
+                .frame(width: 16, height: 16)
 
             Text(message)
                 .kluvsStyle(KluvsTheme.typography.caption)
