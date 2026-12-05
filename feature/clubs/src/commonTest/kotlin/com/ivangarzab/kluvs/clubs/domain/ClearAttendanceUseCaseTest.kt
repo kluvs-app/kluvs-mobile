@@ -15,7 +15,7 @@ class ClearAttendanceUseCaseTest {
 
     @Test
     fun `invoke succeeds`() = runTest {
-        everySuspend { discussionAttendanceRepository.clearAttendance("d1") } returns Result.success(Unit)
+        everySuspend { discussionAttendanceRepository.clearAttendance("d1", null) } returns Result.success(Unit)
 
         val result = useCase("d1")
 
@@ -24,7 +24,7 @@ class ClearAttendanceUseCaseTest {
 
     @Test
     fun `invoke propagates failure`() = runTest {
-        everySuspend { discussionAttendanceRepository.clearAttendance("d1") } returns
+        everySuspend { discussionAttendanceRepository.clearAttendance("d1", null) } returns
             Result.failure(RuntimeException("Not found"))
 
         val result = useCase("d1")

@@ -26,8 +26,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * Bottom sheet for joining a club by invite code — the DS "fielded flow" home for what used
  * to be a full-screen navigation (see [com.ivangarzab.kluvs.ui.join.JoinScreen]'s doc comment
  * for why that screen still exists separately). Only handles the already-signed-in path
- * through [JoinViewModel] (preview a token, then join) — reachable exclusively from the
- * authenticated Clubs tab, so [JoinState.needsSignIn] can never actually fire here.
+ * through [JoinViewModel] (preview a token, then join), since it's reachable only from the
+ * authenticated Clubs tab.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

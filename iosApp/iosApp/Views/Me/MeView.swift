@@ -5,46 +5,30 @@ import DesignSystem
 struct MeView: View {
     let userId: String
     @StateObject private var viewModel = MeViewModelWrapper()
-    @State private var showSettings = false
     @State private var progressType: Shared.ProgressType = .page
     @State private var progressCurrentPageText = ""
     @State private var progressPercentText = ""
     @State private var progressMarkFinished = false
     @State private var progressLastAutoTriggerValue: String? = nil
     @State private var progressSheetHeader = "Track Progress"
-    @State private var path = NavigationPath()
-    /// Set when the Discussion screen deletes its discussion; handled once Me is back on screen,
-    /// so its snackbar listener is attached again.
-    @State private var discussionWasDeleted = false
 
-    /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeSheet`.
+    /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeModal`.
     private var editingShelfItem: Binding<Shared.ShelfItem?> {
         Binding(
             get: {
-                guard let sheet = viewModel.activeSheet as? MeSheet.UpdateProgress else { return nil }
+                guard let sheet = viewModel.activeModal as? MeSheet.UpdateProgress else { return nil }
                 return viewModel.shelf.first { $0.sessionId == sheet.sessionId }
             },
-            set: { if $0 == nil { viewModel.onDismissSheet() } }
+            set: { if $0 == nil { viewModel.onDismissModal() } }
         )
     }
 
     var body: some View {
-        // Hosts the Discussion screen pushed from Up Next; back returns here.
-        NavigationStack(path: $path) {
-            content
-                .toolbar(.hidden, for: .navigationBar)
-                .navigationDestination(for: DiscussionRoute.self) { route in
-                    DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
-                }
-        }
-    }
-
-    private var content: some View {
         VStack(spacing: 0) {
             MeTopBar(
-                onReadingLogClick: { viewModel.onOpenSheet(MeSheet.ReadingLog.shared) },
-                onSettingsClick: { showSettings = true },
-                onSignOutClick: { viewModel.onOpenDialog(MeDialog.SignOut.shared) }
+                onReadingLogClick: { viewModel.onOpenModal(MeSheet.ReadingLog.shared) },
+                onSettingsClick: { viewModel.onSettingsClicked() },
+                onSignOutClick: { viewModel.onOpenModal(MeDialog.SignOut.shared) }
             )
 
             ZStack {
@@ -111,8 +95,8 @@ struct MeView: View {
                             }
 
                             if viewModel.upNext != nil {
-                                UpNextSection(upNext: viewModel.upNext, onOpen: { discussionId in
-                                    path.append(DiscussionRoute(discussionId: discussionId))
+                                UpNextSection(upNext: viewModel.upNext, onOpen: { _ in
+                                    viewModel.onUpNextClicked()
                                 })
 
                                 Divider()
@@ -131,7 +115,7 @@ struct MeView: View {
                                     progressMarkFinished = item?.ownProgress?.isCompleted ?? false
                                     progressLastAutoTriggerValue = nil
                                     progressSheetHeader = item?.ownProgress != nil ? "Update Progress" : "Track Progress"
-                                    viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId: sessionId))
+                                    viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId: sessionId))
                                 }
                             )
                         }
@@ -147,30 +131,21 @@ struct MeView: View {
             .animation(.easeInOut(duration: 0.3), value: viewModel.error)
         }
         .screenEffects(viewModel.screenEffectSource)
+        // Runs each time Me comes back on screen, so a discussion deleted on its screen is gone
+        // from Up Next
         .onAppear {
-            if discussionWasDeleted {
-                // Reloads too, then confirms the delete
-                discussionWasDeleted = false
-                viewModel.onDiscussionDeleted()
-            } else {
-                viewModel.loadUserData(userId: userId)
-            }
+            viewModel.loadUserData(userId: userId)
         }
         .kluvsConfirmationDialog(
-            isPresented: Binding(get: { viewModel.activeDialog == MeDialog.SignOut.shared }, set: { _ in }),
+            isPresented: Binding(get: { viewModel.activeModal == MeDialog.SignOut.shared }, set: { _ in }),
             title: NSLocalizedString("logout_confirmation_title", comment: ""),
             message: NSLocalizedString("logout_confirmation_message", comment: ""),
             confirmLabel: NSLocalizedString("yes", comment: ""),
             dismissLabel: NSLocalizedString("no", comment: ""),
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onSignOutDialogConfirmed() }
         )
-        .sheet(isPresented: $showSettings) {
-            NavigationStack {
-                SettingsView(userId: userId)
-            }
-        }
         .kluvsBottomSheet(item: editingShelfItem, header: progressSheetHeader) { item in
             ReadingProgressFields(
                 bookTitle: item.bookTitle,
@@ -204,14 +179,14 @@ struct MeView: View {
                         markFinished: progressMarkFinished
                     )
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: canSave
             )
         }
         .kluvsBottomSheet(
             isPresented: Binding(
-                get: { viewModel.activeSheet == MeSheet.ReadingLog.shared },
-                set: { if !$0 { viewModel.onDismissSheet() } }
+                get: { viewModel.activeModal == MeSheet.ReadingLog.shared },
+                set: { if !$0 { viewModel.onDismissModal() } }
             ),
             header: "Reading Log"
         ) {
@@ -260,4 +235,5 @@ struct ProfileSection: View {
 
 #Preview {
     MeView(userId: "1")
+        .environmentObject(RootSnackbars())
 }

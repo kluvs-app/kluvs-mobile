@@ -36,7 +36,7 @@ struct ChangeRoleFields: View {
                     }
                     Spacer()
                     if selectedRole == role {
-                        IconType.checkmark.image
+                        IconType.check.image
                             .foregroundColor(KluvsTheme.colors.accent)
                             .fontWeight(.semibold)
                     }

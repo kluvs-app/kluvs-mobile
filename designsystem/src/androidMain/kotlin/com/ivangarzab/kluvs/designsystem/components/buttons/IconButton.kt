@@ -42,8 +42,8 @@ fun IconButton(
 @Composable
 private fun Preview_IconButton() = KluvsTheme {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        IconButton(type = IconType.ArrowBack, contentDescription = "Back", onClick = {})
-        IconButton(type = IconType.MoreVert, contentDescription = "More options", onClick = {})
-        IconButton(type = IconType.MoreVert, contentDescription = "More options", onClick = {}, enabled = false)
+        IconButton(type = IconType.Back, contentDescription = "Back", onClick = {})
+        IconButton(type = IconType.More, contentDescription = "More options", onClick = {})
+        IconButton(type = IconType.More, contentDescription = "More options", onClick = {}, enabled = false)
     }
 }

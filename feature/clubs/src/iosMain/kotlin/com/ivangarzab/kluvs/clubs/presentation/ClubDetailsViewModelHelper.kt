@@ -19,24 +19,17 @@ import kotlinx.datetime.toInstant
  * where kotlinx.datetime types do not bridge cleanly.
  */
 @Suppress("unused")
-class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
+class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDetailsModal>() {
 
     override val viewModel: ClubDetailsViewModel by viewModel()
 
-    fun loadUserClubs(userId: String, forceRefresh: Boolean = false) = viewModel.loadUserClubs(userId, forceRefresh)
-    fun loadClubData(clubId: String) = viewModel.loadClubData(clubId)
-    fun selectClub(clubId: String) = viewModel.selectClub(clubId)
+    fun load(clubId: String) = viewModel.load(clubId)
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
-    fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
-
-    // Club creation
-    fun onCreateClub(userId: String, name: String) = viewModel.onCreateClub(userId, name)
-    fun onConsumeCreatedClubId() = viewModel.onConsumeCreatedClubId()
+    fun onDiscussionClicked(discussionId: String) = viewModel.onDiscussionClicked(discussionId)
 
     // General tab
     fun onUpdateClubName(newName: String) = viewModel.onUpdateClubName(newName)
     fun onDeleteClub() = viewModel.onDeleteClub()
-    fun onConsumeDeletedClubId() = viewModel.onConsumeDeletedClubId()
     fun onUpdateJoinPolicy(joinPolicy: JoinPolicy) = viewModel.onUpdateJoinPolicy(joinPolicy)
     fun onRotateInviteLink() = viewModel.onRotateInviteLink()
     fun onCopyInviteLink(inviteUrl: String) = viewModel.onCopyInviteLink(inviteUrl)
@@ -78,15 +71,7 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState>() {
     fun onRemoveMember(memberId: String, currentMemberId: String) =
         viewModel.onRemoveMember(memberId, currentMemberId)
     fun onLeaveClub() = viewModel.onLeaveClub()
-    fun onConsumeLeftClubId() = viewModel.onConsumeLeftClubId()
     fun onTransferOwnership(newOwnerId: String) = viewModel.onTransferOwnership(newOwnerId)
-
-    // ── Sheets and dialogs ────────────────────────────────────────────────────
-
-    fun onOpenSheet(sheet: ClubDetailsSheet) = viewModel.onOpenSheet(sheet)
-    fun onDismissSheet() = viewModel.onDismissSheet()
-    fun onOpenDialog(dialog: ClubDetailsDialog) = viewModel.onOpenDialog(dialog)
-    fun onDismissDialog() = viewModel.onDismissDialog()
 
     // ── Date helpers ──────────────────────────────────────────────────────────
 

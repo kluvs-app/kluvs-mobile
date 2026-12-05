@@ -11,7 +11,8 @@ discussion, the reading log, and sign-out.
 ## Key Components
 
 - **`MeViewModel`**: `state: StateFlow<MeState>`; `loadUserData(userId)`, `refresh()`,
-  `onSaveProgress(...)`, reading-log and sign-out dialog intents.
+  `onSaveProgress(...)`, `onSignOutDialogConfirmed()`. Its sheets and dialogs are `MeModal`
+  cases, opened and closed through the base's `activeModal`.
 - **UseCases** (`domain/`):
   - `GetCurrentUserProfileUseCase`: profile with formatted join date and avatar URL
   - `GetUserStatisticsUseCase`: clubs count and books read

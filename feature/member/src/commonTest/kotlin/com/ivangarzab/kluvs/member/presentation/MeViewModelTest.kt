@@ -19,12 +19,17 @@ import com.ivangarzab.kluvs.model.ReadingLog
 import com.ivangarzab.kluvs.model.ReadingLogEntry
 import com.ivangarzab.kluvs.model.ReadingProgress
 import com.ivangarzab.kluvs.model.Session
+import com.ivangarzab.kluvs.model.Discussion
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.database.dao.BookDao
 import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
+import com.ivangarzab.kluvs.database.dao.DiscussionDetailDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
 import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
@@ -62,6 +67,9 @@ import kotlin.test.assertNotNull
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -90,10 +98,13 @@ class MeViewModelTest {
 
     private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
+    private val navigator = Navigator()
 
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // BaseViewModel gets its Navigator from Koin
+        startKoin { modules(module { single { navigator } }) }
         memberRepository = mock<MemberRepository>()
         clubRepository = mock<ClubRepository>()
         sessionRepository = mock<SessionRepository>()
@@ -114,6 +125,7 @@ class MeViewModelTest {
         val progressDao = mock<ProgressDao>()
         val discussionNoteDao = mock<DiscussionNoteDao>()
         val discussionAttendanceDao = mock<DiscussionAttendanceDao>()
+        val discussionDetailDao = mock<DiscussionDetailDao>()
 
         database = mock<KluvsDatabase>()
         every { database.clubDao() } returns clubDao
@@ -128,6 +140,7 @@ class MeViewModelTest {
         every { database.progressDao() } returns progressDao
         every { database.discussionNoteDao() } returns discussionNoteDao
         every { database.discussionAttendanceDao() } returns discussionAttendanceDao
+        every { database.discussionDetailDao() } returns discussionDetailDao
 
         // Mock the suspend delete methods to return Unit
         everySuspend { clubDao.deleteAll() } returns Unit
@@ -144,6 +157,8 @@ class MeViewModelTest {
         everySuspend { progressDao.deleteAllQueries() } returns Unit
         everySuspend { discussionNoteDao.deleteAll() } returns Unit
         everySuspend { discussionAttendanceDao.deleteAll() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllDetails() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllResponses() } returns Unit
 
         // Use REAL UseCases with mocked repositories
         getCurrentUserProfile = GetCurrentUserProfileUseCase(memberRepository, formatDateTime, avatarRepository)
@@ -169,6 +184,7 @@ class MeViewModelTest {
 
     @AfterTest
     fun tearDown() {
+        stopKoin()
         Dispatchers.resetMain()
     }
 
@@ -352,18 +368,41 @@ class MeViewModelTest {
     }
 
     @Test
-    fun `onDiscussionDeleted reloads the member data then confirms the delete`() = runTest {
-        val effects = collectScreenEffects()
+    fun `onUpNextClicked opens the next discussion in its club`() = runTest {
+        val commands = collectNavCommands()
         val userId = "user-123"
-        val member = Member(id = "member-1", userId = userId, name = "Alice", booksRead = 5, clubs = emptyList())
-        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        val club = Club(id = "club-1", name = "Fantasy Readers")
+        val discussion = Discussion(id = "d1", title = "Chapters 1-5", date = LocalDateTime(2099, 1, 1, 19, 0))
+        val session = Session(
+            id = "s1", clubId = "club-1", book = Book("book-1", "The Hobbit", "Tolkien", null, 1937, null),
+            dueDate = null, discussions = listOf(discussion)
+        )
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns
+            Result.success(Member(id = "member-1", userId = userId, name = "Alice", booksRead = 0, clubs = listOf(club)))
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(club.copy(activeSession = session))
         viewModel.loadUserData(userId)
-        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member.copy(name = "Alice B"))
 
-        viewModel.onDiscussionDeleted()
+        viewModel.onUpNextClicked()
 
-        assertEquals("Alice B", viewModel.state.value.profile?.name)
-        assertEquals(SnackbarTone.SUCCESS, effects.singleSnackbar().tone)
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.Discussion("club-1", "d1"))), commands)
+    }
+
+    @Test
+    fun `onUpNextClicked does nothing with no discussion up next`() = runTest {
+        val commands = collectNavCommands()
+
+        viewModel.onUpNextClicked()
+
+        assertTrue(commands.isEmpty())
+    }
+
+    @Test
+    fun `onSettingsClicked opens Settings`() = runTest {
+        val commands = collectNavCommands()
+
+        viewModel.onSettingsClicked()
+
+        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.Settings)), commands)
     }
 
     @Test
@@ -482,7 +521,7 @@ class MeViewModelTest {
         )
         everySuspend { progressRepository.createProgress(any(), any(), any(), any(), any()) } returns Result.success(updatedProgress)
 
-        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+        viewModel.onOpenModal(MeSheet.UpdateProgress("s1"))
 
         // When
         viewModel.onSaveProgress("s1", ProgressType.PAGE, 100, null, false)
@@ -491,7 +530,7 @@ class MeViewModelTest {
         val item = viewModel.state.value.shelf.first { it.sessionId == "s1" }
         assertEquals("p1", item.ownProgress?.progressId)
         assertEquals("100 of 200 pages", item.ownProgress?.label)
-        assertNull(viewModel.state.value.activeSheet, "A successful save closes the progress sheet")
+        assertNull(viewModel.activeModal.value, "A successful save closes the progress sheet")
     }
 
     @Test
@@ -506,11 +545,11 @@ class MeViewModelTest {
         viewModel.loadUserData(userId)
         everySuspend { progressRepository.createProgress(any(), any(), any(), any(), any()) } returns
             Result.failure(AppError.Timeout)
-        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+        viewModel.onOpenModal(MeSheet.UpdateProgress("s1"))
 
         viewModel.onSaveProgress("s1", ProgressType.PAGE, 100, null, false)
 
-        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.state.value.activeSheet)
+        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.activeModal.value)
         assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
     }
 
@@ -533,40 +572,40 @@ class MeViewModelTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.success(log)
 
         // When
-        viewModel.onOpenSheet(MeSheet.ReadingLog)
+        viewModel.onOpenModal(MeSheet.ReadingLog)
 
         // Then
         val state = viewModel.state.value
-        assertEquals(MeSheet.ReadingLog, state.activeSheet)
+        assertEquals(MeSheet.ReadingLog, viewModel.activeModal.value)
         assertEquals(log, state.readingLog)
         assertFalse(state.isReadingLogLoading)
     }
 
     @Test
-    fun `onDismissSheet hides the reading log`() = runTest {
+    fun `onDismissModal hides the reading log`() = runTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.success(ReadingLog(emptyList(), emptyList()))
-        viewModel.onOpenSheet(MeSheet.ReadingLog)
+        viewModel.onOpenModal(MeSheet.ReadingLog)
 
-        viewModel.onDismissSheet()
+        viewModel.onDismissModal()
 
-        assertNull(viewModel.state.value.activeSheet)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
     fun `opening the progress sheet does not load the reading log`() = runTest {
-        viewModel.onOpenSheet(MeSheet.UpdateProgress("s1"))
+        viewModel.onOpenModal(MeSheet.UpdateProgress("s1"))
 
-        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.state.value.activeSheet)
+        assertEquals(MeSheet.UpdateProgress("s1"), viewModel.activeModal.value)
         verifySuspend(VerifyMode.not) { sessionRepository.getReadingLog() }
     }
 
     @Test
-    fun `onOpenDialog shows the sign-out confirmation and onDismissDialog hides it`() = runTest {
-        viewModel.onOpenDialog(MeDialog.SignOut)
-        assertEquals(MeDialog.SignOut, viewModel.state.value.activeDialog)
+    fun `onOpenModal shows the sign-out confirmation and onDismissModal hides it`() = runTest {
+        viewModel.onOpenModal(MeDialog.SignOut)
+        assertEquals(MeDialog.SignOut, viewModel.activeModal.value)
 
-        viewModel.onDismissDialog()
-        assertNull(viewModel.state.value.activeDialog)
+        viewModel.onDismissModal()
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
@@ -576,7 +615,7 @@ class MeViewModelTest {
         everySuspend { sessionRepository.getReadingLog() } returns Result.failure(AppError.Timeout)
 
         // When
-        viewModel.onOpenSheet(MeSheet.ReadingLog)
+        viewModel.onOpenModal(MeSheet.ReadingLog)
 
         // Then
         assertEquals(ScreenEffect.ShowSnackbar.error("That took too long. Please try again."), effects.single())
@@ -626,6 +665,13 @@ class MeViewModelTest {
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */
+    /** Collects every navigation command sent from here on. */
+    private fun TestScope.collectNavCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
+    }
+
     private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
         val effects = mutableListOf<ScreenEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(effects) }

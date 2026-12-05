@@ -7,21 +7,11 @@
 import Swift
 import Shared
 
-enum ClubScreenState {
-    case loading
-    case error(Shared.DisplayError)
-    case empty
-    case content
-}
-
 @MainActor
 class ClubDetailsViewModelWrapper: ObservableObject {
-    @Published var screenState: ClubScreenState = .loading
     @Published var isLoading: Bool = false
-    /// A load failure, for the club list (via `screenState`) or the selected club's own data.
+    /// A failure loading the club's own data.
     @Published var error: Shared.DisplayError? = nil
-    @Published var availableClubs: [Shared.ClubListItem] = []
-    @Published var selectedClubId: String? = nil
     @Published var clubDetails: Shared.ClubDetails? = nil
     @Published var activeSession: Shared.ActiveSessionDetails? = nil
     @Published var ownProgress: Shared.OwnProgressInfo? = nil
@@ -29,9 +19,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var currentMemberId: String? = nil
     @Published var userRole: Shared.Role? = nil
     @Published var isOperationInProgress: Bool = false
-    @Published var createdClubId: String? = nil
-    @Published var deletedClubId: String? = nil
-    @Published var leftClubId: String? = nil
     /// ISO-8601 string for the active session's due date, or nil if none.
     @Published var sessionDueDateIso: String? = nil
 
@@ -43,9 +30,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     @Published var selectedBook: Shared.Book? = nil
     @Published var isRegisteringBook: Bool = false
 
-    // Sheets and dialogs — owned by the shared ViewModel, see ClubDetailsState.activeSheet
-    @Published var activeSheet: Shared.ClubDetailsSheet? = nil
-    @Published var activeDialog: Shared.ClubDetailsDialog? = nil
+    // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
+    @Published var activeModal: Shared.ClubDetailsModal? = nil
 
     private let helper: ClubDetailsViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -61,16 +47,8 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         let stateCancellable = helper.observeState { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self else { return }
-                self.screenState = {
-                    if !state.availableClubs.isEmpty { return .content }
-                    if state.isLoading { return .loading }
-                    if let error = state.error { return .error(error) }
-                    return .empty
-                }()
                 self.isLoading = state.isLoading
                 self.error = state.error
-                self.availableClubs = state.availableClubs
-                self.selectedClubId = state.selectedClubId
                 self.clubDetails = state.currentClubDetails
                 self.activeSession = state.activeSession
                 self.ownProgress = state.ownProgress
@@ -78,9 +56,6 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.currentMemberId = state.currentMemberId
                 self.userRole = state.userRole
                 self.isOperationInProgress = state.isOperationInProgress
-                self.createdClubId = state.createdClubId
-                self.deletedClubId = state.deletedClubId
-                self.leftClubId = state.leftClubId
                 self.sessionDueDateIso = self.helper.localDateTimeToIso(dateTime: state.activeSession?.rawDueDate)
                 self.bookSearchQuery = state.bookSearchQuery
                 self.bookSearchResults = state.bookSearchResults
@@ -88,26 +63,25 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.bookSearchError = state.bookSearchError
                 self.selectedBook = state.selectedBook
                 self.isRegisteringBook = state.isRegisteringBook
-                self.activeSheet = state.activeSheet
-                self.activeDialog = state.activeDialog
             }
         }
         cancellables.append(stateCancellable)
+
+        let modalCancellable = helper.observeModal { [weak self] modal in
+            Task { @MainActor [weak self] in
+                self?.activeModal = modal
+            }
+        }
+        cancellables.append(modalCancellable)
     }
 
-    func loadUserClubs(userId: String, forceRefresh: Bool = false) { helper.loadUserClubs(userId: userId, forceRefresh: forceRefresh) }
-    func loadClubData(clubId: String) { helper.loadClubData(clubId: clubId) }
-    func selectClub(clubId: String) { helper.selectClub(clubId: clubId) }
+    func load(clubId: String) { helper.load(clubId: clubId) }
     func refresh(forceRefresh: Bool = false) { helper.refresh(forceRefresh: forceRefresh) }
-    func onDiscussionDeleted() { helper.onDiscussionDeleted() }
-
-    func onCreateClub(userId: String, name: String) { helper.onCreateClub(userId: userId, name: name) }
-    func onConsumeCreatedClubId() { helper.onConsumeCreatedClubId() }
+    func onDiscussionClicked(_ discussionId: String) { helper.onDiscussionClicked(discussionId: discussionId) }
 
     // General tab
     func onUpdateClubName(_ newName: String) { helper.onUpdateClubName(newName: newName) }
     func onDeleteClub() { helper.onDeleteClub() }
-    func onConsumeDeletedClubId() { helper.onConsumeDeletedClubId() }
     func onUpdateJoinPolicy(_ joinPolicy: Shared.JoinPolicy) { helper.onUpdateJoinPolicy(joinPolicy: joinPolicy) }
     func onRotateInviteLink() { helper.onRotateInviteLink() }
     func onCopyInviteLink(_ inviteUrl: String) { helper.onCopyInviteLink(inviteUrl: inviteUrl) }
@@ -164,14 +138,12 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         helper.onRemoveMember(memberId: memberId, currentMemberId: currentMemberId)
     }
     func onLeaveClub() { helper.onLeaveClub() }
-    func onConsumeLeftClubId() { helper.onConsumeLeftClubId() }
     func onTransferOwnership(newOwnerId: String) { helper.onTransferOwnership(newOwnerId: newOwnerId) }
 
     // Sheets and dialogs
-    func onOpenSheet(_ sheet: Shared.ClubDetailsSheet) { helper.onOpenSheet(sheet: sheet) }
-    func onDismissSheet() { helper.onDismissSheet() }
-    func onOpenDialog(_ dialog: Shared.ClubDetailsDialog) { helper.onOpenDialog(dialog: dialog) }
-    func onDismissDialog() { helper.onDismissDialog() }
+    func onOpenModal(_ modal: Shared.ClubDetailsModal) { helper.onOpenModal(modal: modal) }
+    func onDismissModal() { helper.onDismissModal() }
+    func onBackClicked() { helper.onBackClicked() }
 
     deinit {
         cancellables.forEach { $0.close() }

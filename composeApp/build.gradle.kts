@@ -7,6 +7,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Navigation 3 saves its back stack keys with kotlinx.serialization
+    alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.googleServices)
     alias(libs.plugins.firebaseAppDistribution)
 }
@@ -29,6 +31,9 @@ kotlin {
             // MainActivity uses koin-android's `by inject()` to grab PendingJoinCoordinator
             // for deep link intents that arrive before any composition exists.
             implementation(libs.koin.android)
+            implementation(libs.androidx.navigation3.runtime)
+            implementation(libs.androidx.navigation3.ui)
+            implementation(libs.androidx.lifecycle.viewmodel.navigation3)
         }
         androidInstrumentedTest.dependencies {
             implementation(libs.androidx.test.junit)
@@ -45,8 +50,6 @@ kotlin {
             implementation(compose.components.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
-            implementation(libs.androidx.navigation)
-            implementation(libs.androidx.navigation.compose)
             implementation(libs.kotlinx.datetime)
             implementation(libs.koin)
             implementation(libs.koin.compose)
@@ -88,8 +91,8 @@ android {
         applicationId = "com.ivangarzab.kluvs"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 11
-        versionName = "0.1.1"
+        versionCode = 12
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Host this build claims for invite App Links (see AndroidManifest.xml). Keyed off the

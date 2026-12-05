@@ -62,6 +62,7 @@ class BooksViewModelWrapper: ObservableObject {
     }
 
     func loadShelf(forceRefresh: Bool = false) { helper.loadShelf(forceRefresh: forceRefresh) }
+    func onBookClicked(_ book: Shared.Book) { helper.onBookClicked(book: book) }
     func onQueryChange(_ query: String) { helper.onQueryChange(query: query) }
     func search(_ query: String) { helper.search(query: query) }
     func loadMoreSearchResults() { helper.loadMoreSearchResults() }

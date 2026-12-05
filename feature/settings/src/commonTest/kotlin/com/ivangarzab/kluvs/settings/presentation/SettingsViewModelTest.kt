@@ -10,6 +10,7 @@ import com.ivangarzab.kluvs.database.dao.BookDao
 import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
+import com.ivangarzab.kluvs.database.dao.DiscussionDetailDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
 import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
@@ -115,6 +116,7 @@ class SettingsViewModelTest {
         val progressDao = mock<ProgressDao>()
         val discussionNoteDao = mock<DiscussionNoteDao>()
         val discussionAttendanceDao = mock<DiscussionAttendanceDao>()
+        val discussionDetailDao = mock<DiscussionDetailDao>()
 
         database = mock<KluvsDatabase>()
         every { database.clubDao() } returns clubDao
@@ -129,6 +131,7 @@ class SettingsViewModelTest {
         every { database.progressDao() } returns progressDao
         every { database.discussionNoteDao() } returns discussionNoteDao
         every { database.discussionAttendanceDao() } returns discussionAttendanceDao
+        every { database.discussionDetailDao() } returns discussionDetailDao
 
         everySuspend { clubDao.deleteAll() } returns Unit
         everySuspend { serverDao.deleteAll() } returns Unit
@@ -144,6 +147,8 @@ class SettingsViewModelTest {
         everySuspend { progressDao.deleteAllQueries() } returns Unit
         everySuspend { discussionNoteDao.deleteAll() } returns Unit
         everySuspend { discussionAttendanceDao.deleteAll() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllDetails() } returns Unit
+        everySuspend { discussionDetailDao.deleteAllResponses() } returns Unit
 
         getEditableProfile = GetEditableProfileUseCase(memberRepository, avatarRepository)
         updateUserProfile = UpdateUserProfileUseCase(memberRepository)
@@ -488,7 +493,7 @@ class SettingsViewModelTest {
         val effects = collectScreenEffects()
         // Given
         everySuspend { authRepository.changePassword("newSecurePass123") } returns Result.success(Unit)
-        viewModel.onOpenSheet(SettingsSheet.ChangePassword)
+        viewModel.onOpenModal(SettingsSheet.ChangePassword)
         viewModel.onNewPasswordFieldChanged("newSecurePass123")
         viewModel.onConfirmPasswordFieldChanged("newSecurePass123")
 
@@ -502,7 +507,7 @@ class SettingsViewModelTest {
         assertNull(state.changePasswordGeneralError)
         assertEquals("", state.newPasswordField)
         assertEquals("", state.confirmPasswordField)
-        assertNull(state.activeSheet, "A successful change closes the sheet")
+        assertNull(viewModel.activeModal.value, "A successful change closes the sheet")
     }
 
     @Test
@@ -556,7 +561,7 @@ class SettingsViewModelTest {
         viewModel.onNewPasswordFieldChanged("newSecurePass123")
         viewModel.onConfirmPasswordFieldChanged("newSecurePass123")
 
-        viewModel.onOpenSheet(SettingsSheet.ChangePassword)
+        viewModel.onOpenModal(SettingsSheet.ChangePassword)
 
         // When
         viewModel.onSubmitChangePassword()
@@ -566,24 +571,24 @@ class SettingsViewModelTest {
         assertFalse(state.isChangingPassword)
         assertTrue(effects.isEmpty())
         assertEquals(AuthError.WeakPassword, state.changePasswordGeneralError)
-        assertEquals(SettingsSheet.ChangePassword, state.activeSheet, "A failed change leaves the sheet open")
+        assertEquals(SettingsSheet.ChangePassword, viewModel.activeModal.value, "A failed change leaves the sheet open")
     }
 
     @Test
     fun `dismissing Change Password resets its fields and errors`() = runTest {
         // Given
-        viewModel.onOpenSheet(SettingsSheet.ChangePassword)
+        viewModel.onOpenModal(SettingsSheet.ChangePassword)
         viewModel.onNewPasswordFieldChanged("abc")
         viewModel.onConfirmPasswordFieldChanged("abc")
         viewModel.onSubmitChangePassword()
         assertTrue(viewModel.state.value.newPasswordError != null)
 
         // When
-        viewModel.onDismissSheet()
+        viewModel.onDismissModal()
 
         // Then
         val state = viewModel.state.value
-        assertNull(state.activeSheet)
+        assertNull(viewModel.activeModal.value)
         assertEquals("", state.newPasswordField)
         assertEquals("", state.confirmPasswordField)
         assertNull(state.newPasswordError)
@@ -596,33 +601,33 @@ class SettingsViewModelTest {
     // ========================================
 
     @Test
-    fun `onOpenDialog opens the delete account confirmation`() = runTest {
+    fun `onOpenModal opens the delete account confirmation`() = runTest {
         // When
-        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
+        viewModel.onOpenModal(SettingsDialog.DeleteAccount)
 
         // Then
-        assertEquals(SettingsDialog.DeleteAccount, viewModel.state.value.activeDialog)
+        assertEquals(SettingsDialog.DeleteAccount, viewModel.activeModal.value)
     }
 
     @Test
-    fun `onDismissDialog closes the delete account confirmation`() = runTest {
+    fun `onDismissModal closes the delete account confirmation`() = runTest {
         // Given
-        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
+        viewModel.onOpenModal(SettingsDialog.DeleteAccount)
 
         // When
-        viewModel.onDismissDialog()
+        viewModel.onDismissModal()
 
         // Then
-        assertNull(viewModel.state.value.activeDialog)
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
     fun `the credits sheet opens and dismisses`() = runTest {
-        viewModel.onOpenSheet(SettingsSheet.Credits)
-        assertEquals(SettingsSheet.Credits, viewModel.state.value.activeSheet)
+        viewModel.onOpenModal(SettingsSheet.Credits)
+        assertEquals(SettingsSheet.Credits, viewModel.activeModal.value)
 
-        viewModel.onDismissSheet()
-        assertNull(viewModel.state.value.activeSheet)
+        viewModel.onDismissModal()
+        assertNull(viewModel.activeModal.value)
     }
 
     @Test
@@ -641,7 +646,7 @@ class SettingsViewModelTest {
         // Given: profile loaded and deletion succeeds
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
-        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
+        viewModel.onOpenModal(SettingsDialog.DeleteAccount)
         everySuspend { memberRepository.deleteMember(memberId) } returns Result.success("Account deleted")
         everySuspend { authRepository.signOut() } returns Result.success(Unit)
 
@@ -651,7 +656,7 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isDeletingAccount)
-        assertNull(state.activeDialog)
+        assertNull(viewModel.activeModal.value)
         assertTrue(effects.isEmpty())
         verifySuspend { memberRepository.deleteMember(memberId) }
         verifySuspend { authRepository.signOut() }
@@ -663,7 +668,7 @@ class SettingsViewModelTest {
         // Given: profile loaded, deletion fails, and the account still exists
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
-        viewModel.onOpenDialog(SettingsDialog.DeleteAccount)
+        viewModel.onOpenModal(SettingsDialog.DeleteAccount)
         everySuspend {
             memberRepository.deleteMember(memberId)
         } returns Result.failure(Exception("Deletion failed"))
@@ -675,7 +680,7 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isDeletingAccount)
-        assertNull(state.activeDialog)
+        assertNull(viewModel.activeModal.value)
         assertEquals(SnackbarTone.DANGER, effects.singleSnackbar().tone)
         verifySuspend(mode = VerifyMode.not) { authRepository.signOut() }
     }

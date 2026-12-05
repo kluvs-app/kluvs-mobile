@@ -16,8 +16,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -31,14 +29,12 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.auth.presentation.AuthMode
 import com.ivangarzab.kluvs.auth.presentation.AuthScreenState
-import com.ivangarzab.kluvs.auth.presentation.LoginNavigation
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.contentDarkPrimary
 import com.ivangarzab.kluvs.designsystem.theme.providerDiscordBg
 import com.ivangarzab.kluvs.designsystem.theme.providerGoogleBg
 import com.ivangarzab.kluvs.designsystem.theme.providerGoogleText
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.fields.PasswordField
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
@@ -52,17 +48,18 @@ fun AuthFormContent(
     modifier: Modifier = Modifier,
     mode: AuthMode,
     state: AuthScreenState,
-    snackbarHostState: SnackbarHostState,
     onEmailFieldChange: (String) -> Unit,
     onPasswordFieldChange: (String) -> Unit,
     onConfirmPasswordFieldChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onOAuthSignIn: (AuthProvider) -> Unit,
-    onNavigate: (LoginNavigation) -> Unit,
+    /** Login's "Forgot password?" link. */
+    onForgotPassword: () -> Unit,
+    /** The footer link to the other mode: Sign up on Login, Sign in on Sign up. */
+    onSwitchMode: () -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { KluvsSnackbar(it) }) },
     ) { paddingValues ->
         Column(
             modifier = modifier
@@ -85,7 +82,7 @@ fun AuthFormContent(
 
             SocialButton(
                 text = stringResource(R.string.continue_with_discord),
-                icon = IconType.Discord,
+                icon = IconType.BrandDiscord,
                 iconSize = 20.dp,
                 backgroundColor = providerDiscordBg,
                 textColor = contentDarkPrimary,
@@ -96,7 +93,7 @@ fun AuthFormContent(
 
             SocialButton(
                 text = stringResource(R.string.continue_with_google),
-                icon = IconType.Google,
+                icon = IconType.BrandGoogle,
                 iconSize = 20.dp,
                 backgroundColor = providerGoogleBg,
                 textColor = providerGoogleText,
@@ -185,7 +182,7 @@ fun AuthFormContent(
                 TextButton(
                     modifier = Modifier.align(Alignment.End),
                     text = stringResource(R.string.forgot_password),
-                    onClick = { onNavigate(LoginNavigation.ForgetPassword) },
+                    onClick = onForgotPassword,
                     emphasized = true,
                 )
             } else {
@@ -222,15 +219,7 @@ fun AuthFormContent(
                 Text(
                     modifier = Modifier
                         .clickable(
-                            onClick = {
-                                onNavigate(
-                                    if (mode == AuthMode.LOGIN) {
-                                        LoginNavigation.SignUp
-                                    } else {
-                                        LoginNavigation.SignIn
-                                    }
-                                )
-                            }
+                            onClick = onSwitchMode
                         ),
                     text = if (mode == AuthMode.LOGIN) {
                         stringResource(R.string.sign_up)
@@ -258,13 +247,13 @@ fun Preview_LoginScreen() = KluvsTheme {
             .fillMaxSize(),
         mode = AuthMode.LOGIN,
         state = AuthScreenState(),
-        snackbarHostState = remember { SnackbarHostState() },
         onEmailFieldChange = { _ -> },
         onPasswordFieldChange = { _ -> },
         onConfirmPasswordFieldChange = { _ -> },
         onOAuthSignIn = { _ -> },
         onSubmit = { },
-        onNavigate = { _ -> },
+        onForgotPassword = { },
+        onSwitchMode = { },
     )
 }
 
@@ -277,12 +266,12 @@ fun Preview_SignupScreen() = KluvsTheme {
             .fillMaxSize(),
         mode = AuthMode.SIGNUP,
         state = AuthScreenState(),
-        snackbarHostState = remember { SnackbarHostState() },
         onEmailFieldChange = { _ -> },
         onPasswordFieldChange = { _ -> },
         onConfirmPasswordFieldChange = { _ -> },
         onOAuthSignIn = { _ -> },
         onSubmit = { },
-        onNavigate = { _ -> },
+        onForgotPassword = { },
+        onSwitchMode = { },
     )
 }

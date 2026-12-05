@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.join.di
 
+import com.ivangarzab.kluvs.join.domain.JoinAfterSignInUseCase
 import com.ivangarzab.kluvs.join.domain.JoinClubUseCase
 import com.ivangarzab.kluvs.join.domain.ObserveIsAuthenticatedUseCase
 import com.ivangarzab.kluvs.join.domain.PreviewInviteUseCase
@@ -12,6 +13,7 @@ val joinFeatureModule = module {
     factoryOf(::PreviewInviteUseCase)
     factoryOf(::JoinClubUseCase)
     factoryOf(::ObserveIsAuthenticatedUseCase)
+    factoryOf(::JoinAfterSignInUseCase)
 
     // ViewModels
     factoryOf(::JoinViewModel)

@@ -6,15 +6,15 @@ private struct IDWrapper: Identifiable {
     let id: String
 }
 
-/// SwiftUI bindings over the shared ViewModel's `activeSheet` / `activeDialog`. The ViewModel
+/// SwiftUI bindings over the shared ViewModel's `activeModal`. The ViewModel
 /// decides what's open; a sheet the user closes (Cancel, drag, scrim tap) reports back through
-/// `onDismissSheet()`.
+/// `onDismissModal()`.
 private extension ClubDetailsViewModelWrapper {
     /// Shown while `sheet` is the open one.
     func isShowing(_ sheet: Shared.ClubDetailsSheet) -> Binding<Bool> {
         Binding(
-            get: { self.activeSheet == sheet },
-            set: { if !$0 { self.onDismissSheet() } }
+            get: { self.activeModal == sheet },
+            set: { if !$0 { self.onDismissModal() } }
         )
     }
 
@@ -22,15 +22,25 @@ private extension ClubDetailsViewModelWrapper {
     /// `T` is open.
     func sheetItem<T: Shared.ClubDetailsSheet>(_ type: T.Type, id: @escaping (T) -> String) -> Binding<IDWrapper?> {
         Binding(
-            get: { (self.activeSheet as? T).map { IDWrapper(id: id($0)) } },
-            set: { if $0 == nil { self.onDismissSheet() } }
+            get: { (self.activeModal as? T).map { IDWrapper(id: id($0)) } },
+            set: { if $0 == nil { self.onDismissModal() } }
         )
     }
 
     /// Shown while a dialog of type `T` is open. Read-only: Cancel and scrim taps go through
     /// `onDismiss`, and confirming calls an action that closes the dialog itself.
     func isShowing<T: Shared.ClubDetailsDialog>(_ type: T.Type) -> Binding<Bool> {
-        Binding(get: { self.activeDialog is T }, set: { _ in })
+        Binding(get: { self.activeModal is T }, set: { _ in })
+    }
+}
+
+private extension ClubsViewModelWrapper {
+    /// Shown while `sheet` is the open one.
+    func isShowing(_ sheet: Shared.ClubsSheet) -> Binding<Bool> {
+        Binding(
+            get: { self.activeModal == sheet },
+            set: { if !$0 { self.onDismissModal() } }
+        )
     }
 }
 
@@ -39,24 +49,12 @@ func formatPercent(_ value: Float) -> String {
     value == value.rounded() ? String(Int(value)) : String(value)
 }
 
-/// Entry point for the Clubs tab: owns list -> detail navigation (mirrors web's
-/// `/clubs` -> `/clubs/:id`) and the single `ClubDetailsViewModelWrapper` shared
-/// across both, matching Android's `ClubsScreen`.
+/// The Clubs tab's first screen: the club list, matching Android's `ClubsScreen`. Runs on
+/// `ClubsViewModelWrapper`; a club opens through its ViewModel, on the Clubs tab's stack.
 struct ClubsView: View {
     let userId: String
-    var initialClubId: String? = nil
-    /// Unused today — "Join with a code" now opens a local `JoinFields` bottom sheet instead
-    /// (matches Android's move away from a full-screen nav destination). Kept wired from
-    /// `ContentView` for the not-yet-built deep-link case (tapping a raw invite URL while
-    /// signed out needs a full screen to land on before auth resolves), same reasoning as
-    /// Android's still-registered-but-unused `JoinScreen` route.
-    var onNavigateToJoin: () -> Void = {}
-    @StateObject private var viewModel = ClubDetailsViewModelWrapper()
+    @StateObject private var viewModel = ClubsViewModelWrapper()
     @StateObject private var joinViewModel = JoinViewModelWrapper()
-    @State private var path = NavigationPath()
-    /// Set when the Discussion screen deletes its discussion; handled once the club is back on
-    /// screen, so its snackbar listener is attached again.
-    @State private var discussionWasDeleted = false
     @State private var newClubName = ""
 
     private var isEmptyScreenState: Bool {
@@ -65,119 +63,89 @@ struct ClubsView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                // Always rendered, matching Android's ClubsListScreen - the header must not
-                // disappear during loading/error/empty, only the content below it changes.
-                TopAppBar(header: "Your", title: "Kluvs") {
-                    // Empty state already shows its own "Join with a code" button.
-                    if !isEmptyScreenState {
-                        OutlinedButton(text: "Join with a code", action: { viewModel.onOpenSheet(ClubDetailsSheet.JoinClub.shared) })
-                    }
+        VStack(spacing: 0) {
+            // Always rendered, matching Android's ClubsListScreen - the header must not
+            // disappear during loading/error/empty, only the content below it changes.
+            TopAppBar(header: "Your", title: "Kluvs") {
+                // Empty state already shows its own "Join with a code" button.
+                if !isEmptyScreenState {
+                    OutlinedButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
                 }
+            }
 
-                Group {
-                    switch viewModel.screenState {
-                    case .loading:
-                        ClubsListSkeleton()
-                    case .error(let error):
-                        ErrorView(error: error, onRetry: {
-                            viewModel.loadUserClubs(userId: userId)
-                        })
-                    case .empty:
-                        ZStack(alignment: .bottomTrailing) {
-                            EmptyState(
-                                heading: "No clubs yet.",
-                                body: "Join a club or start your own to get things going.",
-                                illustration: .emptyClubs
-                            ) {
-                                SecondaryButton(text: "Join with a code", action: { viewModel.onOpenSheet(ClubDetailsSheet.JoinClub.shared) })
-                            }
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                            ClubsFAB(action: {
-                                newClubName = ""
-                                viewModel.onOpenSheet(ClubDetailsSheet.CreateClub.shared)
-                            })
+            Group {
+                switch viewModel.screenState {
+                case .loading:
+                    ClubsListSkeleton()
+                case .error(let error):
+                    ErrorView(error: error, onRetry: {
+                        viewModel.loadUserClubs(userId: userId)
+                    })
+                case .empty:
+                    ZStack(alignment: .bottomTrailing) {
+                        EmptyState(
+                            heading: "No clubs yet.",
+                            body: "Join a club or start your own to get things going.",
+                            illustration: .emptyClubs
+                        ) {
+                            SecondaryButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
                         }
-                    case .content:
-                        ClubsListView(
-                            clubs: viewModel.availableClubs,
-                            onClubSelected: { clubId in
-                                viewModel.selectClub(clubId: clubId)
-                                path.append(clubId)
-                            },
-                            onAddClub: {
-                                newClubName = ""
-                                viewModel.onOpenSheet(ClubDetailsSheet.CreateClub.shared)
-                            },
-                            isRefreshing: viewModel.isLoading,
-                            onRefresh: { viewModel.loadUserClubs(userId: userId, forceRefresh: true) }
-                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        ClubsFAB(action: {
+                            newClubName = ""
+                            viewModel.onOpenModal(ClubsSheet.CreateClub.shared)
+                        })
                     }
+                case .content:
+                    ClubsListView(
+                        clubs: viewModel.clubs,
+                        onClubSelected: { clubId in viewModel.onClubClicked(clubId) },
+                        onAddClub: {
+                            newClubName = ""
+                            viewModel.onOpenModal(ClubsSheet.CreateClub.shared)
+                        },
+                        isRefreshing: viewModel.isLoading,
+                        onRefresh: { viewModel.loadUserClubs(userId: userId, forceRefresh: true) }
+                    )
                 }
-            }
-            .navigationDestination(for: String.self) { _ in
-                ClubDetailView(userId: userId, viewModel: viewModel, onOpenDiscussion: { discussionId in
-                    path.append(DiscussionRoute(discussionId: discussionId))
-                })
-                .onAppear {
-                    if discussionWasDeleted {
-                        discussionWasDeleted = false
-                        viewModel.onDiscussionDeleted()
-                    }
-                }
-            }
-            .navigationDestination(for: DiscussionRoute.self) { route in
-                DiscussionView(discussionId: route.discussionId, onDeleted: { discussionWasDeleted = true })
             }
         }
+        // Runs each time the list comes back on screen, so a club renamed, deleted or left on
+        // its detail screen is up to date here
         .onAppear {
             viewModel.loadUserClubs(userId: userId)
         }
-        .onChange(of: viewModel.createdClubId) { _, newValue in
-            if let clubId = newValue {
-                viewModel.selectClub(clubId: clubId)
-                path.append(clubId)
-                viewModel.onConsumeCreatedClubId()
-            }
-        }
-        .onChange(of: initialClubId) { _, newValue in
-            if let clubId = newValue {
-                viewModel.selectClub(clubId: clubId)
-                path.append(clubId)
-            }
-        }
+        .screenEffects(viewModel.screenEffectSource)
         .onChange(of: joinViewModel.joinedClubId) { _, newValue in
             if let clubId = newValue {
                 joinViewModel.onConsumeJoinedClubId()
-                // Joining runs in JoinViewModel, so this screen closes the sheet itself once it reports back
-                viewModel.onDismissSheet()
-                viewModel.selectClub(clubId: clubId)
-                path.append(clubId)
+                // Joining runs in JoinViewModel; the list's ViewModel owns the sheet, closes it
+                // and opens the club
+                viewModel.onClubJoined(clubId)
             }
         }
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.JoinClub.shared), header: "Join with a Code") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.JoinClub.shared), header: "Join with a Code") {
             JoinFields(viewModel: joinViewModel)
         } footer: {
             let hasPreview = joinViewModel.preview != nil
             BottomSheetFooter(
                 actionLabel: hasPreview ? (joinViewModel.isJoining ? "Joining…" : "Join") : "Preview",
                 onAction: hasPreview ? { joinViewModel.onJoinClicked() } : { joinViewModel.previewInvite() },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: hasPreview
                     ? !joinViewModel.isJoining
                     : !joinViewModel.tokenInput.trimmingCharacters(in: .whitespaces).isEmpty && !joinViewModel.isLoadingPreview
             )
         }
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateClub.shared), header: "New Club") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.CreateClub.shared), header: "New Club") {
             CreateClubFields(name: $newClubName)
         } footer: {
             let trimmedName = newClubName.trimmingCharacters(in: .whitespaces)
             BottomSheetFooter(
                 actionLabel: "Create",
                 onAction: { viewModel.onCreateClub(userId: userId, name: trimmedName) },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: !trimmedName.isEmpty
             )
         }
@@ -186,21 +154,21 @@ struct ClubsView: View {
 
 #Preview {
     ClubsView(userId: "1")
+        .environmentObject(RootSnackbars())
 }
 
 // MARK: - Club Detail View
 
-/// The tabbed club detail screen (masthead + Overview/Discussions/Members). Shares
-/// the `ClubDetailsViewModelWrapper` instance owned by `ClubsView`.
-private struct ClubDetailView: View {
+/// The tabbed club detail screen (masthead + Overview/Discussions/Members), loaded from
+/// `clubId` alone. Deleting or leaving the club confirms it and closes the screen.
+struct ClubDetailView: View {
     let userId: String
-    @ObservedObject var viewModel: ClubDetailsViewModelWrapper
-    let onOpenDiscussion: (String) -> Void
+    let clubId: String
+    @StateObject private var viewModel = ClubDetailsViewModelWrapper()
     @State private var selectedTab = 0
-    @Environment(\.dismiss) private var dismiss
 
     // Sheet form fields. Which sheet or dialog is open lives in the shared ViewModel
-    // (`viewModel.activeSheet` / `activeDialog`); only what the user is typing stays here.
+    // (`viewModel.activeModal` / `activeModal`); only what the user is typing stays here.
     @State private var editClubName = ""
     @State private var createSessionHasDueDate = false
     @State private var createSessionDueDate = Date()
@@ -228,7 +196,7 @@ private struct ClubDetailView: View {
     private func openCreateSession() {
         createSessionHasDueDate = false
         createSessionDueDate = Date()
-        viewModel.onOpenSheet(ClubDetailsSheet.CreateSession.shared)
+        viewModel.onOpenModal(ClubDetailsSheet.CreateSession.shared)
     }
 
     private func openProgressSheet() {
@@ -240,14 +208,14 @@ private struct ClubDetailView: View {
         progressPercentText = percentComplete.map { formatPercent($0) } ?? ""
         progressMarkFinished = ownProgress?.isCompleted ?? false
         progressLastAutoTriggerValue = nil
-        viewModel.onOpenSheet(ClubDetailsSheet.UpdateProgress.shared)
+        viewModel.onOpenModal(ClubDetailsSheet.UpdateProgress.shared)
     }
 
     private func openCreateDiscussion() {
         discussionTitle = ""
         discussionLocation = ""
         discussionDate = Date()
-        viewModel.onOpenSheet(ClubDetailsSheet.CreateDiscussion.shared)
+        viewModel.onOpenModal(ClubDetailsSheet.CreateDiscussion.shared)
     }
 
     private func openEditDiscussion(discussionId: String) {
@@ -255,13 +223,13 @@ private struct ClubDetailView: View {
         discussionTitle = discussion?.title ?? ""
         discussionLocation = discussion?.location ?? ""
         discussionDate = viewModel.discussionDateIso(for: discussionId)?.toSwiftDate() ?? Date()
-        viewModel.onOpenSheet(ClubDetailsSheet.EditDiscussion(discussionId: discussionId))
+        viewModel.onOpenModal(ClubDetailsSheet.EditDiscussion(discussionId: discussionId))
     }
 
     private func openEditSession() {
         editSessionHasDueDate = viewModel.sessionDueDateIso != nil
         editSessionDueDate = viewModel.sessionDueDateIso?.toSwiftDate() ?? Date()
-        viewModel.onOpenSheet(ClubDetailsSheet.EditSession.shared)
+        viewModel.onOpenModal(ClubDetailsSheet.EditSession.shared)
     }
 
     var body: some View {
@@ -277,21 +245,21 @@ private struct ClubDetailView: View {
             TopAppBar(
                 header: "Club",
                 title: viewModel.clubDetails?.clubName,
-                onNavigateBack: { dismiss() }
+                onNavigateBack: { viewModel.onBackClicked() }
             ) {
                 if viewModel.userRole != nil {
                     ActionMenu(items: {
                         var items = [
-                            ActionMenuItem(label: "Share", action: { viewModel.onOpenSheet(ClubDetailsSheet.ShareClub.shared) })
+                            ActionMenuItem(label: "Share", action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) })
                         ]
                         if viewModel.userRole == .owner {
                             items.append(ActionMenuItem(label: "Edit", action: {
                                 editClubName = viewModel.clubDetails?.clubName ?? ""
-                                viewModel.onOpenSheet(ClubDetailsSheet.EditClub.shared)
+                                viewModel.onOpenModal(ClubDetailsSheet.EditClub.shared)
                             }))
-                            items.append(ActionMenuItem(label: "Delete", action: { viewModel.onOpenDialog(ClubDetailsDialog.DeleteClub.shared) }, isDestructive: true))
+                            items.append(ActionMenuItem(label: "Delete", action: { viewModel.onOpenModal(ClubDetailsDialog.DeleteClub.shared) }, isDestructive: true))
                         } else {
-                            items.append(ActionMenuItem(label: "Leave Club", action: { viewModel.onOpenDialog(ClubDetailsDialog.LeaveClub.shared) }, isDestructive: true))
+                            items.append(ActionMenuItem(label: "Leave Club", action: { viewModel.onOpenModal(ClubDetailsDialog.LeaveClub.shared) }, isDestructive: true))
                         }
                         return items
                     }())
@@ -300,13 +268,12 @@ private struct ClubDetailView: View {
 
             // Meta row + tab row + tab content are gated together, so the tab row doesn't
             // sit there statically while the rest of the screen is still loading. Gated on
-            // clubDetails alone (not isLoading) - loadClubData's isLoading=true reset runs
-            // inside a coroutine dispatched from selectClub, so there's a brief window right
-            // after navigating in where isLoading can still read false with stale/nil data;
+            // clubDetails alone (not isLoading) - load's isLoading=true reset runs inside a
+            // coroutine dispatched from onAppear, so there's a brief window right after
+            // navigating in where isLoading can still read false with nil data;
             // "do we have this club's data yet" is the more robust question to ask.
             if viewModel.clubDetails == nil {
-                // A club's own data can fail to load while the club list loaded fine; that
-                // failure takes over the content area instead of an endless skeleton.
+                // A failed load takes over the content area instead of an endless skeleton.
                 if !viewModel.isLoading, let error = viewModel.error {
                     ErrorView(error: error, onRetry: { viewModel.refresh() })
                 } else {
@@ -344,7 +311,7 @@ private struct ClubDetailView: View {
                         members: viewModel.members,
                         currentMemberId: viewModel.currentMemberId,
                         onEditSession: { openEditSession() },
-                        onEndSession: { viewModel.onOpenDialog(ClubDetailsDialog.EndSession.shared) },
+                        onEndSession: { viewModel.onOpenModal(ClubDetailsDialog.EndSession.shared) },
                         onUpdateProgress: { openProgressSheet() },
                         onCreateSession: { openCreateSession() },
                         onToggleParticipation: { isReading in
@@ -352,7 +319,7 @@ private struct ClubDetailView: View {
                                 viewModel.onToggleParticipation(memberId: memberId, isReading: isReading)
                             }
                         },
-                        onOpenDiscussion: onOpenDiscussion
+                        onOpenDiscussion: { viewModel.onDiscussionClicked($0) }
                     )
                     .tag(0)
 
@@ -362,8 +329,8 @@ private struct ClubDetailView: View {
                         onCreateSession: { openCreateSession() },
                         onCreateDiscussion: { openCreateDiscussion() },
                         onEditDiscussion: { id in openEditDiscussion(discussionId: id) },
-                        onDeleteDiscussion: { id in viewModel.onOpenDialog(ClubDetailsDialog.DeleteDiscussion(discussionId: id)) },
-                        onOpenDiscussion: onOpenDiscussion
+                        onDeleteDiscussion: { id in viewModel.onOpenModal(ClubDetailsDialog.DeleteDiscussion(discussionId: id)) },
+                        onOpenDiscussion: { viewModel.onDiscussionClicked($0) }
                     )
                     .tag(1)
 
@@ -376,11 +343,11 @@ private struct ClubDetailView: View {
                             let member = viewModel.members.first { $0.memberId == memberId }
                             let assignable: [Shared.Role] = [.admin, .member]
                             selectedRole = assignable.contains(member?.role ?? .member) ? (member?.role ?? .member) : .member
-                            viewModel.onOpenSheet(ClubDetailsSheet.ChangeRole(memberId: memberId))
+                            viewModel.onOpenModal(ClubDetailsSheet.ChangeRole(memberId: memberId))
                         },
-                        onRemoveMember: { memberId in viewModel.onOpenDialog(ClubDetailsDialog.RemoveMember(memberId: memberId)) },
-                        onTransferOwnership: { memberId in viewModel.onOpenDialog(ClubDetailsDialog.TransferOwnership(memberId: memberId)) },
-                        onInviteMember: { viewModel.onOpenSheet(ClubDetailsSheet.ShareClub.shared) }
+                        onRemoveMember: { memberId in viewModel.onOpenModal(ClubDetailsDialog.RemoveMember(memberId: memberId)) },
+                        onTransferOwnership: { memberId in viewModel.onOpenModal(ClubDetailsDialog.TransferOwnership(memberId: memberId)) },
+                        onInviteMember: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) }
                     )
                     .tag(2)
                 }
@@ -395,6 +362,11 @@ private struct ClubDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .screenEffects(viewModel.screenEffectSource)
+        // Runs each time the club comes back on screen, so a discussion deleted on its screen
+        // is gone here
+        .onAppear {
+            viewModel.load(clubId: clubId)
+        }
         // Share club invite link
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ShareClub.shared), header: "Share Club") {
             ShareClubFields(
@@ -414,32 +386,20 @@ private struct ClubDetailView: View {
                 currentName: viewModel.clubDetails?.clubName ?? "",
                 name: $editClubName,
                 onDeleteClub: {
-                    viewModel.onDismissSheet()
-                    viewModel.onOpenDialog(ClubDetailsDialog.DeleteClub.shared)
+                    viewModel.onDismissModal()
+                    viewModel.onOpenModal(ClubDetailsDialog.DeleteClub.shared)
                 }
             )
         } footer: {
             BottomSheetFooter(
                 actionLabel: "Save",
                 onAction: { viewModel.onUpdateClubName(editClubName.trimmingCharacters(in: .whitespaces)) },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: {
                     let trimmed = editClubName.trimmingCharacters(in: .whitespaces)
                     return !trimmed.isEmpty && trimmed != (viewModel.clubDetails?.clubName ?? "")
                 }()
             )
-        }
-        .onChange(of: viewModel.deletedClubId) { _, newValue in
-            if newValue != nil {
-                dismiss()
-                viewModel.onConsumeDeletedClubId()
-            }
-        }
-        .onChange(of: viewModel.leftClubId) { _, newValue in
-            if newValue != nil {
-                dismiss()
-                viewModel.onConsumeLeftClubId()
-            }
         }
         // Create session
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateSession.shared), header: "Create Session") {
@@ -467,7 +427,7 @@ private struct ClubDetailView: View {
                     let resolvedDueDateIso = createSessionHasDueDate ? createSessionDueDate.toIsoString() : nil
                     viewModel.onCreateSession(book: book, dueDateIso: resolvedDueDateIso)
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: viewModel.selectedBook != nil
             )
         }
@@ -486,7 +446,7 @@ private struct ClubDetailView: View {
                     let resolvedDueDateIso = editSessionHasDueDate ? editSessionDueDate.toIsoString() : nil
                     viewModel.onUpdateSession(book: nil, dueDateIso: resolvedDueDateIso)
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: hasChanges
             )
         }
@@ -523,7 +483,7 @@ private struct ClubDetailView: View {
                         : nil
                     viewModel.onSaveProgress(type: progressType, currentPage: page, percentComplete: percent, markFinished: progressMarkFinished)
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: canSave
             )
         }
@@ -546,7 +506,7 @@ private struct ClubDetailView: View {
                         dateIso: discussionDate.toIsoString()
                     )
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: !trimmedTitle.isEmpty
             )
         }
@@ -579,7 +539,7 @@ private struct ClubDetailView: View {
                         dateIso: discussionDate.toIsoString()
                     )
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: !trimmedTitle.isEmpty && hasChanges
             )
         }
@@ -600,7 +560,7 @@ private struct ClubDetailView: View {
                         viewModel.onUpdateMemberRole(memberId: memberId, currentMemberId: mid, newRole: selectedRole)
                     }
                 },
-                onCancel: { viewModel.onDismissSheet() },
+                onCancel: { viewModel.onDismissModal() },
                 actionEnabled: selectedRole != (member?.role ?? .member)
             )
         }
@@ -612,7 +572,7 @@ private struct ClubDetailView: View {
             message: "Are you sure you want to delete \"\(viewModel.clubDetails?.clubName ?? "this club")\"? This action cannot be undone.",
             confirmLabel: "Delete",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeleteClub() }
         )
         // End session confirmation
@@ -628,7 +588,7 @@ private struct ClubDetailView: View {
             }(),
             confirmLabel: "Confirm End",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onEndSession() }
         )
         // Delete discussion confirmation
@@ -638,9 +598,9 @@ private struct ClubDetailView: View {
             message: "Are you sure you want to delete this discussion?",
             confirmLabel: "Delete",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: {
-                if let dialog = viewModel.activeDialog as? ClubDetailsDialog.DeleteDiscussion {
+                if let dialog = viewModel.activeModal as? ClubDetailsDialog.DeleteDiscussion {
                     viewModel.onDeleteDiscussion(discussionId: dialog.discussionId)
                 }
             }
@@ -650,19 +610,19 @@ private struct ClubDetailView: View {
             isPresented: viewModel.isShowing(ClubDetailsDialog.RemoveMember.self),
             title: "Remove Member",
             message: {
-                let memberId = (viewModel.activeDialog as? ClubDetailsDialog.RemoveMember)?.memberId
+                let memberId = (viewModel.activeModal as? ClubDetailsDialog.RemoveMember)?.memberId
                 let memberName = viewModel.members.first { $0.memberId == memberId }?.name ?? "this member"
                 return "Are you sure you want to remove \(memberName) from the club?"
             }(),
             confirmLabel: "Remove",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: {
                 // Without our own member ID there's nothing to send; just close the dialog
-                if let dialog = viewModel.activeDialog as? ClubDetailsDialog.RemoveMember, let mid = currentMemberId {
+                if let dialog = viewModel.activeModal as? ClubDetailsDialog.RemoveMember, let mid = currentMemberId {
                     viewModel.onRemoveMember(memberId: dialog.memberId, currentMemberId: mid)
                 } else {
-                    viewModel.onDismissDialog()
+                    viewModel.onDismissModal()
                 }
             }
         )
@@ -673,7 +633,7 @@ private struct ClubDetailView: View {
             message: "Are you sure you want to leave \"\(viewModel.clubDetails?.clubName ?? "this club")\"? You'll need a new invite to rejoin.",
             confirmLabel: "Leave",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onLeaveClub() }
         )
         // Transfer ownership confirmation
@@ -681,16 +641,16 @@ private struct ClubDetailView: View {
             isPresented: viewModel.isShowing(ClubDetailsDialog.TransferOwnership.self),
             title: "Transfer Ownership",
             message: {
-                let memberId = (viewModel.activeDialog as? ClubDetailsDialog.TransferOwnership)?.memberId
+                let memberId = (viewModel.activeModal as? ClubDetailsDialog.TransferOwnership)?.memberId
                 let memberName = viewModel.members.first { $0.memberId == memberId }?.name ?? "this member"
                 let clubName = viewModel.clubDetails?.clubName ?? "this club"
                 return "Are you sure you want to make \(memberName) the new owner of \"\(clubName)\"? You'll become an Admin."
             }(),
             confirmLabel: "Transfer",
             isDestructive: true,
-            onDismiss: { viewModel.onDismissDialog() },
+            onDismiss: { viewModel.onDismissModal() },
             onConfirm: {
-                if let dialog = viewModel.activeDialog as? ClubDetailsDialog.TransferOwnership {
+                if let dialog = viewModel.activeModal as? ClubDetailsDialog.TransferOwnership {
                     viewModel.onTransferOwnership(newOwnerId: dialog.memberId)
                 }
             }

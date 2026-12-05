@@ -3,20 +3,28 @@ package com.ivangarzab.kluvs.app
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
-import com.ivangarzab.kluvs.model.ClientConfig
 import com.ivangarzab.kluvs.model.AuthProvider
+import com.ivangarzab.kluvs.model.ClientConfig
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import dev.mokkery.MockMode
+import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.mock
 import dev.mokkery.verify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -25,26 +33,33 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertIs
+import kotlin.test.assertNull
 
 /**
- * Tests for AppCoordinator.
- *
- * Verifies the app-level navigation logic based on authentication state.
+ * Tests for [AppCoordinator]: which app root child it switches to, and the user ID it keeps as state.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppCoordinatorTest {
 
     private lateinit var authRepository: AuthRepository
     private lateinit var configRepository: ConfigRepository
+    private lateinit var currentUserFlow: MutableStateFlow<User?>
+    private lateinit var navigator: Navigator
     private lateinit var appCoordinator: AppCoordinator
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
     private val testDispatcher = UnconfinedTestDispatcher()
 
+    private val user1 = user("user-1")
+    private val user2 = user("user-2")
+
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        navigator = Navigator()
         authRepository = mock<AuthRepository>()
+        currentUserFlow = MutableStateFlow(null)
+        every { authRepository.currentUser } returns currentUserFlow
+        everySuspend { authRepository.initialize() } returns Result.success(null)
         // No minimum supported version by default, so no update is required
         configRepository = mock<ConfigRepository>()
         everySuspend { configRepository.getConfig() } returns
@@ -57,217 +72,155 @@ class AppCoordinatorTest {
     }
 
     @Test
-    fun `transitions to Unauthenticated when no user exists`() = runTest {
-        // Given
-        val currentUserFlow = MutableStateFlow<User?>(null)
-        every { authRepository.currentUser } returns currentUserFlow
-        everySuspend { authRepository.initialize() } returns Result.success(null)
+    fun `switches to Login when no user exists`() = runTest {
+        val commands = collectCommands()
 
-        // When
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
+        createCoordinator()
 
-        // Wait for initialization to complete
-        testScheduler.advanceUntilIdle()
-
-        // Then - should transition to Unauthenticated
-        assertIs<NavigationState.Unauthenticated>(appCoordinator.navigationState.value)
+        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Login)), commands)
+        assertEquals(Destination.Login, appCoordinator.currentRoot.value)
+        assertNull(appCoordinator.userId.value)
     }
 
     @Test
-    fun `transitions to Authenticated when user exists after initialization`() = runTest {
-        // Given
-        val testUser = User(
-            id = "user-123",
-            email = "test@example.com",
-            displayName = "Test User",
-            avatarUrl = null,
-            provider = AuthProvider.EMAIL
-        )
-        val currentUserFlow = MutableStateFlow<User?>(testUser)
-        every { authRepository.currentUser } returns currentUserFlow
-        everySuspend { authRepository.initialize() } returns Result.success(testUser)
+    fun `switches to Home when a session is restored`() = runTest {
+        currentUserFlow.value = user1
+        val commands = collectCommands()
 
-        // When
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
+        createCoordinator()
 
-        // Wait for initialization to complete
-        testScheduler.advanceUntilIdle()
-
-        // Then - should transition to Authenticated
-        val state = appCoordinator.navigationState.value
-        assertIs<NavigationState.Authenticated>(state)
-        assertEquals("user-123", state.userId)
+        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Home)), commands)
+        assertEquals("user-1", appCoordinator.userId.value)
     }
 
     @Test
-    fun `transitions to Authenticated when user signs in after starting unauthenticated`() = runTest {
-        // Given - start with no user
-        val currentUserFlow = MutableStateFlow<User?>(null)
-        every { authRepository.currentUser } returns currentUserFlow
-        everySuspend { authRepository.initialize() } returns Result.success(null)
+    fun `stays on the splash until the session is restored`() = runTest {
+        // Session restore never finishes
+        everySuspend { authRepository.initialize() } calls { awaitCancellation() }
+        val commands = collectCommands()
 
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
+        createCoordinator()
 
-        // Wait for initialization
-        testScheduler.advanceUntilIdle()
-
-        // Verify starting in Unauthenticated
-        assertIs<NavigationState.Unauthenticated>(appCoordinator.navigationState.value)
-
-        // When - user signs in
-        val testUser = User(
-            id = "user-456",
-            email = "new@example.com",
-            displayName = "New User",
-            avatarUrl = null,
-            provider = AuthProvider.GOOGLE
-        )
-        currentUserFlow.value = testUser
-
-        // Then - should transition to Authenticated
-        val state = appCoordinator.navigationState.value
-        assertIs<NavigationState.Authenticated>(state)
-        assertEquals("user-456", state.userId)
+        assertEquals(emptyList(), commands)
+        assertEquals(Destination.Splash, appCoordinator.currentRoot.value)
     }
 
     @Test
-    fun `transitions to Unauthenticated when user signs out`() = runTest {
-        // Given - start with authenticated user
-        val testUser = User(
-            id = "user-789",
-            email = "signout@example.com",
-            displayName = "Sign Out User",
-            avatarUrl = null,
-            provider = AuthProvider.DISCORD
-        )
-        val currentUserFlow = MutableStateFlow<User?>(testUser)
-        every { authRepository.currentUser } returns currentUserFlow
-        everySuspend { authRepository.initialize() } returns Result.success(testUser)
+    fun `signing in and out switches between Login and Home`() = runTest {
+        val commands = collectCommands()
+        createCoordinator()
 
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
-
-        // Wait for initialization
-        testScheduler.advanceUntilIdle()
-
-        // Verify starting in Authenticated
-        assertIs<NavigationState.Authenticated>(appCoordinator.navigationState.value)
-
-        // When - user signs out
+        currentUserFlow.value = user1
         currentUserFlow.value = null
 
-        // Then - should transition to Unauthenticated
-        assertIs<NavigationState.Unauthenticated>(appCoordinator.navigationState.value)
+        assertEquals(
+            listOf<NavCommand>(
+                NavCommand.SwitchTo(Destination.Login),
+                NavCommand.SwitchTo(Destination.Home),
+                NavCommand.SwitchTo(Destination.Login),
+            ),
+            commands
+        )
+        assertNull(appCoordinator.userId.value)
     }
 
     @Test
-    fun `updates userId when different user signs in`() = runTest {
-        // Given - start with first user
-        val user1 = User(
-            id = "user-1",
-            email = "first@example.com",
-            displayName = "First User",
-            avatarUrl = null,
-            provider = AuthProvider.EMAIL
-        )
-        val currentUserFlow = MutableStateFlow<User?>(user1)
-        every { authRepository.currentUser } returns currentUserFlow
-        everySuspend { authRepository.initialize() } returns Result.success(user1)
+    fun `a different user keeps Home and updates the user ID`() = runTest {
+        currentUserFlow.value = user1
+        val commands = collectCommands()
+        createCoordinator()
 
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
-
-        // Wait for initialization
-        testScheduler.advanceUntilIdle()
-
-        // Verify first user
-        val state1 = appCoordinator.navigationState.value
-        assertIs<NavigationState.Authenticated>(state1)
-        assertEquals("user-1", state1.userId)
-
-        // When - different user signs in
-        val user2 = User(
-            id = "user-2",
-            email = "second@example.com",
-            displayName = "Second User",
-            avatarUrl = null,
-            provider = AuthProvider.EMAIL
-        )
         currentUserFlow.value = user2
 
-        // Then - should update to new userId
-        val state2 = appCoordinator.navigationState.value
-        assertIs<NavigationState.Authenticated>(state2)
-        assertEquals("user-2", state2.userId)
+        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Home)), commands)
+        assertEquals("user-2", appCoordinator.userId.value)
     }
 
     @Test
-    fun `transitions to UpdateRequired when installed version is below minimum`() = runTest {
-        // Given
-        every { authRepository.currentUser } returns MutableStateFlow<User?>(null)
-        everySuspend { authRepository.initialize() } returns Result.success(null)
-        everySuspend { configRepository.getConfig() } returns
-            Result.success(ClientConfig(flags = emptyMap(), minSupportedVersion = "2.0.0"))
+    fun `switches to Update when the installed version is below the minimum`() = runTest {
+        requireVersion("2.0.0")
+        val commands = collectCommands()
 
-        // When
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
-        testScheduler.advanceUntilIdle()
+        createCoordinator()
 
-        // Then
-        assertIs<NavigationState.UpdateRequired>(appCoordinator.navigationState.value)
+        assertEquals(Destination.Update, appCoordinator.currentRoot.value)
+        assertEquals(NavCommand.SwitchTo(Destination.Update), commands.last())
     }
 
     @Test
-    fun `UpdateRequired is kept when auth state changes`() = runTest {
-        // Given
-        val currentUserFlow = MutableStateFlow<User?>(null)
-        every { authRepository.currentUser } returns currentUserFlow
-        everySuspend { authRepository.initialize() } returns Result.success(null)
-        everySuspend { configRepository.getConfig() } returns
-            Result.success(ClientConfig(flags = emptyMap(), minSupportedVersion = "2.0.0"))
+    fun `Update is kept when the auth state changes`() = runTest {
+        requireVersion("2.0.0")
+        val commands = collectCommands()
+        createCoordinator()
 
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
-        testScheduler.advanceUntilIdle()
+        currentUserFlow.value = user1
 
-        // When - a restored session arrives after the check
-        currentUserFlow.value = User(
-            id = "user-123",
-            email = "test@example.com",
-            displayName = "Test User",
-            avatarUrl = null,
-            provider = AuthProvider.EMAIL
-        )
-
-        // Then - the update screen still wins
-        assertIs<NavigationState.UpdateRequired>(appCoordinator.navigationState.value)
+        assertEquals(listOf<NavCommand>(NavCommand.SwitchTo(Destination.Update)), commands)
+        assertEquals(Destination.Update, appCoordinator.currentRoot.value)
     }
 
     @Test
     fun `starts normally when the config request fails`() = runTest {
-        // Given
-        every { authRepository.currentUser } returns MutableStateFlow<User?>(null)
-        everySuspend { authRepository.initialize() } returns Result.success(null)
         everySuspend { configRepository.getConfig() } returns Result.failure(Exception("Offline"))
 
-        // When
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
-        testScheduler.advanceUntilIdle()
+        createCoordinator()
 
-        // Then
-        assertIs<NavigationState.Unauthenticated>(appCoordinator.navigationState.value)
+        assertEquals(Destination.Login, appCoordinator.currentRoot.value)
+    }
+
+    @Test
+    fun `currentRoot changes only after the switch is sent`() = runTest {
+        val seen = mutableListOf<String>()
+        createCoordinator()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            navigator.commands.collect { seen += "command $it" }
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            appCoordinator.currentRoot.collect { seen += "root $it" }
+        }
+        seen.clear()
+
+        currentUserFlow.value = user1
+
+        assertEquals(listOf("command ${NavCommand.SwitchTo(Destination.Home)}", "root Home"), seen)
     }
 
     @Test
     fun `onUpdateApp opens the store listing`() = runTest {
-        // Given
-        every { authRepository.currentUser } returns MutableStateFlow<User?>(null)
-        everySuspend { authRepository.initialize() } returns Result.success(null)
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), platformEffectHandler)
+        createCoordinator()
 
-        // When
         appCoordinator.onUpdateApp()
 
-        // Then
         verify { platformEffectHandler.handle(PlatformEffect.OpenStoreListing) }
     }
+
+    private fun createCoordinator() {
+        appCoordinator = AppCoordinator(
+            authRepository,
+            CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION),
+            navigator,
+            platformEffectHandler
+        )
+    }
+
+    private fun requireVersion(version: String) {
+        everySuspend { configRepository.getConfig() } returns
+            Result.success(ClientConfig(flags = emptyMap(), minSupportedVersion = version))
+    }
+
+    private fun TestScope.collectCommands(): List<NavCommand> {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+        return commands
+    }
+
+    private fun user(id: String) = User(
+        id = id,
+        email = "$id@example.com",
+        displayName = id,
+        avatarUrl = null,
+        provider = AuthProvider.EMAIL
+    )
 
     private companion object {
         const val INSTALLED_VERSION = "1.0.0"

@@ -12,6 +12,7 @@ import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
 import com.ivangarzab.kluvs.member.domain.GetUserStatisticsUseCase
 import com.ivangarzab.kluvs.model.ProgressType
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
@@ -29,7 +30,7 @@ class MeViewModel(
     private val getReadingLog: GetReadingLogUseCase,
     private val saveProgressUseCase: SaveProgressUseCase,
     private val signOutUseCase: SignOutUseCase,
-) : BaseViewModel<MeState>(MeState()) {
+) : BaseViewModel<MeState, MeModal>(MeState()) {
 
     private var currentUserId: String? = null
     private var loadUserDataJob: Job? = null
@@ -103,17 +104,12 @@ class MeViewModel(
         currentUserId?.let { loadUserData(it, forceRefresh) }
     }
 
-    /**
-     * The Discussion screen deleted a discussion and closed, landing back here. The delete already
-     * dropped it from the cache, so reload from there, then confirm once Up Next no longer shows it.
-     */
-    fun onDiscussionDeleted() {
-        viewModelScope.launch {
-            refresh()
-            loadUserDataJob?.join()
-            send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
-        }
+    fun onUpNextClicked() {
+        val upNext = currentState.upNext ?: return
+        navigate(Destination.Discussion(upNext.clubId, upNext.discussionId))
     }
+
+    fun onSettingsClicked() = navigate(Destination.Settings)
 
     /**
      * Saves the signed-in member's reading progress on the given session's shelf item.
@@ -145,7 +141,7 @@ class MeViewModel(
                     updateState { s ->
                         s.copy(shelf = s.shelf.map { if (it.sessionId == sessionId) it.copy(ownProgress = updated) else it })
                     }
-                    closeSheet(ifShowing = MeSheet.UpdateProgress(sessionId))
+                    closeModal(ifShowing = MeSheet.UpdateProgress(sessionId))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Progress update (Session ID: $sessionId). ${error.message}", error)
@@ -154,30 +150,14 @@ class MeViewModel(
         }
     }
 
-    /** Opens [sheet], replacing any sheet already open. The reading log loads the first time it opens. */
-    fun onOpenSheet(sheet: MeSheet) {
-        updateState { it.copy(activeSheet = sheet) }
-        if (sheet == MeSheet.ReadingLog) loadReadingLog()
-    }
-
-    /** Closes the open sheet: Cancel, the close button, swipe down, back, or a tap outside. */
-    fun onDismissSheet() {
-        updateState { it.copy(activeSheet = null) }
-    }
-
-    /** Opens [dialog] on top of the screen. */
-    fun onOpenDialog(dialog: MeDialog) {
-        updateState { it.copy(activeDialog = dialog) }
-    }
-
-    /** Closes the open dialog. Confirming a dialog closes it too. */
-    fun onDismissDialog() {
-        updateState { it.copy(activeDialog = null) }
+    /** The reading log loads the first time its sheet opens. */
+    override fun onModalOpened(modal: MeModal) {
+        if (modal == MeSheet.ReadingLog) loadReadingLog()
     }
 
     fun onSignOutDialogConfirmed() = viewModelScope.launch {
         Bark.i("Signing out user")
-        onDismissDialog()
+        onDismissModal()
         signOutUseCase()
     }
 
@@ -193,13 +173,5 @@ class MeViewModel(
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
-    }
-
-    /**
-     * Closes the open sheet after a successful save, but only if it's still [ifShowing]. The user
-     * may have dismissed it mid-save and opened another one, which must stay open.
-     */
-    private fun closeSheet(ifShowing: MeSheet) {
-        updateState { if (it.activeSheet == ifShowing) it.copy(activeSheet = null) else it }
     }
 }

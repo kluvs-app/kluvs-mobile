@@ -30,6 +30,7 @@ kotlin {
             isStatic = true
 
             export(project(":core:model"))
+            export(project(":core:navigation"))
             export(project(":core:auth"))
             export(project(":core:data"))
             export(project(":core:presentation"))
@@ -46,6 +47,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
+            api(project(":core:navigation"))
             api(project(":core:auth"))
             api(project(":core:data"))
             api(project(":core:presentation"))

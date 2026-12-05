@@ -5,42 +5,53 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.EffectChannel
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
- * App-level coordinator that manages navigation state based on app-wide conditions.
- *
- * Handles:
+ * Picks the app root's child ([Destination.Splash], [Destination.Update], [Destination.Login] or
+ * [Destination.Home]) from app-wide conditions, and switches to it through the [Navigator]:
  * - Force updates: the installed app is older than the backend supports
- * - Authentication state (logged in/out)
+ * - Authentication state (signed in or out)
  * - Future: Onboarding, etc.
  *
- * Platform code observes [navigationState] to perform actual navigation.
+ * The platform starts on [Destination.Splash], so it's never sent. Every other change is sent once;
+ * the platform ignores a switch to the child already showing, so a re-sent switch after a restore
+ * is harmless.
  */
 class AppCoordinator(
     private val authRepository: AuthRepository,
     private val checkUpdateRequired: CheckUpdateRequiredUseCase,
+    private val navigator: Navigator,
     platformEffectHandler: PlatformEffectHandler
 ) : ViewModel() {
 
     private val platformEffects = EffectChannel<PlatformEffect>().apply { handleWith(viewModelScope, platformEffectHandler::handle) }
 
-    private val authState = MutableStateFlow<NavigationState>(NavigationState.Initializing)
+    private val authRestored = MutableStateFlow(false)
+    private val _userId = MutableStateFlow<String?>(null)
     private val updateRequired = MutableStateFlow(false)
 
-    /** [NavigationState.UpdateRequired] takes priority over every auth state. */
-    val navigationState: StateFlow<NavigationState> =
-        combine(authState, updateRequired) { auth, mustUpdate ->
-            if (mustUpdate) NavigationState.UpdateRequired else auth
-        }.stateIn(viewModelScope, SharingStarted.Eagerly, NavigationState.Initializing)
+    /** The signed-in user's ID, or null when signed out. State, not navigation. */
+    val userId: StateFlow<String?> = _userId.asStateFlow()
+
+    private val _currentRoot = MutableStateFlow<Destination>(Destination.Splash)
+
+    /**
+     * The app root's child that shows. Changes only after the switch to it has been sent, so a
+     * command sent in reaction to it (an invite, an auto-join) reaches the platform after the
+     * switch.
+     */
+    val currentRoot: StateFlow<Destination> = _currentRoot.asStateFlow()
 
     init {
         Bark.d("Initializing app coordinator")
@@ -57,14 +68,22 @@ class AppCoordinator(
 
             // Observe auth state changes
             authRepository.currentUser.collect { user ->
-                authState.value = if (user != null) {
+                if (user != null) {
                     Bark.i("Navigation: User authenticated (ID: ${user.id})")
-                    NavigationState.Authenticated(userId = user.id)
                 } else {
                     Bark.i("Navigation: User unauthenticated")
-                    NavigationState.Unauthenticated
                 }
+                _userId.value = user?.id
+                authRestored.value = true
             }
+        }
+        viewModelScope.launch {
+            combine(authRestored, _userId, updateRequired, ::rootFor)
+                .distinctUntilChanged()
+                .collect { root ->
+                    if (root != Destination.Splash) navigator.switchTo(root)
+                    _currentRoot.value = root
+                }
         }
     }
 
@@ -73,34 +92,12 @@ class AppCoordinator(
         Bark.i("User chose to update the app")
         platformEffects.send(PlatformEffect.OpenStoreListing)
     }
-}
 
-/**
- * Represents app-level navigation state.
- * Platform code maps these states to actual navigation actions.
- */
-sealed class NavigationState {
-    /**
-     * App is initializing (checking auth, loading config, etc.)
-     * Platform should show splash screen or loading state.
-     */
-    data object Initializing : NavigationState()
-
-    /**
-     * User is not authenticated.
-     * Platform should navigate to auth flow (login/signup).
-     */
-    data object Unauthenticated : NavigationState()
-
-    /**
-     * User is authenticated with the given userId.
-     * Platform should navigate to main app.
-     */
-    data class Authenticated(val userId: String) : NavigationState()
-
-    /**
-     * The installed app is older than the backend's minimum supported version.
-     * Platform should show the force-update screen and nothing else (hard block).
-     */
-    data object UpdateRequired : NavigationState()
+    /** [Destination.Update] takes priority over every auth state. */
+    private fun rootFor(authRestored: Boolean, userId: String?, mustUpdate: Boolean): Destination = when {
+        mustUpdate -> Destination.Update
+        !authRestored -> Destination.Splash
+        userId != null -> Destination.Home
+        else -> Destination.Login
+    }
 }

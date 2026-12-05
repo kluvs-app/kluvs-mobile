@@ -20,8 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -41,7 +39,6 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.auth.presentation.ForgotPasswordState
 import com.ivangarzab.kluvs.auth.presentation.ForgotPasswordViewModel
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
@@ -56,26 +53,22 @@ import org.koin.androidx.compose.koinViewModel
  */
 @Composable
 fun ForgotPasswordScreen(
-    onNavigateBack: () -> Unit,
     viewModel: ForgotPasswordViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
     ForgotPasswordContent(
         state = state,
-        snackbarHostState = snackbarHostState,
         onEmailFieldChange = viewModel::onEmailFieldChanged,
         onSubmit = viewModel::onSendResetLink,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = viewModel::onBackClicked,
     )
 }
 
 @Composable
 private fun ForgotPasswordContent(
     state: ForgotPasswordState,
-    snackbarHostState: SnackbarHostState,
     onEmailFieldChange: (String) -> Unit,
     onSubmit: () -> Unit,
     onNavigateBack: () -> Unit,
@@ -89,7 +82,6 @@ private fun ForgotPasswordContent(
                 onNavigateBack = onNavigateBack,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { KluvsSnackbar(it) }) },
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -204,7 +196,6 @@ private fun Preview_ForgotPassword() = KluvsTheme {
     var state by remember { mutableStateOf(ForgotPasswordState()) }
     ForgotPasswordContent(
         state = state,
-        snackbarHostState = remember { SnackbarHostState() },
         onEmailFieldChange = { state = state.copy(emailField = it, emailError = null) },
         onSubmit = { state = state.copy(isEmailSent = true) },
         onNavigateBack = { state = ForgotPasswordState() },
@@ -219,7 +210,6 @@ private fun Preview_ForgotPassword_EmailSent() = KluvsTheme {
     }
     ForgotPasswordContent(
         state = state,
-        snackbarHostState = remember { SnackbarHostState() },
         onEmailFieldChange = { state = state.copy(emailField = it) },
         onSubmit = {},
         onNavigateBack = { state = ForgotPasswordState() },

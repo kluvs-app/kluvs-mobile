@@ -1,5 +1,12 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:autoMirrored="true" android:height="24dp" android:viewportHeight="960" android:viewportWidth="960" android:width="24dp">
-      
-    <path android:fillColor="#e3e3e3" android:pathData="M480,485.65q35.83,0 60.74,-24.91 24.91,-24.91 24.91,-60.74t-24.91,-60.74q-24.91,-24.91 -60.74,-24.91t-60.74,24.91q-24.91,24.91 -24.91,60.74t24.91,60.74q24.91,24.91 60.74,24.91ZM480,899.22Q309.96,756.57 225.37,637.65q-84.59,-118.91 -84.59,-231.91 0,-157.76 102.3,-251.36 102.29,-93.6 236.92,-93.6t236.92,93.6q102.3,93.6 102.3,251.36 0,113 -84.59,231.91Q650.04,756.57 480,899.22Z"/>
-    
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- design-system/assets/icons/ic_location.svg: Material Symbols' viewBox starts at y=-960, so shift it into the viewport -->
+    <group android:translateY="960">
+        <path
+            android:fillColor="#e3e3e3"
+            android:pathData="M540.74-499.26q24.91-24.91 24.91-60.74t-24.91-60.74q-24.91-24.91-60.74-24.91t-60.74 24.91q-24.91 24.91-24.91 60.74t24.91 60.74q24.91 24.91 60.74 24.91t60.74-24.91ZM480-60.78Q309.96-203.43 225.37-322.35q-84.59-118.91-84.59-231.91 0-157.91 102.44-251.44Q345.65-899.22 480-899.22t236.78 93.52q102.44 93.53 102.44 251.44 0 113-84.59 231.91Q650.04-203.43 480-60.78Z" />
+    </group>
 </vector>

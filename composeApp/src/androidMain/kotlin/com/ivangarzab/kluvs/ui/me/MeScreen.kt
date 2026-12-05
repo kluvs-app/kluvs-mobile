@@ -17,9 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +38,6 @@ import com.ivangarzab.kluvs.member.presentation.ShelfItem
 import com.ivangarzab.kluvs.member.presentation.UpNextItem
 import com.ivangarzab.kluvs.member.presentation.UserProfile
 import com.ivangarzab.kluvs.member.presentation.UserStatistics
-import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
@@ -52,57 +48,23 @@ import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContain
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
-import com.ivangarzab.kluvs.designsystem.components.ProgressTrackingMode
-import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
-import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import org.koin.compose.viewmodel.koinViewModel
-
-/** Translation at the boundary into the hollow [ReadingProgressBottomSheet] — see its call site below. */
-private fun ProgressType.toTrackingMode(): ProgressTrackingMode = when (this) {
-    ProgressType.PAGE -> ProgressTrackingMode.PAGE
-    ProgressType.PERCENT -> ProgressTrackingMode.PERCENT
-}
-
-private fun ProgressTrackingMode.toDomain(): ProgressType = when (this) {
-    ProgressTrackingMode.PAGE -> ProgressType.PAGE
-    ProgressTrackingMode.PERCENT -> ProgressType.PERCENT
-}
 
 @Composable
 fun MeScreen(
     modifier: Modifier = Modifier,
     userId: String,
-    onNavigateToSettings: () -> Unit = {},
-    onNavigateToDiscussion: (discussionId: String) -> Unit = {},
-    /** A discussion was just deleted on the Discussion screen and it popped back here. */
-    discussionDeleted: Boolean = false,
-    onDiscussionDeletedHandled: () -> Unit = {},
     viewModel: MeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
+    val activeModal by viewModel.activeModal.collectAsState()
 
     LaunchedEffect(userId) {
         viewModel.loadUserData(userId)
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
-
-    // After the screen-effect listener, so the confirmation snackbar has someone to show it
-    LaunchedEffect(discussionDeleted) {
-        if (discussionDeleted) {
-            onDiscussionDeletedHandled()
-            viewModel.onDiscussionDeleted()
-        }
-    }
-
-    if (state.activeDialog == MeDialog.SignOut) {
-        LogoutConfirmationDialog(
-            onConfirm = viewModel::onSignOutDialogConfirmed,
-            onDismiss = viewModel::onDismissDialog
-        )
-    }
+    ScreenEffectHost(viewModel.screenEffects)
 
     Column(modifier = modifier.background(color = KluvsTheme.colors.background)) {
         TopAppBar(
@@ -110,9 +72,9 @@ fun MeScreen(
             action = {
                 ActionMenu(
                     items = listOf(
-                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenSheet(MeSheet.ReadingLog) }),
-                        ActionMenuItem(label = stringResource(R.string.settings), onClick = onNavigateToSettings),
-                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenDialog(MeDialog.SignOut) }, isDestructive = true),
+                        ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenModal(MeSheet.ReadingLog) }),
+                        ActionMenuItem(label = stringResource(R.string.settings), onClick = viewModel::onSettingsClicked),
+                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenModal(MeDialog.SignOut) }, isDestructive = true),
                     ),
                     contentDescription = stringResource(R.string.profile_menu)
                 )
@@ -125,59 +87,14 @@ fun MeScreen(
                 state = state,
                 onRetry = viewModel::refresh,
                 onRefresh = { viewModel.refresh(forceRefresh = true) },
-                onUpdateProgress = { sessionId -> viewModel.onOpenSheet(MeSheet.UpdateProgress(sessionId)) },
-                onOpenDiscussion = onNavigateToDiscussion,
+                onUpdateProgress = { sessionId -> viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId)) },
+                onOpenUpNext = viewModel::onUpNextClicked,
             )
 
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                snackbar = { KluvsSnackbar(it) }
-            )
-
-            when (val sheet = state.activeSheet) {
-                is MeSheet.UpdateProgress -> state.shelf.find { it.sessionId == sheet.sessionId }?.let { item ->
-                    // ReadingProgressBottomSheet is hollow (design-system primitives migration) — it
-                    // reports back in ProgressTrackingMode, translated to the domain ProgressType here.
-                    ReadingProgressBottomSheet(
-                        bookTitle = item.bookTitle,
-                        pageCount = item.bookPageCount,
-                        initialType = (item.ownProgress?.type ?: ProgressType.PAGE).toTrackingMode(),
-                        initialCurrentPage = item.ownProgress?.currentPage,
-                        initialPercentComplete = item.ownProgress?.percentComplete,
-                        initialMarkFinished = item.ownProgress?.isCompleted ?: false,
-                        onSave = { type, currentPage, percentComplete, markFinished ->
-                            viewModel.onSaveProgress(item.sessionId, type.toDomain(), currentPage, percentComplete, markFinished)
-                        },
-                        onDismiss = viewModel::onDismissSheet
-                    )
-                }
-
-                MeSheet.ReadingLog -> ReadingLogBottomSheet(
-                    log = state.readingLog,
-                    isLoading = state.isReadingLogLoading,
-                    onDismiss = viewModel::onDismissSheet
-                )
-
-                null -> Unit
-            }
         }
     }
-}
 
-@Composable
-fun LogoutConfirmationDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ConfirmationDialog(
-        title = stringResource(R.string.logout_confirmation_title),
-        message = stringResource(R.string.logout_confirmation_message),
-        confirmLabel = stringResource(R.string.sign_out),
-        isDestructive = true,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
+    MeModalHost(modal = activeModal, state = state, viewModel = viewModel)
 }
 
 @Composable
@@ -187,7 +104,7 @@ fun MeScreenContent(
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onUpdateProgress: (sessionId: String) -> Unit = {},
-    onOpenDiscussion: (discussionId: String) -> Unit = {},
+    onOpenUpNext: () -> Unit = {},
 ) {
     // Empty is about what this screen would list: no Up Next and nothing on the shelf, whether
     // or not the member is in a club (a club with no session has nothing to track either).
@@ -293,7 +210,7 @@ fun MeScreenContent(
                                     UpNextSection(
                                         modifier = Modifier.fillMaxWidth(),
                                         upNext = state.upNext,
-                                        onClick = { state.upNext?.let { onOpenDiscussion(it.discussionId) } },
+                                        onClick = onOpenUpNext,
                                         contentPadding = PaddingValues(vertical = 24.dp),
                                     )
                                     Divider()
@@ -379,6 +296,7 @@ fun Preview_MeScreen() = KluvsTheme {
                 statistics = UserStatistics(clubsCount = 6, booksRead = 2),
                 upNext = UpNextItem(
                     discussionId = "d1",
+                    clubId = "c1",
                     title = "End-of-Year Check-in",
                     clubName = "Showcase Kluv",
                     location = "Online",

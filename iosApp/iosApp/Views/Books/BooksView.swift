@@ -9,85 +9,57 @@ import DesignSystem
 private let shelfSections: [Shared.ShelfStatus] = [.currentlyReading, .read, .wantToRead, .notFinished]
 private let searchDebounceNanoseconds: UInt64 = 400_000_000
 
-/// Carries the tapped `Book` value itself through the `NavigationPath`, rather than pushing
-/// just its id and having the destination closure read a separately-set `@State` — that split
-/// is a real race: the id push and the state mutation are two separate updates, and
-/// `NavigationStack` can resolve the destination from a snapshot that predates the second one,
-/// most visibly on the very first push in a session (shows a blank destination with no top bar
-/// until a second tap "catches up"). `Shared.Book` isn't `Hashable` on the Swift side, so this
-/// wraps it and forwards equality/hash to its `id`.
-private struct BookRoute: Hashable {
-    let book: Shared.Book
-    static func == (lhs: BookRoute, rhs: BookRoute) -> Bool { lhs.book.id == rhs.book.id }
-    func hash(into hasher: inout Hasher) { hasher.combine(book.id) }
-}
-
 struct BooksView: View {
     @StateObject private var viewModel = BooksViewModelWrapper()
     @State private var isSearchActive = false
     @State private var searchTask: Task<Void, Never>?
-    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                BooksTopBar(
-                    isSearchActive: Binding(
-                        get: { isSearchActive },
-                        set: { newValue in
-                            isSearchActive = newValue
-                            // Closing search also clears the query — matches the old
-                            // onBackClick behavior this binding replaces.
-                            if !newValue { viewModel.onQueryChange("") }
-                        }
-                    ),
-                    isSearching: viewModel.isSearching,
-                    query: Binding(
-                        get: { viewModel.query },
-                        set: { viewModel.onQueryChange($0) }
-                    )
-                )
-
-                if viewModel.isMutationInProgress {
-                    ProgressView()
-                        .progressViewStyle(LinearProgressViewStyle())
-                        .tint(.brandOrange)
-                }
-
-                if isSearchActive {
-                    SearchContent(viewModel: viewModel, onBookTap: { book in
-                        path.append(BookRoute(book: book))
-                    })
-                } else {
-                    ShelfContent(
-                        viewModel: viewModel,
-                        onBookTap: { book in
-                            path.append(BookRoute(book: book))
-                        },
-                        onSearchBooks: { isSearchActive = true }
-                    )
-                }
-            }
-            .navigationDestination(for: BookRoute.self) { route in
-                let book = route.book
-                let shelfEntry = viewModel.shelfEntries.first { $0.book.id == book.id }
-                BookDetailView(
-                    book: book,
-                    initialShelfStatus: shelfEntry?.shelf,
-                    initialShelfSource: shelfEntry?.source,
-                    onNavigateToBook: { nextBook in
-                        path.append(BookRoute(book: nextBook))
+        VStack(spacing: 0) {
+            BooksTopBar(
+                isSearchActive: Binding(
+                    get: { isSearchActive },
+                    set: { newValue in
+                        isSearchActive = newValue
+                        // Closing search also clears the query — matches the old
+                        // onBackClick behavior this binding replaces.
+                        if !newValue { viewModel.onQueryChange("") }
                     }
+                ),
+                isSearching: viewModel.isSearching,
+                query: Binding(
+                    get: { viewModel.query },
+                    set: { viewModel.onQueryChange($0) }
+                )
+            )
+
+            if viewModel.isMutationInProgress {
+                ProgressView()
+                    .progressViewStyle(LinearProgressViewStyle())
+                    .tint(.brandOrange)
+            }
+
+            if isSearchActive {
+                SearchContent(viewModel: viewModel, onBookTap: { book in
+                    viewModel.onBookClicked(book)
+                })
+            } else {
+                ShelfContent(
+                    viewModel: viewModel,
+                    onBookTap: { book in
+                        viewModel.onBookClicked(book)
+                    },
+                    onSearchBooks: { isSearchActive = true }
                 )
             }
-            // BooksTopBar already provides this screen's own header (mirrors Android's
-            // MainView comment: every tab owns its top bar, the system one is unused). Left
-            // showing, its empty large-title bar still reserves space and appears to be what
-            // was fighting our custom bar's own height animation when search opened the
-            // keyboard — the visible symptom being the whole bar jumping up toward the status
-            // bar.
-            .toolbar(.hidden, for: .navigationBar)
         }
+        // BooksTopBar already provides this screen's own header (mirrors Android's
+        // HomeView comment: every tab owns its top bar, the system one is unused). Left
+        // showing, its empty large-title bar still reserves space and appears to be what
+        // was fighting our custom bar's own height animation when search opened the
+        // keyboard — the visible symptom being the whole bar jumping up toward the status
+        // bar.
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear { viewModel.loadShelf() }
         .onChange(of: viewModel.query) { _, query in
             searchTask?.cancel()
@@ -266,4 +238,5 @@ private struct SearchEmptyState: View {
 
 #Preview {
     BooksView()
+        .environmentObject(RootSnackbars())
 }

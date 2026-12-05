@@ -7,15 +7,15 @@ import DesignSystem
 /// screen effects itself.
 ///
 /// It listens only while the view is on screen. The ViewModel drops effects sent while nobody
-/// listens, so a screen never shows one from before it reappeared.
+/// listens, so a screen never shows one from before it reappeared. Snackbars go to the app's one
+/// host (`RootSnackbars`), so one shown outlives its screen.
 private struct ScreenEffectsModifier: ViewModifier {
     let source: ScreenEffectSource
-    @State private var snackbar: SnackbarData?
+    @EnvironmentObject private var snackbars: RootSnackbars
     @State private var subscription: Shared.Closeable?
 
     func body(content: Content) -> some View {
         content
-            .snackbar($snackbar)
             .onAppear {
                 subscription?.close()
                 subscription = source.observeScreenEffects { effect in
@@ -31,8 +31,7 @@ private struct ScreenEffectsModifier: ViewModifier {
     @MainActor private func show(_ effect: ScreenEffect) {
         switch effect {
         case let effect as ScreenEffect.ShowSnackbar:
-            // A new snackbar replaces the one showing (design-system/docs/states.md § Snackbar)
-            snackbar = SnackbarData(message: text(of: effect.message), variant: variant(of: effect.tone))
+            snackbars.show(SnackbarData(message: text(of: effect.message), variant: variant(of: effect.tone)))
         default:
             break
         }

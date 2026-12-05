@@ -10,8 +10,9 @@ avatar, changing the password, signing out, and deleting the account.
 ## Key Components
 
 - **`SettingsViewModel`**: `state: StateFlow<SettingsState>`; `loadProfile(userId)`,
-  `onSaveProfile()`, `uploadAvatar(imageData)`, change-password sheet intents, and
-  delete-account dialog intents (`onDeleteAccountConfirmed()`).
+  `onSaveProfile()`, `uploadAvatar(imageData)`, the change-password field intents, and
+  `onDeleteAccountConfirmed()`. Its sheets and dialogs are `SettingsModal` cases, opened and
+  closed through the base's `activeModal`.
 - **UseCases** (`domain/`):
   - `GetEditableProfileUseCase`: loads the editable profile (`EditableProfile`)
   - `UpdateUserProfileUseCase`: validates and saves name/handle

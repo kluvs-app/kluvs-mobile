@@ -45,6 +45,7 @@ struct UpNextSection: View {
     UpNextSection(
         upNext: Shared.UpNextItem(
             discussionId: "d1",
+            clubId: "c1",
             title: "End-of-Year Check-in",
             clubName: "Showcase Kluv",
             location: "Online",

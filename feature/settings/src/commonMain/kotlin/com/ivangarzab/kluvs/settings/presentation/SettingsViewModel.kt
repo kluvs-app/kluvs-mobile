@@ -30,7 +30,7 @@ class SettingsViewModel(
     private val changePasswordUseCase: ChangePasswordUseCase,
     private val deleteAccountUseCase: DeleteAccountUseCase,
     private val signOutUseCase: SignOutUseCase
-) : BaseViewModel<SettingsState>(SettingsState()) {
+) : BaseViewModel<SettingsState, SettingsModal>(SettingsState()) {
 
     fun loadProfile(userId: String) {
         viewModelScope.launch {
@@ -151,26 +151,6 @@ class SettingsViewModel(
         send(ScreenEffect.ShowSnackbar.error("Failed to read selected image"))
     }
 
-    /** Opens [sheet], replacing any sheet already open. */
-    fun onOpenSheet(sheet: SettingsSheet) {
-        updateState { it.copy(activeSheet = sheet) }
-    }
-
-    /** Closes the open sheet: Cancel, the close button, swipe down, back, or a tap outside. */
-    fun onDismissSheet() {
-        currentState.activeSheet?.let { closeSheet(ifShowing = it) }
-    }
-
-    /** Opens [dialog] on top of the screen. */
-    fun onOpenDialog(dialog: SettingsDialog) {
-        updateState { it.copy(activeDialog = dialog) }
-    }
-
-    /** Closes the open dialog. Confirming a dialog closes it too. */
-    fun onDismissDialog() {
-        updateState { it.copy(activeDialog = null) }
-    }
-
     fun onNewPasswordFieldChanged(value: String) {
         updateState { it.copy(newPasswordField = value, newPasswordError = null) }
     }
@@ -213,7 +193,7 @@ class SettingsViewModel(
                             confirmPasswordField = ""
                         )
                     }
-                    closeSheet(ifShowing = SettingsSheet.ChangePassword)
+                    closeModal(ifShowing = SettingsSheet.ChangePassword)
                     send(ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.PASSWORD_UPDATED)))
                 }
                 .onFailure { error ->
@@ -244,10 +224,9 @@ class SettingsViewModel(
 
         viewModelScope.launch {
             // Close the dialog up front (same as MeViewModel's sign-out) — on iOS the dialog's
-            // binding hides itself locally on confirm, so leaving this true would re-present it.
-            updateState {
-                it.copy(activeDialog = null, isDeletingAccount = true)
-            }
+            // binding hides itself locally on confirm, so leaving it open would re-present it.
+            onDismissModal()
+            updateState { it.copy(isDeletingAccount = true) }
 
             withContext(NonCancellable) { deleteAccountUseCase(memberId) }
                 .onSuccess {
@@ -278,25 +257,17 @@ class SettingsViewModel(
         private val HANDLE_CHARSET_REGEX = Regex("^[a-z0-9-]*$")
     }
 
-    /**
-     * Closes the open sheet if it's still [ifShowing]: after a successful save the user may have
-     * dismissed it mid-save and opened another one, which must stay open. Closing Change Password
-     * clears its fields so it opens empty next time.
-     */
-    private fun closeSheet(ifShowing: SettingsSheet) {
+    /** Closing Change Password clears its fields, so it opens empty next time. */
+    override fun onModalClosed(modal: SettingsModal) {
+        if (modal != SettingsSheet.ChangePassword) return
         updateState {
-            when {
-                it.activeSheet != ifShowing -> it
-                ifShowing == SettingsSheet.ChangePassword -> it.copy(
-                    activeSheet = null,
-                    newPasswordField = "",
-                    confirmPasswordField = "",
-                    newPasswordError = null,
-                    confirmPasswordError = null,
-                    changePasswordGeneralError = null
-                )
-                else -> it.copy(activeSheet = null)
-            }
+            it.copy(
+                newPasswordField = "",
+                confirmPasswordField = "",
+                newPasswordError = null,
+                confirmPasswordError = null,
+                changePasswordGeneralError = null
+            )
         }
     }
 }

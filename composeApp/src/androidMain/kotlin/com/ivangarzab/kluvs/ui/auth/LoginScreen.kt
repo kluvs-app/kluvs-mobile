@@ -1,6 +1,5 @@
 package com.ivangarzab.kluvs.ui.auth
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -10,7 +9,6 @@ import androidx.compose.ui.Modifier
 import com.ivangarzab.kluvs.auth.presentation.AuthMode
 import com.ivangarzab.kluvs.auth.presentation.AuthState
 import com.ivangarzab.kluvs.auth.presentation.AuthViewModel
-import com.ivangarzab.kluvs.auth.presentation.LoginNavigation
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.ui.OAuthCallbackHandler
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
@@ -21,14 +19,11 @@ import org.koin.androidx.compose.koinViewModel
 fun LoginScreen(
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = koinViewModel(),
-    onNavigateToSignUp: () -> Unit,
-    onNavigateToForgotPassword: () -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     // Listens outside the Loading switch: a failure arrives right as the form comes back, and an
-    // effect sent with no listener is dropped. The form's SnackbarHost shows it once composed.
-    val snackbarHostState = remember { SnackbarHostState() }
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    // effect sent with no listener is dropped.
+    ScreenEffectHost(viewModel.screenEffects)
 
     // Collect OAuth callbacks from MainActivity
     LaunchedEffect(Unit) {
@@ -46,7 +41,6 @@ fun LoginScreen(
                 modifier = modifier,
                 mode = AuthMode.LOGIN,
                 state = state,
-                snackbarHostState = snackbarHostState,
                 onEmailFieldChange = viewModel::onEmailFieldChanged,
                 onPasswordFieldChange = viewModel::onPasswordFieldChanged,
                 onConfirmPasswordFieldChange = viewModel::onConfirmPasswordFieldChanged,
@@ -58,13 +52,8 @@ fun LoginScreen(
                         else -> { /* Apple handled natively on iOS only */ }
                     }
                 },
-                onNavigate = {
-                    when (it) {
-                        LoginNavigation.SignUp -> onNavigateToSignUp()
-                        LoginNavigation.ForgetPassword -> onNavigateToForgotPassword()
-                        LoginNavigation.SignIn -> { /* Already here */ }
-                    }
-                }
+                onForgotPassword = viewModel::onForgotPasswordClicked,
+                onSwitchMode = viewModel::onSignUpClicked,
             )
         }
     }

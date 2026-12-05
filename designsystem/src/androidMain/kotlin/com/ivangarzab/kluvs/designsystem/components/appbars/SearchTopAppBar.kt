@@ -120,7 +120,7 @@ fun SearchTopAppBar(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(
-                type = IconType.ArrowBack,
+                type = IconType.Back,
                 contentDescription = "Close search",
                 onClick = { onSearchActiveChange(false) },
                 tint = KluvsTheme.colors.content,

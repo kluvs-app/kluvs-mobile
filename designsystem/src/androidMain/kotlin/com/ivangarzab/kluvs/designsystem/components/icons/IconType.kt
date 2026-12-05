@@ -1,41 +1,43 @@
 package com.ivangarzab.kluvs.designsystem.components.icons
 
 /**
- * Every icon in active use across the app, custom-drawable or Material-backed.
- * Kept 1:1 with real call sites (no speculative entries) so this enum doubles as
- * a live audit of icon usage — add a member only when a screen actually needs it.
+ * Every icon in active use across the app, named after its design-system registry entry
+ * (`design-system/docs/icons.md`): `ic_<name>` for Kluvs icons, `brand_<name>` for other
+ * companies' marks. Kept 1:1 with real call sites (no speculative entries) so this enum doubles
+ * as a live audit of icon usage — add a member only when a screen actually needs it.
+ *
+ * Icons with a selected state come in pairs: `X` is the selected glyph, `XOutlined` the
+ * unselected one.
  */
 enum class IconType {
+    Add,
     Back,
     Book,
-    Checkmark,
+    BookOutlined,
+    Check,
+    ChevronDown,
+    ChevronRight,
+    Close,
     Club,
-    Clubs,
-    Discord,
+    ClubOutlined,
     Edit,
-    Email,
     Error,
-    Google,
     Help,
+    Like,
+    LikeOutlined,
     Location,
     Lock,
-    Password,
+    More,
+    Offline,
+    Profile,
+    ProfileOutlined,
     Reading,
+    ReadingOff,
     Schedule,
-    Settings,
-    SignOut,
-    User,
+    Search,
     Visibility,
     VisibilityOff,
 
-    ArrowBack,
-    Add,
-    Search,
-    MoreVert,
-    ChevronRight,
-    ChevronDown,
-    Check,
-    Close,
-    Favorite,
-    FavoriteOutline,
+    BrandDiscord,
+    BrandGoogle,
 }

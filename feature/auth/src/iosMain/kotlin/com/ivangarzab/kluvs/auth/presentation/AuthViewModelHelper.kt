@@ -4,7 +4,7 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 
 /** iOS bridge to [AuthViewModel]. */
 @Suppress("unused")
-class AuthViewModelHelper : BaseViewModelHelper<AuthScreenState>() {
+class AuthViewModelHelper : BaseViewModelHelper<AuthScreenState, Nothing>() {
 
     override val viewModel: AuthViewModel by viewModel()
 
@@ -13,6 +13,12 @@ class AuthViewModelHelper : BaseViewModelHelper<AuthScreenState>() {
     fun onPasswordFieldChanged(value: String) = viewModel.onPasswordFieldChanged(value)
 
     fun onConfirmPasswordFieldChanged(value: String) = viewModel.onConfirmPasswordFieldChanged(value)
+
+    fun onSignUpClicked() = viewModel.onSignUpClicked()
+
+    fun onForgotPasswordClicked() = viewModel.onForgotPasswordClicked()
+
+    fun onSignInClicked() = viewModel.onSignInClicked()
 
     fun validateAndSignIn() = viewModel.validateAndSignIn()
 

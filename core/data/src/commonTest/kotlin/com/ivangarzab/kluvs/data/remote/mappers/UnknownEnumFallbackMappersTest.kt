@@ -1,5 +1,8 @@
 package com.ivangarzab.kluvs.data.remote.mappers
 
+import com.ivangarzab.kluvs.api.models.BoardFeedResponseDto
+import com.ivangarzab.kluvs.api.models.BoardPostAuthorDto
+import com.ivangarzab.kluvs.api.models.BoardPostDto
 import com.ivangarzab.kluvs.api.models.BookDto
 import com.ivangarzab.kluvs.api.models.ClubDetailDto
 import com.ivangarzab.kluvs.api.models.ClubDto
@@ -206,5 +209,32 @@ class UnknownEnumFallbackMappersTest {
     fun `unknown attendance status maps to null`() {
         assertNull(DiscussionAttendanceDto.Status.unknown_default_open_api.toDomain())
         assertEquals(AttendanceStatus.YES, DiscussionAttendanceDto.Status.yes.toDomain())
+    }
+
+    @Test
+    fun `Board feed drops entries of an unknown kind`() {
+        fun entry(id: String, kind: BoardPostDto.Kind) = BoardPostDto(
+            id = id,
+            clubId = "club-1",
+            discussionId = "d1",
+            kind = kind,
+            content = null,
+            hasSpoilers = false,
+            author = BoardPostAuthorDto(memberId = 1, name = "Ana", handle = "ana", avatarPath = null),
+            createdAt = "2026-11-30T10:00:00+00:00",
+            editedAt = null
+        )
+        val page = BoardFeedResponseDto(
+            posts = listOf(
+                entry("p1", BoardPostDto.Kind.post),
+                entry("x1", BoardPostDto.Kind.unknown_default_open_api),
+                entry("r1", BoardPostDto.Kind.ready)
+            ),
+            nextCursor = null,
+            myReady = false
+        ).toDomain()
+
+        assertEquals(listOf("p1", "r1"), page.posts.map { it.id })
+        assertNull(entry("x1", BoardPostDto.Kind.unknown_default_open_api).toDomain())
     }
 }

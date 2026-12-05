@@ -42,15 +42,6 @@ class DiscussionNoteLocalDataSourceTest {
     }
 
     @Test
-    fun `replaceNote with no note clears the discussion's cached note`() = runTest {
-        setup()
-
-        dataSource.replaceNote("discussion-1", null)
-
-        verifySuspend { fixture.discussionNoteDao.deleteNoteForDiscussion("discussion-1") }
-    }
-
-    @Test
     fun `insertNote inserts note entity`() = runTest {
         setup()
         val note = DiscussionNote(

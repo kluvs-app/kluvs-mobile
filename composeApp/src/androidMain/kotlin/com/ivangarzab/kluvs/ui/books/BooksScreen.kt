@@ -27,9 +27,6 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,9 +44,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.books.presentation.BooksState
 import com.ivangarzab.kluvs.books.presentation.BooksViewModel
@@ -92,61 +86,25 @@ fun BooksScreen(
     viewModel: BooksViewModel = koinViewModel()
 ) {
     val state by viewModel.state.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val navController = rememberNavController()
 
-    // Tapped books (from shelf, search, or a "more by this author" row) are threaded through
-    // this closure rather than nav args, since they may not be back-referenceable from BooksState
-    // (e.g. an author's other book fetched only via enrichment).
-    var selectedBook by remember { mutableStateOf<Book?>(null) }
-
+    // Runs each time the shelf comes back on screen, so a shelf change made on a book's detail
+    // screen shows up here
     LaunchedEffect(Unit) {
         viewModel.loadShelf()
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
     Box(modifier = modifier) {
-        NavHost(
-            navController = navController,
-            startDestination = "list"
-        ) {
-            composable("list") {
-                BooksScreenContent(
-                    modifier = Modifier.fillMaxSize(),
-                    state = state,
-                    onRetryShelf = { viewModel.loadShelf() },
-                    onRefreshShelf = { viewModel.loadShelf(forceRefresh = true) },
-                    onQueryChange = viewModel::onQueryChange,
-                    onSearch = viewModel::search,
-                    onLoadMoreSearchResults = viewModel::loadMoreSearchResults,
-                    onBookClick = { book ->
-                        selectedBook = book
-                        navController.navigate("detail/${book.id}")
-                    }
-                )
-            }
-            composable("detail/{bookId}") {
-                selectedBook?.let { book ->
-                    val shelfEntry = state.shelfEntries.find { it.book.id == book.id }
-                    BookDetailScreen(
-                        modifier = Modifier.fillMaxSize(),
-                        book = book,
-                        initialShelfStatus = shelfEntry?.shelf,
-                        initialShelfSource = shelfEntry?.source,
-                        onNavigateBack = { navController.popBackStack() },
-                        onNavigateToBook = { nextBook ->
-                            selectedBook = nextBook
-                            navController.navigate("detail/${nextBook.id}")
-                        }
-                    )
-                }
-            }
-        }
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier.align(Alignment.BottomCenter),
-            snackbar = { KluvsSnackbar(it) }
+        BooksScreenContent(
+            modifier = Modifier.fillMaxSize(),
+            state = state,
+            onRetryShelf = { viewModel.loadShelf() },
+            onRefreshShelf = { viewModel.loadShelf(forceRefresh = true) },
+            onQueryChange = viewModel::onQueryChange,
+            onSearch = viewModel::search,
+            onLoadMoreSearchResults = viewModel::loadMoreSearchResults,
+            onBookClick = viewModel::onBookClicked
         )
     }
 }

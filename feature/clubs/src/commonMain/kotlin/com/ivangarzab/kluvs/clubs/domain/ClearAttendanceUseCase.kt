@@ -14,9 +14,9 @@ import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
 class ClearAttendanceUseCase(
     private val discussionAttendanceRepository: DiscussionAttendanceRepository
 ) {
-    suspend operator fun invoke(discussionId: String): Result<Unit> {
+    suspend operator fun invoke(discussionId: String, memberId: String? = null): Result<Unit> {
         Bark.d("Clearing RSVP (Discussion ID: $discussionId)")
-        return discussionAttendanceRepository.clearAttendance(discussionId)
+        return discussionAttendanceRepository.clearAttendance(discussionId, memberId)
             .onSuccess { Bark.i("RSVP cleared (Discussion ID: $discussionId)") }
             .onFailure { Bark.e("Failed to clear RSVP (Discussion ID: $discussionId). Retry.", it) }
     }

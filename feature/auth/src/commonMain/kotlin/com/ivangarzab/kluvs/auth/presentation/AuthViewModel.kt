@@ -13,6 +13,7 @@ import com.ivangarzab.kluvs.auth.domain.SignInWithGoogleUseCase
 import com.ivangarzab.kluvs.auth.domain.SignUpWithEmailUseCase
 import com.ivangarzab.kluvs.auth.domain.ValidateCredentialsUseCase
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.launch
@@ -32,7 +33,7 @@ class AuthViewModel(
     private val signInWithGoogleOAuth: SignInWithGoogleUseCase,
     private val signInWithAppleIdToken: SignInWithAppleUseCase,
     private val completeOAuthSignIn: HandleOAuthCallbackUseCase,
-) : BaseViewModel<AuthScreenState>(AuthScreenState()) {
+) : BaseViewModel<AuthScreenState, Nothing>(AuthScreenState()) {
 
     init {
         Bark.d("AuthViewModel initializing")
@@ -62,6 +63,15 @@ class AuthViewModel(
     fun onConfirmPasswordFieldChanged(value: String) {
         updateState { it.copy(confirmPasswordField = value, confirmPasswordError = null) }
     }
+
+    /** Sign in's "Sign up" link. */
+    fun onSignUpClicked() = navigate(Destination.Signup)
+
+    /** Sign in's "Forgot password?" link. */
+    fun onForgotPasswordClicked() = navigate(Destination.ForgotPassword)
+
+    /** Sign up's "Sign in" link: goes back to Sign in, which is already on the stack. */
+    fun onSignInClicked() = navigate(Destination.Login)
 
     fun validateAndSignIn() {
         val errors = validateCredentials(email = currentState.emailField, password = currentState.passwordField)

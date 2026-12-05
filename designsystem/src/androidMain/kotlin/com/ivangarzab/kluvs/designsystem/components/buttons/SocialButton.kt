@@ -82,21 +82,21 @@ private fun Preview_SocialButton() = KluvsTheme {
     ) {
         SocialButton(
             text = "Continue with Discord",
-            icon = IconType.Discord,
+            icon = IconType.BrandDiscord,
             backgroundColor = providerDiscordBg,
             textColor = providerDiscordText,
             onClick = {},
         )
         SocialButton(
             text = "Continue with Google",
-            icon = IconType.Google,
+            icon = IconType.BrandGoogle,
             backgroundColor = providerGoogleBg,
             textColor = providerGoogleText,
             onClick = {},
         )
         SocialButton(
             text = "Continue with Google",
-            icon = IconType.Google,
+            icon = IconType.BrandGoogle,
             backgroundColor = providerGoogleBg,
             textColor = providerGoogleText,
             onClick = {},

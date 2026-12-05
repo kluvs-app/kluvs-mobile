@@ -17,10 +17,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import java.text.NumberFormat
 
 /**
  * Editable form-field primitive covering every real editable shape found across the app
@@ -36,6 +38,9 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
  * [error] is also set.
  * @param autosaveStatus for a field with no Save button that saves itself: shows the
  * [AutosaveStatusLine] under the field.
+ * @param maxLength a hard character limit: shows the [CharacterCounter] under the field within
+ * the last [COUNTER_THRESHOLD] characters, and the danger border once the text is over it. The
+ * text past the limit is kept; the form disables its own submit action.
  */
 @Composable
 fun InputField(
@@ -55,7 +60,9 @@ fun InputField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     textStyle: TextStyle = LocalTextStyle.current,
     autosaveStatus: AutosaveStatus? = null,
+    maxLength: Int? = null,
 ) {
+    val isOverLimit = maxLength != null && value.length > maxLength
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         InputFieldBox(
             label = label,
@@ -64,6 +71,7 @@ fun InputField(
             prefix = prefix,
             suffix = suffix,
             error = error,
+            isOverLimit = isOverLimit,
             helperText = helperText,
             singleLine = singleLine,
             minLines = minLines,
@@ -74,7 +82,26 @@ fun InputField(
             textStyle = textStyle,
         )
         autosaveStatus?.let { AutosaveStatusLine(it) }
+        if (maxLength != null && maxLength - value.length <= COUNTER_THRESHOLD) {
+            CharacterCounter(count = value.length, maxLength = maxLength)
+        }
     }
+}
+
+/** `component.input-field.counter-threshold`: the counter shows once this many characters or fewer remain. */
+private const val COUNTER_THRESHOLD = 200
+
+/** "1,962 / 2,000" in Fine print, right-aligned under the field; `danger` once over the limit. */
+@Composable
+private fun CharacterCounter(count: Int, maxLength: Int) {
+    val format = remember { NumberFormat.getIntegerInstance() }
+    Text(
+        text = "${format.format(count)} / ${format.format(maxLength)}",
+        style = KluvsTheme.typography.finePrint,
+        color = if (count > maxLength) KluvsTheme.colors.danger else KluvsTheme.colors.contentMuted,
+        textAlign = TextAlign.End,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable
@@ -85,6 +112,7 @@ private fun InputFieldBox(
     prefix: String?,
     suffix: String?,
     error: String?,
+    isOverLimit: Boolean,
     helperText: String?,
     singleLine: Boolean,
     minLines: Int,
@@ -103,7 +131,7 @@ private fun InputFieldBox(
         label = label?.let { { Text(it) } },
         prefix = prefix?.let { { Text(it) } },
         suffix = suffix?.let { { Text(it) } },
-        isError = error != null,
+        isError = error != null || isOverLimit,
         supportingText = (error ?: helperText)?.let { { Text(it) } },
         singleLine = singleLine,
         minLines = minLines,
@@ -118,6 +146,7 @@ private fun InputFieldBox(
             errorContainerColor = KluvsTheme.colors.card,
             focusedBorderColor = KluvsTheme.colors.accent,
             unfocusedBorderColor = KluvsTheme.colors.divider,
+            errorBorderColor = KluvsTheme.colors.danger,
             focusedLabelColor = KluvsTheme.colors.accent,
             unfocusedLabelColor = KluvsTheme.colors.contentMuted,
             cursorColor = KluvsTheme.colors.accent,
@@ -149,6 +178,16 @@ private fun Preview_InputField() = KluvsTheme {
             minLines = 3,
             textStyle = KluvsTheme.typography.body.large,
             autosaveStatus = AutosaveStatus.Saved("just now"),
+        )
+        var post by remember { mutableStateOf("a".repeat(1_950)) }
+        InputField(
+            label = null,
+            value = post,
+            onValueChange = { post = it },
+            singleLine = false,
+            minLines = 3,
+            maxLines = 6,
+            maxLength = 2_000,
         )
         InputField(label = "Email", value = "not-an-email", onValueChange = {}, error = "Enter a valid email address.")
         InputField(label = "Email", value = "disabled@kluvs.app", onValueChange = {}, enabled = false)

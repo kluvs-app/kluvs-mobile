@@ -18,28 +18,14 @@ class PendingJoinCoordinatorHelper : KoinComponent {
     private val coroutineScope: CoroutineScope by inject()
 
     /**
-     * iOS-friendly observation method for auto-join results.
+     * iOS-friendly observation method for failed auto-joins (their messages).
      *
      * Returns a [Closeable] that can be used to cancel the observation.
      */
-    fun observeAutoJoinResult(callback: (AutoJoinResult) -> Unit): Closeable {
-        val job = coordinator.autoJoinResult.onEach { callback(it) }.launchIn(coroutineScope)
+    fun observeAutoJoinFailures(callback: (String?) -> Unit): Closeable {
+        val job = coordinator.autoJoinFailures.onEach { callback(it) }.launchIn(coroutineScope)
         return Closeable { job.cancel() }
     }
-
-    /**
-     * iOS-friendly observation method for invite deep links awaiting navigation.
-     *
-     * Returns a [Closeable] that can be used to cancel the observation.
-     */
-    fun observeIncomingInviteToken(callback: (String?) -> Unit): Closeable {
-        val job = coordinator.incomingInviteToken.onEach { callback(it) }.launchIn(coroutineScope)
-        return Closeable { job.cancel() }
-    }
-
-    fun setPendingToken(token: String) = coordinator.setPendingToken(token)
 
     fun onInviteLinkOpened(url: String): Boolean = coordinator.onInviteLinkOpened(url)
-
-    fun onConsumeIncomingInviteToken() = coordinator.onConsumeIncomingInviteToken()
 }

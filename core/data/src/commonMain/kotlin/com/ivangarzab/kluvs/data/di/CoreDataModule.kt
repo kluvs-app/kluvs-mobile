@@ -30,6 +30,8 @@ import com.ivangarzab.kluvs.data.local.source.ShelfLocalDataSource
 import com.ivangarzab.kluvs.data.local.source.ShelfLocalDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.api.AvatarService
 import com.ivangarzab.kluvs.data.remote.api.AvatarServiceImpl
+import com.ivangarzab.kluvs.data.remote.api.BoardPostService
+import com.ivangarzab.kluvs.data.remote.api.BoardPostServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.BookEnrichmentService
 import com.ivangarzab.kluvs.data.remote.api.BookEnrichmentServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.BookService
@@ -42,6 +44,8 @@ import com.ivangarzab.kluvs.data.remote.api.DiscussionAttendanceService
 import com.ivangarzab.kluvs.data.remote.api.DiscussionAttendanceServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.DiscussionNoteService
 import com.ivangarzab.kluvs.data.remote.api.DiscussionNoteServiceImpl
+import com.ivangarzab.kluvs.data.remote.api.DiscussionReadyService
+import com.ivangarzab.kluvs.data.remote.api.DiscussionReadyServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.DiscussionService
 import com.ivangarzab.kluvs.data.remote.api.DiscussionServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.JoinService
@@ -60,6 +64,8 @@ import com.ivangarzab.kluvs.data.remote.api.SessionService
 import com.ivangarzab.kluvs.data.remote.api.SessionServiceImpl
 import com.ivangarzab.kluvs.data.remote.source.AvatarRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.AvatarRemoteDataSourceImpl
+import com.ivangarzab.kluvs.data.remote.source.BoardRemoteDataSource
+import com.ivangarzab.kluvs.data.remote.source.BoardRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.BookEnrichmentRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.BookEnrichmentRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.BookRemoteDataSource
@@ -90,6 +96,8 @@ import com.ivangarzab.kluvs.data.remote.source.ShelfRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.ShelfRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.AvatarRepositoryImpl
+import com.ivangarzab.kluvs.data.repositories.BoardRepository
+import com.ivangarzab.kluvs.data.repositories.BoardRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.BookEnrichmentRepository
 import com.ivangarzab.kluvs.data.repositories.BookEnrichmentRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.BookRepository
@@ -167,6 +175,8 @@ val coreDataModule = module {
     single<DiscussionService> { DiscussionServiceImpl(get<SupabaseClient>()) }
     single<DiscussionNoteService> { DiscussionNoteServiceImpl(get<SupabaseClient>()) }
     single<DiscussionAttendanceService> { DiscussionAttendanceServiceImpl(get<SupabaseClient>()) }
+    single<BoardPostService> { BoardPostServiceImpl(get<SupabaseClient>()) }
+    single<DiscussionReadyService> { DiscussionReadyServiceImpl(get<SupabaseClient>()) }
     single<JoinService> { JoinServiceImpl(get<SupabaseClient>()) }
     single<ConfigService> { ConfigServiceImpl(get<SupabaseClient>()) }
 
@@ -184,6 +194,12 @@ val coreDataModule = module {
     single<DiscussionRemoteDataSource> { DiscussionRemoteDataSourceImpl(get<DiscussionService>()) }
     single<DiscussionNoteRemoteDataSource> { DiscussionNoteRemoteDataSourceImpl(get<DiscussionNoteService>()) }
     single<DiscussionAttendanceRemoteDataSource> { DiscussionAttendanceRemoteDataSourceImpl(get<DiscussionAttendanceService>()) }
+    single<BoardRemoteDataSource> {
+        BoardRemoteDataSourceImpl(
+            get<BoardPostService>(),
+            get<DiscussionReadyService>()
+        )
+    }
     single<JoinRemoteDataSource> { JoinRemoteDataSourceImpl(get<JoinService>()) }
     single<ConfigRemoteDataSource> { ConfigRemoteDataSourceImpl(get<ConfigService>()) }
 
@@ -256,7 +272,7 @@ val coreDataModule = module {
         DiscussionRepositoryImpl(
             get<DiscussionRemoteDataSource>(),
             get<DiscussionLocalDataSource>(),
-            get<DiscussionNoteLocalDataSource>()
+            get<CachePolicy>()
         )
     }
     single<DiscussionNoteRepository> {
@@ -271,6 +287,7 @@ val coreDataModule = module {
             get<DiscussionAttendanceLocalDataSource>()
         )
     }
+    single<BoardRepository> { BoardRepositoryImpl(get<BoardRemoteDataSource>()) }
     single<JoinRepository> { JoinRepositoryImpl(get<JoinRemoteDataSource>()) }
     single<ConfigRepository> { ConfigRepositoryImpl(get<ConfigRemoteDataSource>()) }
 

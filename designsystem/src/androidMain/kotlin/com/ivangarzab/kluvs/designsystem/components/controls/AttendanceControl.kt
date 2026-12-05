@@ -8,10 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,10 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import com.ivangarzab.kluvs.designsystem.R
+import com.ivangarzab.kluvs.designsystem.components.icons.Icon
+import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.statusDanger
 import com.ivangarzab.kluvs.designsystem.theme.statusDangerSubtle
@@ -105,21 +101,21 @@ private fun AttendanceSegment(
     ) {
         when (option) {
             AttendanceOption.YES -> Icon(
-                imageVector = Icons.Default.Check,
+                type = IconType.Check,
                 contentDescription = "RSVP yes",
                 tint = tint,
                 modifier = Modifier.size(13.dp)
             )
 
             AttendanceOption.MAYBE -> Icon(
-                painter = painterResource(R.drawable.ic_help),
+                type = IconType.Help,
                 contentDescription = "RSVP maybe",
                 tint = tint,
                 modifier = Modifier.size(13.dp)
             )
 
             AttendanceOption.NO -> Icon(
-                imageVector = Icons.Default.Close,
+                type = IconType.Close,
                 contentDescription = "RSVP no",
                 tint = tint,
                 modifier = Modifier.size(13.dp)

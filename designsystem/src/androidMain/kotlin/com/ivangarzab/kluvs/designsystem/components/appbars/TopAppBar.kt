@@ -58,9 +58,10 @@ fun TopAppBar(
             ) {
                 if (onNavigateBack != null) {
                     IconButton(
-                        type = IconType.ArrowBack,
+                        type = IconType.Back,
                         contentDescription = "Back",
-                        onClick = onNavigateBack
+                        onClick = onNavigateBack,
+                        tint = KluvsTheme.colors.contentMuted,
                     )
                 }
                 Text(
@@ -114,7 +115,7 @@ private fun Preview_TopAppBar_Full() = KluvsTheme {
             onNavigateBack = {},
             action = {
                 IconButton(
-                    type = IconType.MoreVert,
+                    type = IconType.More,
                     contentDescription = "More",
                     onClick = {}
                 )

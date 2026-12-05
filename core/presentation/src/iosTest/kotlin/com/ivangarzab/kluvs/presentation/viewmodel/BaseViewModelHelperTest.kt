@@ -27,7 +27,11 @@ class BaseViewModelHelperTest {
 
     private data class TestState(val count: Int = 0)
 
-    private class TestViewModel : BaseViewModel<TestState>(TestState()) {
+    private sealed class TestModal {
+        data object Sheet : TestModal()
+    }
+
+    private class TestViewModel : BaseViewModel<TestState, TestModal>(TestState()) {
         fun increment() = updateState { it.copy(count = it.count + 1) }
         fun notify(effect: ScreenEffect) = send(effect)
         fun startWork(): Job = viewModelScope.launch { awaitCancellation() }
@@ -37,7 +41,7 @@ class BaseViewModelHelperTest {
         }
     }
 
-    private class TestHelper : BaseViewModelHelper<TestState>() {
+    private class TestHelper : BaseViewModelHelper<TestState, TestModal>() {
         public override val viewModel: TestViewModel by viewModel()
     }
 
@@ -106,5 +110,16 @@ class BaseViewModelHelperTest {
 
         assertTrue(work.isActive)
         assertFalse(viewModel.cleared)
+    }
+
+    @Test
+    fun `observeModal delivers the open modal and every change`() {
+        val received = mutableListOf<TestModal?>()
+        helper.observeModal { received += it }
+
+        helper.onOpenModal(TestModal.Sheet)
+        helper.onDismissModal()
+
+        assertEquals(listOf<TestModal?>(null, TestModal.Sheet, null), received)
     }
 }

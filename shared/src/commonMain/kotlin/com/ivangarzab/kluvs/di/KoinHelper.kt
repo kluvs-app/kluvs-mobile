@@ -12,6 +12,7 @@ import com.ivangarzab.kluvs.join.di.joinFeatureModule
 import com.ivangarzab.kluvs.member.di.memberFeatureModule
 import com.ivangarzab.kluvs.settings.di.settingsFeatureModule
 import com.ivangarzab.kluvs.network.di.coreNetworkModule
+import com.ivangarzab.kluvs.navigation.di.coreNavigationModule
 import com.ivangarzab.kluvs.presentation.di.corePresentationModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +31,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) = startKoin {
         // core modules
         coreNetworkModule,
         coreDataModule,
+        coreNavigationModule,
         corePresentationModule,
         coreAuthModule,
         //feature modules

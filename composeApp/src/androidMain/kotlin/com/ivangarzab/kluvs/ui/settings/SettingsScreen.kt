@@ -5,18 +5,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.settings.presentation.EditableProfile
 import com.ivangarzab.kluvs.settings.presentation.SettingsDialog
+import com.ivangarzab.kluvs.settings.presentation.SettingsModal
 import com.ivangarzab.kluvs.settings.presentation.SettingsSheet
 import com.ivangarzab.kluvs.settings.presentation.SettingsState
 import com.ivangarzab.kluvs.settings.presentation.SettingsViewModel
@@ -46,12 +41,11 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsScreen(
     userId: String,
-    onNavigateBack: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    val activeModal by viewModel.activeModal.collectAsState()
     val context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -69,12 +63,11 @@ fun SettingsScreen(
         viewModel.loadProfile(userId)
     }
 
-    ScreenEffectHost(viewModel.screenEffects, snackbarHostState)
+    ScreenEffectHost(viewModel.screenEffects)
 
     SettingsScreenContent(
         state = state,
-        snackbarHostState = snackbarHostState,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = viewModel::onBackClicked,
         onNameChanged = viewModel::onNameChanged,
         onHandleChanged = viewModel::onHandleChanged,
         onSaveProfile = viewModel::onSaveProfile,
@@ -83,35 +76,22 @@ fun SettingsScreen(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         },
-        onNewPasswordFieldChange = viewModel::onNewPasswordFieldChanged,
-        onConfirmPasswordFieldChange = viewModel::onConfirmPasswordFieldChanged,
-        onSubmitChangePassword = viewModel::onSubmitChangePassword,
-        onDeleteAccountConfirmed = viewModel::onDeleteAccountConfirmed,
-        onOpenSheet = viewModel::onOpenSheet,
-        onDismissSheet = viewModel::onDismissSheet,
-        onOpenDialog = viewModel::onOpenDialog,
-        onDismissDialog = viewModel::onDismissDialog,
+        onOpenModal = viewModel::onOpenModal,
     )
+
+    SettingsModalHost(modal = activeModal, state = state, viewModel = viewModel)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreenContent(
     state: SettingsState,
-    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     onNavigateBack: () -> Unit = {},
     onNameChanged: (String) -> Unit = {},
     onHandleChanged: (String) -> Unit = {},
     onSaveProfile: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
-    onNewPasswordFieldChange: (String) -> Unit = {},
-    onConfirmPasswordFieldChange: (String) -> Unit = {},
-    onSubmitChangePassword: () -> Unit = {},
-    onDeleteAccountConfirmed: () -> Unit = {},
-    onOpenSheet: (SettingsSheet) -> Unit = {},
-    onDismissSheet: () -> Unit = {},
-    onOpenDialog: (SettingsDialog) -> Unit = {},
-    onDismissDialog: () -> Unit = {},
+    onOpenModal: (SettingsModal) -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -126,12 +106,10 @@ fun SettingsScreenContent(
     Scaffold(
         topBar = {
             TopAppBar(
-                modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
                 header = stringResource(R.string.settings_title),
                 onNavigateBack = onNavigateBack,
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState, snackbar = { KluvsSnackbar(it) }) }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -157,32 +135,13 @@ fun SettingsScreenContent(
             )
 
             AccountSection(
-                onChangePasswordClick = { onOpenSheet(SettingsSheet.ChangePassword) },
-                onDeleteAccountClick = { onOpenDialog(SettingsDialog.DeleteAccount) },
+                onChangePasswordClick = { onOpenModal(SettingsSheet.ChangePassword) },
+                onDeleteAccountClick = { onOpenModal(SettingsDialog.DeleteAccount) },
             )
 
             LegalSection(context = context)
 
-            AboutSection(context = context, onCreditsClick = { onOpenSheet(SettingsSheet.Credits) })
-        }
-
-        when (state.activeSheet) {
-            SettingsSheet.Credits -> CreditsSheet(onDismiss = onDismissSheet)
-            SettingsSheet.ChangePassword -> ChangePasswordSheet(
-                state = state,
-                onNewPasswordFieldChange = onNewPasswordFieldChange,
-                onConfirmPasswordFieldChange = onConfirmPasswordFieldChange,
-                onSubmit = onSubmitChangePassword,
-                onDismiss = onDismissSheet,
-            )
-            null -> Unit
-        }
-
-        if (state.activeDialog == SettingsDialog.DeleteAccount) {
-            DeleteAccountConfirmationDialog(
-                onConfirm = onDeleteAccountConfirmed,
-                onDismiss = onDismissDialog,
-            )
+            AboutSection(context = context, onCreditsClick = { onOpenModal(SettingsSheet.Credits) })
         }
     }
 }

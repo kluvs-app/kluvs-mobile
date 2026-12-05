@@ -8,26 +8,19 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
  * use and access on the iOS side.
  */
 @Suppress("unused")
-class MeViewModelHelper : BaseViewModelHelper<MeState>() {
+class MeViewModelHelper : BaseViewModelHelper<MeState, MeModal>() {
 
     override val viewModel: MeViewModel by viewModel()
 
     fun loadUserData(userId: String) = viewModel.loadUserData(userId)
 
     fun refresh(forceRefresh: Boolean = false) = viewModel.refresh(forceRefresh)
-    fun onDiscussionDeleted() = viewModel.onDiscussionDeleted()
+    fun onUpNextClicked() = viewModel.onUpNextClicked()
+    fun onSettingsClicked() = viewModel.onSettingsClicked()
 
     fun confirmLogout() = viewModel.onSignOutDialogConfirmed()
 
     /** [percentComplete] is a plain Int (0-100) — converted to Float internally, mirroring ClubDetailsViewModelHelper. */
     fun onSaveProgress(sessionId: String, type: ProgressType, currentPage: Int?, percentComplete: Int?, markFinished: Boolean) =
         viewModel.onSaveProgress(sessionId, type, currentPage, percentComplete?.toFloat(), markFinished)
-
-    fun onOpenSheet(sheet: MeSheet) = viewModel.onOpenSheet(sheet)
-
-    fun onDismissSheet() = viewModel.onDismissSheet()
-
-    fun onOpenDialog(dialog: MeDialog) = viewModel.onOpenDialog(dialog)
-
-    fun onDismissDialog() = viewModel.onDismissDialog()
 }

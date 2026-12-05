@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.books.presentation
 
 import com.ivangarzab.kluvs.model.Book
-import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 
@@ -10,14 +9,14 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
  * use and access on the iOS side.
  */
 @Suppress("unused")
-class BookDetailsViewModelHelper : BaseViewModelHelper<BookDetailsState>() {
+class BookDetailsViewModelHelper : BaseViewModelHelper<BookDetailsState, Nothing>() {
 
     override val viewModel: BookDetailsViewModel by viewModel()
 
     val isRegistered: Boolean get() = viewModel.isRegistered
 
-    fun load(book: Book, shelfStatus: ShelfStatus?, shelfSource: ShelfSource?) =
-        viewModel.load(book, shelfStatus, shelfSource)
+    fun load(bookId: String) = viewModel.load(bookId)
+    fun onBookClicked(book: Book) = viewModel.onBookClicked(book)
     fun onAssignShelf(shelf: ShelfStatus) = viewModel.onAssignShelf(shelf)
     fun onRemoveFromShelf() = viewModel.onRemoveFromShelf()
     fun onToggleLike() = viewModel.onToggleLike()

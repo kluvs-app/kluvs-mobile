@@ -2,20 +2,29 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.ClearAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
+import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
+import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
+import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
+import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
 import com.ivangarzab.kluvs.model.AttendanceRoster
+import com.ivangarzab.kluvs.model.BoardFeedPage
 import com.ivangarzab.kluvs.model.BookSummary
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.Discussion
@@ -31,6 +40,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
@@ -76,7 +86,10 @@ class DiscussionDetailsViewModelHelperTest {
         val attendanceRepository = mock<DiscussionAttendanceRepository>()
         val noteRepository = mock<DiscussionNoteRepository>()
         val authRepository = mock<AuthRepository>()
-        everySuspend { discussionRepository.getCachedDiscussion(any()) } returns null
+        val boardRepository = mock<BoardRepository>()
+        everySuspend { boardRepository.getFeedPage(any(), any(), any()) } returns
+            Result.success(BoardFeedPage(posts = emptyList(), nextCursor = null, myReady = false))
+        everySuspend { discussionRepository.getCachedDiscussionDetail(any()) } returns null
         everySuspend { clubRepository.getClub(any(), any(), any()) } returns Result.success(Club(id = "club-1", name = "Club"))
         every { authRepository.currentUser } returns MutableStateFlow(null)
 
@@ -84,7 +97,7 @@ class DiscussionDetailsViewModelHelperTest {
 
         viewModel = DiscussionDetailsViewModel(
             getDiscussionDetail = GetDiscussionDetailUseCase(discussionRepository),
-            getCachedDiscussion = GetCachedDiscussionUseCase(discussionRepository),
+            getCachedDiscussionDetail = GetCachedDiscussionDetailUseCase(discussionRepository),
             getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository),
             getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
             setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
@@ -92,6 +105,13 @@ class DiscussionDetailsViewModelHelperTest {
             updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
             deleteDiscussionUseCase = DeleteDiscussionUseCase(discussionRepository),
             saveDiscussionNote = SaveDiscussionNoteUseCase(noteRepository),
+            getBoardPage = GetBoardPageUseCase(boardRepository),
+            createBoardPost = CreateBoardPostUseCase(boardRepository),
+            updateBoardPost = UpdateBoardPostUseCase(boardRepository),
+            deleteBoardPost = DeleteBoardPostUseCase(boardRepository),
+            setReady = SetReadyUseCase(boardRepository),
+            clearReady = ClearReadyUseCase(boardRepository),
+            getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
             formatDateTime = FormatDateTimeUseCase(),
             appScope = testScope,
         )
@@ -127,7 +147,7 @@ class DiscussionDetailsViewModelHelperTest {
 
     @Test
     fun `load passes through to the ViewModel`() = runTest {
-        everySuspend { discussionRepository.getDiscussionDetail("d1") } returns Result.success(detail)
+        everySuspend { discussionRepository.getDiscussionDetail("d1", any()) } returns Result.success(detail)
 
         helper.load("d1")
 
@@ -137,27 +157,45 @@ class DiscussionDetailsViewModelHelperTest {
 
     @Test
     fun `discussionDateIso returns the loaded discussion date`() = runTest {
-        everySuspend { discussionRepository.getDiscussionDetail("d1") } returns Result.success(detail)
+        everySuspend { discussionRepository.getDiscussionDetail("d1", any()) } returns Result.success(detail)
         helper.load("d1")
 
         assertEquals("2099-03-01T19:00:00", helper.discussionDateIso())
     }
 
     @Test
-    fun `onOpenSheet and onDismissSheet pass through to the ViewModel`() = runTest {
-        helper.onOpenSheet(DiscussionDetailsSheet.Roster)
-        assertEquals(DiscussionDetailsSheet.Roster, viewModel.state.value.activeSheet)
+    fun `onCloseComposer keeps the new post draft in the ViewModel`() = runTest {
+        helper.onOpenModal(DiscussionDetailsSheet.ComposePost)
 
-        helper.onDismissSheet()
-        assertNull(viewModel.state.value.activeSheet)
+        helper.onCloseComposer(content = "Half a thought", hasSpoilers = true)
+
+        val state = viewModel.state.value
+        assertNull(viewModel.activeModal.value)
+        assertEquals("Half a thought", state.postDraft)
+        assertTrue(state.postDraftHasSpoilers)
     }
 
     @Test
-    fun `onOpenDialog and onDismissDialog pass through to the ViewModel`() = runTest {
-        helper.onOpenDialog(DiscussionDetailsDialog.DeleteDiscussion)
-        assertEquals(DiscussionDetailsDialog.DeleteDiscussion, viewModel.state.value.activeDialog)
+    fun `Board spoiler and expand intents pass through to the ViewModel`() = runTest {
+        helper.onRevealSpoiler("p1")
+        helper.onExpandPost("p2")
+        assertEquals(setOf("p1"), viewModel.state.value.revealedSpoilerIds)
+        assertEquals(setOf("p2"), viewModel.state.value.expandedPostIds)
 
-        helper.onDismissDialog()
-        assertNull(viewModel.state.value.activeDialog)
+        helper.onHideSpoiler("p1")
+        assertTrue(viewModel.state.value.revealedSpoilerIds.isEmpty())
+    }
+
+    @Test
+    fun `canPost follows the post rules`() {
+        assertTrue(helper.canPost("Hello"))
+        assertFalse(helper.canPost("   "))
+        assertFalse(helper.canPost("a".repeat(helper.postMaxLength() + 1)))
+    }
+
+    @Test
+    fun `postTimeLabel shows just now under a minute`() {
+        val now = 1_800_000_000_000L
+        assertEquals("Just now", helper.postTimeLabel(now - 10_000, now))
     }
 }

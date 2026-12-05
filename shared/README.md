@@ -7,22 +7,26 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
 1. **iOS framework**: builds `Shared.framework` (static), exporting the modules the SwiftUI app
    needs.
 2. **App coordination**: cross-platform coordinators that sit above individual features
-   (auth-driven navigation, invite links, connectivity).
+   (the app root's child, invite links, connectivity).
 
 ## Key Components
 
 - **`initKoin()`** (`di/KoinHelper.kt`): starts Koin with the app module, the core modules
   (network, data, presentation, auth) and every feature module. A new feature module must be added
   here.
-- **`AppCoordinator`**: restores the session and maps auth state to `NavigationState`
-  (`Initializing`, `Unauthenticated`, `Authenticated(userId)`).
-- **`PendingJoinCoordinator`**: holds an invite token from a link and resumes the join after
-  sign-in (`AutoJoinResult`).
+- **`AppCoordinator`**: restores the session, checks for a required update, and switches the app
+  root to `Update`, `Login` or `Home` through the `Navigator` (the platforms start on `Splash`).
+  Exposes `currentRoot` and the signed-in `userId`.
+- **`PendingJoinCoordinator`**: holds an invite token from a link until Login or Home shows, then
+  presents the Join flow. After a signed-out join, it joins the pending invite once Home shows
+  and opens the club through the `Navigator` (failures in `autoJoinFailures`).
 - **`ConnectivityCoordinator`**: forwards offline state to the shell for the "Working offline" banner.
 - **`InviteLink`**: builds and parses invite URLs.
 - **`initializeSentry()`**, **`SentryTrainer`**: crash reporting and the barK → Sentry bridge.
 - **`*CoordinatorHelper`** (iosMain): iOS bridges for the coordinators, consumed by
   `iosApp/iosApp/Helpers/*CoordinatorWrapper.swift`.
+- **`NavigatorHelper`** (iosMain): iOS bridge for the `Navigator`'s commands, observed once by
+  `ContentView`, which applies them to `AppBackStacks`.
 
 ## iOS framework exports
 

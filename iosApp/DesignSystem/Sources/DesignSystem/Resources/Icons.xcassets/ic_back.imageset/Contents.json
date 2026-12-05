@@ -1,8 +1,9 @@
 {
   "images" : [
     {
-      "filename" : "arrow_back_24dp_E3E3E3_FILL1_wght600_GRAD0_opsz24.svg",
-      "idiom" : "universal"
+      "filename" : "ic_back.svg",
+      "idiom" : "universal",
+      "language-direction" : "left-to-right"
     }
   ],
   "info" : {

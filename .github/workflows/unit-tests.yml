@@ -1,10 +1,9 @@
 name: Unit Tests
 
 on:
+  # Every PR, whatever its base: epic branches and stacked PRs (e.g. fixes on a regen PR) need
+  # checks too.
   pull_request:
-    # chore/regenerate-api-models: app-code fix PRs are stacked on the regen PR
-    # (see .claude/rules/codegen-and-data.md), so they target that branch, not develop.
-    branches: [ main, develop, chore/regenerate-api-models ]
   workflow_dispatch: # Allow manual trigger
 
 # Required permissions for test result publishing

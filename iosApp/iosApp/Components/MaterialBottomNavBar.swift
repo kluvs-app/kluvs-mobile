@@ -1,33 +1,41 @@
 import SwiftUI
+import Shared
 import DesignSystem
 
 struct MaterialBottomNavBar: View {
-    @Binding var selectedTab: Int
+    /// Its height, including the home indicator area it sits over.
+    static let height: CGFloat = 80
+
+    let selectedTab: HomeTab
+    let onTabSelected: (HomeTab) -> Void
 
     var body: some View {
         HStack(spacing: 0) {
             MaterialNavBarItem(
-                icon: .user,
+                icon: .profileOutlined,
+                selectedIcon: .profile,
                 label: String(localized: "tab_me"),
-                isSelected: selectedTab == 0,
-                action: { selectedTab = 0 }
+                isSelected: selectedTab == .me,
+                action: { onTabSelected(.me) }
             )
 
             MaterialNavBarItem(
-                icon: .club,
+                icon: .clubOutlined,
+                selectedIcon: .club,
                 label: String(localized: "tab_clubs"),
-                isSelected: selectedTab == 1,
-                action: { selectedTab = 1 }
+                isSelected: selectedTab == .clubs,
+                action: { onTabSelected(.clubs) }
             )
 
             MaterialNavBarItem(
-                icon: .book,
+                icon: .bookOutlined,
+                selectedIcon: .book,
                 label: String(localized: "tab_books"),
-                isSelected: selectedTab == 2,
-                action: { selectedTab = 2 }
+                isSelected: selectedTab == .books,
+                action: { onTabSelected(.books) }
             )
         }
-        .frame(height: 80)
+        .frame(height: Self.height)
         .background(KluvsTheme.colors.bar)
         .overlay(
             Rectangle()
@@ -40,6 +48,7 @@ struct MaterialBottomNavBar: View {
 
 struct MaterialNavBarItem: View {
     let icon: IconType
+    let selectedIcon: IconType
     let label: String
     let isSelected: Bool
     let action: () -> Void
@@ -56,7 +65,7 @@ struct MaterialNavBarItem: View {
                     }
 
                     // Icon
-                    icon.image
+                    (isSelected ? selectedIcon : icon).image
                         .font(.system(size: 24))
                         .foregroundColor(isSelected ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
                         .scaleEffect(isSelected ? 1.0 : 0.85)
@@ -76,8 +85,9 @@ struct MaterialNavBarItem: View {
 }
 
 #Preview {
+    @Previewable @State var selectedTab: HomeTab = .clubs
     VStack {
         Spacer()
-        MaterialBottomNavBar(selectedTab: .constant(0))
+        MaterialBottomNavBar(selectedTab: selectedTab, onTabSelected: { selectedTab = $0 })
     }
 }

@@ -39,8 +39,8 @@ fun BookDetailActions(
         TogglePill(
             checked = isLiked,
             onToggle = onToggleLike,
-            iconChecked = IconType.Favorite,
-            iconUnchecked = IconType.FavoriteOutline,
+            iconChecked = IconType.Like,
+            iconUnchecked = IconType.LikeOutlined,
             contentDescription = stringResource(if (isLiked) R.string.unlike_book else R.string.like_book),
             enabled = !isMutationInProgress
         )

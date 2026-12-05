@@ -11,6 +11,7 @@ import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
+import com.ivangarzab.kluvs.database.dao.DiscussionDetailDao
 import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
 import com.ivangarzab.kluvs.database.dao.MemberDao
@@ -23,6 +24,8 @@ import com.ivangarzab.kluvs.database.entities.BookEntity
 import com.ivangarzab.kluvs.database.entities.ClubEntity
 import com.ivangarzab.kluvs.database.entities.ClubMemberCrossRef
 import com.ivangarzab.kluvs.database.entities.DiscussionAttendanceEntity
+import com.ivangarzab.kluvs.database.entities.DiscussionAttendanceResponseEntity
+import com.ivangarzab.kluvs.database.entities.DiscussionDetailEntity
 import com.ivangarzab.kluvs.database.entities.DiscussionEntity
 import com.ivangarzab.kluvs.database.entities.DiscussionNoteEntity
 import com.ivangarzab.kluvs.database.entities.LikeEntity
@@ -50,6 +53,7 @@ interface KluvsDatabase {
     fun progressDao(): ProgressDao
     fun discussionNoteDao(): DiscussionNoteDao
     fun discussionAttendanceDao(): DiscussionAttendanceDao
+    fun discussionDetailDao(): DiscussionDetailDao
 
     /**
      * Runs [block] inside a single write transaction. DAO calls made inside the block share the
@@ -80,9 +84,11 @@ interface KluvsDatabase {
         ProgressEntity::class,
         ProgressQueryEntity::class,
         DiscussionNoteEntity::class,
-        DiscussionAttendanceEntity::class
+        DiscussionAttendanceEntity::class,
+        DiscussionDetailEntity::class,
+        DiscussionAttendanceResponseEntity::class
     ],
-    version = 7,
+    version = 8,
     exportSchema = true
 )
 @ConstructedBy(KluvsDatabaseConstructor::class)
@@ -99,6 +105,7 @@ abstract class KluvsDatabaseImpl : RoomDatabase(), KluvsDatabase {
     abstract override fun progressDao(): ProgressDao
     abstract override fun discussionNoteDao(): DiscussionNoteDao
     abstract override fun discussionAttendanceDao(): DiscussionAttendanceDao
+    abstract override fun discussionDetailDao(): DiscussionDetailDao
 
     override suspend fun <R> withTransaction(block: suspend () -> R): R =
         useWriterConnection { transactor -> transactor.immediateTransaction { block() } }
