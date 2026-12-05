@@ -2,6 +2,12 @@ import SwiftUI
 import Shared
 import DesignSystem
 
+/// The app's root: the app root's child showing (see `AppBackStacks.root`), any flow presented
+/// over it, and the one listener that applies the shared Navigator's commands.
+///
+/// Each stack is its own `NavigationStack`, and only one shows per presentation: Login's, or the
+/// showing tab's inside `HomeView`, plus the presented flow's in its full-screen cover. Never nest
+/// one inside another: SwiftUI merges nested stacks into one path.
 struct ContentView: View {
     @StateObject private var appCoordinator = AppCoordinatorWrapper()
     @StateObject private var pendingJoinCoordinator = PendingJoinCoordinatorWrapper()
@@ -10,39 +16,44 @@ struct ContentView: View {
     @State private var navigatorSubscription: Shared.Closeable?
 
     var body: some View {
-        // The app's one stack: the showing tab's screens, then those over the tabs (Settings,
-        // Join) or over sign-in (Join). SwiftUI doesn't support nesting stacks.
-        NavigationStack(path: $stacks.path) {
-            Group {
-                switch appCoordinator.navigationState {
-                case .initializing:
-                    LoadingView()
-                case .unauthenticated:
-                    AuthView()
-                case .authenticated(let userId):
-                    MainView(userId: userId)
-                case .updateRequired:
-                    ForceUpdateView(onUpdate: appCoordinator.onUpdateApp)
+        Group {
+            switch stacks.root {
+            case is Shared.DestinationUpdate:
+                ForceUpdateView(onUpdate: appCoordinator.onUpdateApp)
+            case is Shared.DestinationLogin:
+                NavigationStack(path: $stacks.authPath) {
+                    DestinationView(destination: Shared.DestinationLogin.shared, userId: nil)
+                        .navigationDestination(for: ScreenRoute.self) { route in
+                            DestinationView(destination: route.destination, userId: nil)
+                        }
                 }
+            case is Shared.DestinationHome:
+                if let userId = appCoordinator.userId {
+                    HomeView(userId: userId)
+                }
+            default:
+                // Session restore and the update check
+                LoadingView()
             }
-            .navigationDestination(for: ScreenRoute.self) { route in
-                screen(route.destination)
+        }
+        .fullScreenCover(item: presentedBinding) { route in
+            NavigationStack(path: $stacks.presentedPath) {
+                DestinationView(destination: route.destination, userId: appCoordinator.userId)
+                    .navigationDestination(for: ScreenRoute.self) { pushed in
+                        DestinationView(destination: pushed.destination, userId: appCoordinator.userId)
+                    }
             }
+            .environmentObject(stacks)
+            .environmentObject(snackbars)
+            // The cover hides the root's snackbar host, so it shows its own
+            .modifier(SnackbarHost(snackbars: snackbars, aboveBottomBar: false))
+            .kluvsDismissKeyboardOnTap()
         }
         .environmentObject(stacks)
         .environmentObject(snackbars)
         // The app's one snackbar host: above the bottom bar while it shows
-        .overlay {
-            GeometryReader { geometry in
-                Color.clear
-                    .snackbar($snackbars.current)
-                    .padding(.bottom, stacks.showsBottomBar ? max(0, MaterialBottomNavBar.height - geometry.safeAreaInsets.bottom) : 0)
-            }
-            // Snackbars have no actions: taps go through to the screen
-            .allowsHitTesting(false)
-        }
-        // Every screen-to-screen move the ViewModels decide. Signed out too: the Join screen
-        // opened from an invite link has a back button.
+        .modifier(SnackbarHost(snackbars: snackbars, aboveBottomBar: stacks.showsBottomBar))
+        // Every move, the app root's switches included
         .onAppear {
             navigatorSubscription?.close()
             navigatorSubscription = NavigatorHelper().observeCommands { command in
@@ -63,56 +74,15 @@ struct ContentView: View {
                 handleIncomingURL(url)
             }
         }
-        .onChange(of: appCoordinator.navigationState) { _, newState in
-            switch newState {
-            case .authenticated:
-                stacks.showTabs()
-            case .unauthenticated, .updateRequired:
-                // An outdated app is hard-blocked: nothing stays pushed over the update screen
-                stacks.leaveTabs()
-            case .initializing:
-                break
-            }
-            // Re-route afterwards: a deep link that landed before auth resolved would
-            // otherwise be wiped by the reset above.
-            routePendingInviteIfNeeded()
-        }
-        .onChange(of: pendingJoinCoordinator.incomingInviteToken) { _, _ in
-            routePendingInviteIfNeeded()
-        }
         .kluvsDismissKeyboardOnTap()
     }
 
-    @ViewBuilder
-    private func screen(_ destination: any Shared.Destination) -> some View {
-        let userId: String? = {
-            if case .authenticated(let userId) = appCoordinator.navigationState { return userId }
-            return nil
-        }()
-        switch destination {
-        case let club as Shared.DestinationClubDetails:
-            if let userId { ClubDetailView(userId: userId, clubId: club.clubId) }
-        case let discussion as Shared.DestinationDiscussion:
-            DiscussionView(discussionId: discussion.discussionId)
-        case let book as Shared.DestinationBookDetails:
-            BookDetailView(bookId: book.bookId)
-        case is Shared.DestinationSettings:
-            if let userId { SettingsView(userId: userId) }
-        // Reached only from an invite Universal Link. "Join with a code" inside the Clubs tab
-        // opens a bottom sheet in place instead: a deep link needs a full screen it can land on
-        // before auth resolves, plus the hand-off to sign-in below.
-        case let join as Shared.DestinationJoin:
-            JoinView(
-                initialToken: join.token,
-                onNeedsSignIn: { token in
-                    pendingJoinCoordinator.setPendingToken(token)
-                    stacks.leaveTabs()
-                }
-            )
-        default:
-            let _ = Bark.e("Unknown screen: \(destination)")
-            EmptyView()
-        }
+    /// Dismissing the cover (it has no swipe-down, but the system can) closes the flow.
+    private var presentedBinding: Binding<ScreenRoute?> {
+        Binding(
+            get: { stacks.presented },
+            set: { if $0 == nil { stacks.exit() } }
+        )
     }
 
     /// Invite links are checked first; anything else falls through to the OAuth handler, which
@@ -122,17 +92,23 @@ struct ContentView: View {
         if pendingJoinCoordinator.onInviteLinkOpened(url) { return }
         OAuthCallbackHandler.shared.handleCallback(url)
     }
+}
 
-    /// Opens the Join screen for a deep-linked invite once auth has resolved. Works signed in
-    /// or out — JoinView handles both, handing off to auth itself when the user taps Join.
-    private func routePendingInviteIfNeeded() {
-        guard let token = pendingJoinCoordinator.incomingInviteToken else { return }
-        if case .initializing = appCoordinator.navigationState { return }
-        // Leave the token pending: an outdated app can't open Join
-        if case .updateRequired = appCoordinator.navigationState { return }
+/// Shows `RootSnackbars` at the bottom, above the bottom bar when `aboveBottomBar`.
+private struct SnackbarHost: ViewModifier {
+    @ObservedObject var snackbars: RootSnackbars
+    let aboveBottomBar: Bool
 
-        stacks.navigate(Shared.DestinationJoin(token: token))
-        pendingJoinCoordinator.onConsumeIncomingInviteToken()
+    func body(content: Content) -> some View {
+        content.overlay {
+            GeometryReader { geometry in
+                Color.clear
+                    .snackbar($snackbars.current)
+                    .padding(.bottom, aboveBottomBar ? max(0, MaterialBottomNavBar.height - geometry.safeAreaInsets.bottom) : 0)
+            }
+            // Snackbars have no actions: taps go through to the screen
+            .allowsHitTesting(false)
+        }
     }
 }
 

@@ -11,12 +11,11 @@ import DesignSystem
 
 struct ForgotPasswordView: View {
     @StateObject private var viewModel = ForgotPasswordViewModelWrapper()
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
             // Back only: the masthead below carries the screen's headline
-            TopAppBar(header: "", onNavigateBack: { dismiss() })
+            TopAppBar(header: "", onNavigateBack: { viewModel.onBackClicked() })
 
             ScrollView {
                 VStack(spacing: 16) {
@@ -36,7 +35,7 @@ struct ForgotPasswordView: View {
 
                         TextButton(
                             text: String(localized: "button_back_to_sign_in"),
-                            action: { dismiss() },
+                            action: { viewModel.onBackClicked() },
                             emphasized: true
                         )
                     } else {

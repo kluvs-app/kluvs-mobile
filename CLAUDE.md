@@ -30,13 +30,13 @@ iOS: open `iosApp/Kluvs.xcodeproj` in Xcode.
 Source of truth for the module list: `settings.gradle.kts`. Each module has a `README.md`.
 
 ```
-composeApp/     Android UI (Compose): NavHost, MainActivity, MainScreen (bottom nav: Me/Clubs/Books)
+composeApp/     Android UI (Compose): MainNavHost, MainActivity, HomeScreen (bottom nav: Me/Clubs/Books)
 iosApp/         iOS app (SwiftUI): Views/{Auth,Clubs,Books,Me,Join}, Helpers/ (ViewModel wrappers), DesignSystem/ Swift package
 shared/         iOS framework export, Koin setup (di/KoinHelper.kt), AppCoordinator, InviteLink
 designsystem/   Android Compose DS: KluvsTheme (typography + colors) and the component library
 core/
   model/        domain models (leaf)
-  navigation/   Destination, Tab, Navigator (leaf)
+  navigation/   Destination, NavCommand, Navigator (leaf)
   api/          100% generated OpenAPI DTOs (never hand-edit)
   network/      Supabase client, BuildKonfig, connectivity
   database/     Room DB + DAOs (backs cache-first repositories)

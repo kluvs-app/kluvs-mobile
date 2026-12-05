@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class JoinRepositoryTest {
@@ -50,5 +51,21 @@ class JoinRepositoryTest {
         assertTrue(result.isSuccess)
         assertEquals("club-1", result.getOrNull())
         verifySuspend { remoteDataSource.joinClub(JoinRequestDto(token = "token-123")) }
+    }
+
+    @Test
+    fun `a pending invite is taken once`() {
+        repository.setPendingInvite("token-1")
+
+        assertEquals("token-1", repository.takePendingInvite())
+        assertNull(repository.takePendingInvite())
+    }
+
+    @Test
+    fun `a newer pending invite replaces the older one`() {
+        repository.setPendingInvite("token-1")
+        repository.setPendingInvite("token-2")
+
+        assertEquals("token-2", repository.takePendingInvite())
     }
 }

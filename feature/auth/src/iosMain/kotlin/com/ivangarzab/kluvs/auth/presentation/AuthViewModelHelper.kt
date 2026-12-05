@@ -14,6 +14,12 @@ class AuthViewModelHelper : BaseViewModelHelper<AuthScreenState, Nothing>() {
 
     fun onConfirmPasswordFieldChanged(value: String) = viewModel.onConfirmPasswordFieldChanged(value)
 
+    fun onSignUpClicked() = viewModel.onSignUpClicked()
+
+    fun onForgotPasswordClicked() = viewModel.onForgotPasswordClicked()
+
+    fun onSignInClicked() = viewModel.onSignInClicked()
+
     fun validateAndSignIn() = viewModel.validateAndSignIn()
 
     fun validateAndSignUp() = viewModel.validateAndSignUp()

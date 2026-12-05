@@ -53,7 +53,6 @@ import org.koin.androidx.compose.koinViewModel
  */
 @Composable
 fun ForgotPasswordScreen(
-    onNavigateBack: () -> Unit,
     viewModel: ForgotPasswordViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -63,7 +62,7 @@ fun ForgotPasswordScreen(
         state = state,
         onEmailFieldChange = viewModel::onEmailFieldChanged,
         onSubmit = viewModel::onSendResetLink,
-        onNavigateBack = onNavigateBack,
+        onNavigateBack = viewModel::onBackClicked,
     )
 }
 

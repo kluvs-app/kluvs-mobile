@@ -4,170 +4,311 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavKey
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
-import com.ivangarzab.kluvs.navigation.Tab
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class AppBackStacksTest {
 
     private lateinit var stacks: AppBackStacks
 
+    private val club = Destination.ClubDetails("c1")
+    private val discussion = Destination.Discussion("c1", "d1")
+    private val book = Destination.BookDetails("b1")
+    private val join = Destination.Join("token")
+
     @BeforeTest
     fun setup() {
         stacks = AppBackStacks(
-            root = mutableListOf(RootKey.Login),
-            tabs = Tab.entries.associateWith { mutableListOf<NavKey>(TabRootKey(it)) },
-            currentTab = mutableStateOf(Tab.ME)
+            root = mutableStateOf(Destination.Splash),
+            auth = mutableListOf(ScreenKey(Destination.Login)),
+            tabs = HomeTabs.associateWith { mutableListOf<NavKey>(ScreenKey(it)) },
+            currentTab = mutableStateOf(Destination.Me),
+            presented = mutableListOf(),
         )
     }
 
-    private fun AppBackStacks.destinations(tab: Tab) = tab(tab).map { (it as? ScreenKey)?.destination ?: it }
+    private fun List<NavKey>.destinations() = map { (it as ScreenKey).destination }
 
-    private fun AppBackStacks.rootDestinations() = root.map { (it as? ScreenKey)?.destination ?: it }
+    private fun AppBackStacks.tabDestinations(tab: Destination) = tab(tab).destinations()
 
-    @Test
-    fun `signing in shows Main on the Me tab`() {
-        stacks.resetTo(RootKey.Main)
+    private fun signIn() = stacks.apply(NavCommand.SwitchTo(Destination.Home))
 
-        assertEquals(listOf<NavKey>(RootKey.Main), stacks.root)
-        assertEquals(Tab.ME, stacks.currentTab)
-        assertTrue(stacks.showsBottomBar)
-    }
+    // Switching
 
     @Test
-    fun `an in-tab move switches to its tab and pushes there`() {
-        stacks.resetTo(RootKey.Main)
-
-        stacks.apply(NavCommand.Navigate(Destination.ClubDetails("c1")))
-
-        assertEquals(Tab.CLUBS, stacks.currentTab)
-        assertEquals(listOf(TabRootKey(Tab.CLUBS), Destination.ClubDetails("c1")), stacks.destinations(Tab.CLUBS))
-        assertEquals(listOf<Any>(TabRootKey(Tab.ME)), stacks.destinations(Tab.ME))
-    }
-
-    @Test
-    fun `a discussion opens on the tab that is showing`() {
-        stacks.resetTo(RootKey.Main)
-
-        stacks.apply(NavCommand.Navigate(Destination.Discussion("c1", "d1")))
-
-        assertEquals(Tab.ME, stacks.currentTab)
-        assertEquals(listOf(TabRootKey(Tab.ME), Destination.Discussion("c1", "d1")), stacks.destinations(Tab.ME))
-    }
-
-    @Test
-    fun `the bottom bar hides below a tab's first screen`() {
-        stacks.resetTo(RootKey.Main)
-
-        stacks.apply(NavCommand.Navigate(Destination.BookDetails("b1")))
-
+    fun `the app starts on the splash`() {
+        assertEquals(Destination.Splash, stacks.root)
         assertFalse(stacks.showsBottomBar)
     }
 
     @Test
-    fun `each tab keeps its own history across tab switches`() {
-        stacks.resetTo(RootKey.Main)
-        stacks.apply(NavCommand.Navigate(Destination.ClubDetails("c1")))
+    fun `signing in shows Home on the Me tab with the bottom bar`() {
+        signIn()
 
-        stacks.onTabSelected(Tab.BOOKS)
-        stacks.onTabSelected(Tab.CLUBS)
-
-        assertEquals(listOf(TabRootKey(Tab.CLUBS), Destination.ClubDetails("c1")), stacks.destinations(Tab.CLUBS))
+        assertEquals(Destination.Home, stacks.root)
+        assertEquals(Destination.Me, stacks.currentTab)
+        assertTrue(stacks.showsBottomBar)
     }
 
     @Test
-    fun `settings opens over the tabs and back closes it`() {
-        stacks.resetTo(RootKey.Main)
+    fun `switching the app root starts every stack fresh`() {
+        signIn()
+        stacks.apply(NavCommand.Navigate(book))
+        stacks.apply(NavCommand.Present(join))
+
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
+        signIn()
+
+        assertEquals(Destination.Me, stacks.currentTab)
+        assertTrue(stacks.presented.isEmpty())
+        HomeTabs.forEach { assertEquals(listOf(it), stacks.tabDestinations(it)) }
+    }
+
+    @Test
+    fun `switching to the root child already showing keeps its stacks`() {
+        signIn()
+        stacks.apply(NavCommand.Navigate(club))
+
+        signIn()
+
+        assertEquals(listOf(Destination.Me, club), stacks.tabDestinations(Destination.Me))
+    }
+
+    @Test
+    fun `switching to a tab shows it`() {
+        signIn()
+
+        stacks.apply(NavCommand.SwitchTo(Destination.Books))
+
+        assertEquals(Destination.Books, stacks.currentTab)
+    }
+
+    // Navigate and back
+
+    @Test
+    fun `navigate pushes on the tab showing`() {
+        signIn()
+
+        stacks.apply(NavCommand.Navigate(club))
+        stacks.apply(NavCommand.Navigate(discussion))
+
+        assertEquals(Destination.Me, stacks.currentTab)
+        assertEquals(listOf(Destination.Me, club, discussion), stacks.tabDestinations(Destination.Me))
+    }
+
+    @Test
+    fun `the bottom bar shows at every depth of Home`() {
+        signIn()
 
         stacks.apply(NavCommand.Navigate(Destination.Settings))
-        assertFalse(stacks.showsTabs)
 
-        assertTrue(stacks.back())
-        assertEquals(listOf<NavKey>(RootKey.Main), stacks.root)
+        assertTrue(stacks.showsBottomBar)
     }
 
     @Test
-    fun `back pops the tab showing`() {
-        stacks.resetTo(RootKey.Main)
-        stacks.apply(NavCommand.Navigate(Destination.ClubDetails("c1")))
+    fun `navigating to a destination already on the stack goes back to it`() {
+        signIn()
+        stacks.apply(NavCommand.Navigate(club))
+        stacks.apply(NavCommand.Navigate(discussion))
 
-        stacks.apply(NavCommand.Back)
+        stacks.apply(NavCommand.Navigate(club))
 
-        assertEquals(listOf<Any>(TabRootKey(Tab.CLUBS)), stacks.destinations(Tab.CLUBS))
-    }
-
-    @Test
-    fun `back on a tab's first screen does nothing`() {
-        stacks.resetTo(RootKey.Main)
-
-        assertFalse(stacks.back())
-        assertEquals(listOf<NavKey>(RootKey.Main), stacks.root)
-    }
-
-    @Test
-    fun `joining from the Join screen leaves it for the club`() {
-        stacks.resetTo(RootKey.Main)
-        stacks.apply(NavCommand.Navigate(Destination.Join("token")))
-
-        stacks.apply(NavCommand.Navigate(Destination.ClubDetails("c1")))
-
-        assertEquals(listOf<NavKey>(RootKey.Main), stacks.root)
-        assertEquals(Tab.CLUBS, stacks.currentTab)
-        assertEquals(Destination.ClubDetails("c1"), (stacks.tab(Tab.CLUBS).last() as ScreenKey).destination)
+        assertEquals(listOf(Destination.Me, club), stacks.tabDestinations(Destination.Me))
     }
 
     @Test
     fun `the same move twice opens one screen`() {
-        stacks.resetTo(RootKey.Main)
+        signIn()
 
         stacks.apply(NavCommand.Navigate(Destination.Settings))
         stacks.apply(NavCommand.Navigate(Destination.Settings))
 
-        assertEquals(listOf(RootKey.Main, Destination.Settings), stacks.rootDestinations())
+        assertEquals(listOf(Destination.Me, Destination.Settings), stacks.tabDestinations(Destination.Me))
     }
 
     @Test
-    fun `a move into a tab before Main shows is held until it does`() {
-        stacks.apply(NavCommand.Navigate(Destination.ClubDetails("c1")))
-        assertEquals(listOf<NavKey>(RootKey.Login), stacks.root)
+    fun `navigate pushes on Login's stack while signed out`() {
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
 
-        stacks.resetTo(RootKey.Main)
+        stacks.apply(NavCommand.Navigate(Destination.Signup))
 
-        assertEquals(Tab.CLUBS, stacks.currentTab)
-        assertEquals(Destination.ClubDetails("c1"), (stacks.tab(Tab.CLUBS).last() as ScreenKey).destination)
+        assertEquals(listOf(Destination.Login, Destination.Signup), stacks.auth.destinations())
     }
 
     @Test
-    fun `a held move is dropped when Main never shows`() {
-        stacks.apply(NavCommand.Navigate(Destination.ClubDetails("c1")))
+    fun `sign in from Sign up goes back to Login`() {
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
+        stacks.apply(NavCommand.Navigate(Destination.Signup))
 
-        stacks.resetTo(RootKey.Login)
-        stacks.resetTo(RootKey.Main)
+        stacks.apply(NavCommand.Navigate(Destination.Login))
 
-        assertEquals(listOf<Any>(TabRootKey(Tab.CLUBS)), stacks.destinations(Tab.CLUBS))
+        assertEquals(listOf(Destination.Login), stacks.auth.destinations())
     }
 
     @Test
-    fun `signing in again starts every tab fresh`() {
-        stacks.resetTo(RootKey.Main)
-        stacks.apply(NavCommand.Navigate(Destination.BookDetails("b1")))
+    fun `navigate does nothing where there is no stack`() {
+        stacks.apply(NavCommand.Navigate(club))
 
-        stacks.resetTo(RootKey.Login)
-        stacks.resetTo(RootKey.Main)
-
-        assertEquals(Tab.ME, stacks.currentTab)
-        Tab.entries.forEach { assertEquals(listOf<Any>(TabRootKey(it)), stacks.destinations(it)) }
+        assertEquals(Destination.Splash, stacks.root)
+        assertEquals(listOf(Destination.Me), stacks.tabDestinations(Destination.Me))
     }
 
     @Test
-    fun `back from Join opened signed out returns to Login`() {
-        stacks.root.add(ScreenKey(Destination.Join("token")))
+    fun `back pops the tab showing`() {
+        signIn()
+        stacks.apply(NavCommand.Navigate(club))
 
         stacks.apply(NavCommand.Back)
 
-        assertEquals(listOf<NavKey>(RootKey.Login), stacks.root)
+        assertEquals(listOf(Destination.Me), stacks.tabDestinations(Destination.Me))
+    }
+
+    @Test
+    fun `back on a tab's first screen does nothing`() {
+        signIn()
+
+        assertFalse(stacks.back())
+    }
+
+    // Tabs
+
+    @Test
+    fun `each tab keeps its own stack across tab switches`() {
+        signIn()
+        stacks.onTabSelected(Destination.Clubs)
+        stacks.apply(NavCommand.Navigate(club))
+
+        stacks.onTabSelected(Destination.Books)
+        stacks.onTabSelected(Destination.Clubs)
+
+        assertEquals(listOf(Destination.Clubs, club), stacks.tabDestinations(Destination.Clubs))
+    }
+
+    @Test
+    fun `tapping the tab showing goes back to its first screen`() {
+        signIn()
+        stacks.onTabSelected(Destination.Clubs)
+        stacks.apply(NavCommand.Navigate(club))
+        stacks.apply(NavCommand.Navigate(discussion))
+
+        stacks.onTabSelected(Destination.Clubs)
+
+        assertEquals(listOf(Destination.Clubs), stacks.tabDestinations(Destination.Clubs))
+    }
+
+    // Presented flows
+
+    @Test
+    fun `present shows a flow over Home without the bottom bar`() {
+        signIn()
+
+        stacks.apply(NavCommand.Present(join))
+
+        assertEquals(listOf<Destination>(join), stacks.presented.destinations())
+        assertFalse(stacks.showsBottomBar)
+    }
+
+    @Test
+    fun `navigate pushes on the presented flow`() {
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
+        stacks.apply(NavCommand.Present(join))
+
+        stacks.apply(NavCommand.Navigate(Destination.Login))
+
+        assertEquals(listOf(join, Destination.Login), stacks.presented.destinations())
+        assertEquals(listOf(Destination.Login), stacks.auth.destinations())
+    }
+
+    @Test
+    fun `back on the presented flow's first screen dismisses it`() {
+        signIn()
+        stacks.apply(NavCommand.Present(join))
+
+        assertTrue(stacks.back())
+        assertTrue(stacks.presented.isEmpty())
+    }
+
+    @Test
+    fun `exit dismisses the presented flow`() {
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
+        stacks.apply(NavCommand.Present(join))
+        stacks.apply(NavCommand.Navigate(Destination.Login))
+
+        stacks.apply(NavCommand.Exit)
+
+        assertTrue(stacks.presented.isEmpty())
+    }
+
+    @Test
+    fun `signing in from the Join flow dismisses it`() {
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
+        stacks.apply(NavCommand.Present(join))
+        stacks.apply(NavCommand.Navigate(Destination.Login))
+
+        signIn()
+
+        assertTrue(stacks.presented.isEmpty())
+    }
+
+    // Open
+
+    @Test
+    fun `open dismisses the presented flow and rebuilds the parent chain`() {
+        signIn()
+        stacks.apply(NavCommand.Present(join))
+
+        stacks.apply(NavCommand.Open(discussion))
+
+        assertTrue(stacks.presented.isEmpty())
+        assertEquals(Destination.Clubs, stacks.currentTab)
+        assertEquals(listOf(Destination.Clubs, club, discussion), stacks.tabDestinations(Destination.Clubs))
+    }
+
+    @Test
+    fun `open replaces the tab's screens but keeps its first one`() {
+        signIn()
+        stacks.onTabSelected(Destination.Books)
+        stacks.apply(NavCommand.Navigate(book))
+        val firstScreen = stacks.tab(Destination.Books).first()
+
+        stacks.apply(NavCommand.Open(Destination.BookDetails("b2")))
+
+        assertEquals(listOf(Destination.Books, Destination.BookDetails("b2")), stacks.tabDestinations(Destination.Books))
+        assertEquals(firstScreen, stacks.tab(Destination.Books).first())
+    }
+
+    @Test
+    fun `open leaves the other tabs alone`() {
+        signIn()
+        stacks.apply(NavCommand.Navigate(Destination.Settings))
+
+        stacks.apply(NavCommand.Open(club))
+
+        assertEquals(listOf(Destination.Me, Destination.Settings), stacks.tabDestinations(Destination.Me))
+    }
+
+    @Test
+    fun `open never switches the app root`() {
+        stacks.apply(NavCommand.SwitchTo(Destination.Login))
+
+        stacks.apply(NavCommand.Open(club))
+
+        assertEquals(Destination.Login, stacks.root)
+        assertEquals(listOf(Destination.Clubs), stacks.tabDestinations(Destination.Clubs))
+    }
+
+    @Test
+    fun `opening a screen again makes a new entry`() {
+        signIn()
+        stacks.apply(NavCommand.Open(club))
+        val first = stacks.tab(Destination.Clubs).last()
+
+        stacks.apply(NavCommand.Open(club))
+
+        assertNotEquals(first, stacks.tab(Destination.Clubs).last())
     }
 }

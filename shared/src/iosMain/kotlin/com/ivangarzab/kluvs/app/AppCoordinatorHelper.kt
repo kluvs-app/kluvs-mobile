@@ -18,12 +18,13 @@ class AppCoordinatorHelper : KoinComponent {
     private val coroutineScope: CoroutineScope by inject()
 
     /**
-     * iOS-friendly observation method for navigation state.
+     * iOS-friendly observation method for the signed-in user's ID (null when signed out).
+     * Navigation doesn't come from here: `AppCoordinator` sends it through the `Navigator`.
      *
-     * Returns a [com.ivangarzab.kluvs.presentation.Closeable] that can be used to cancel the observation.
+     * Returns a [Closeable] that can be used to cancel the observation.
      */
-    fun observeNavigationState(callback: (NavigationState) -> Unit): Closeable {
-        val job = appCoordinator.navigationState.onEach { callback(it) }.launchIn(coroutineScope)
+    fun observeUserId(callback: (String?) -> Unit): Closeable {
+        val job = appCoordinator.userId.onEach { callback(it) }.launchIn(coroutineScope)
         return Closeable { job.cancel() }
     }
 

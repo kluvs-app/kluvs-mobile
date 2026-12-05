@@ -29,6 +29,15 @@ interface JoinRepository {
      * @return Result containing the joined club's ID if successful
      */
     suspend fun joinClub(token: String): Result<String>
+
+    /**
+     * Keeps [token] in memory, to be joined once the user signs in. Replaces any token kept
+     * before. Not persisted: an invite left pending when the app is killed is dropped.
+     */
+    fun setPendingInvite(token: String)
+
+    /** Returns the token kept by [setPendingInvite] and forgets it, or null when there's none. */
+    fun takePendingInvite(): String?
 }
 
 internal class JoinRepositoryImpl(
@@ -43,4 +52,12 @@ internal class JoinRepositoryImpl(
         Bark.d("Joining club via invite token")
         return joinRemoteDataSource.joinClub(JoinRequestDto(token = token))
     }
+
+    private var pendingInvite: String? = null
+
+    override fun setPendingInvite(token: String) {
+        pendingInvite = token
+    }
+
+    override fun takePendingInvite(): String? = pendingInvite.also { pendingInvite = null }
 }

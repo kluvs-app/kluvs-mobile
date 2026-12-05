@@ -4,6 +4,9 @@ import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavCommand
+import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
@@ -47,6 +50,7 @@ class AuthViewModelTest {
     private lateinit var authRepository: AuthRepository
     private lateinit var viewModel: AuthViewModel
     private lateinit var platformEffectHandler: PlatformEffectHandler
+    private val navigator = Navigator()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
@@ -59,9 +63,14 @@ class AuthViewModelTest {
         every { authRepository.currentUser } returns currentUserFlow
         everySuspend { authRepository.initialize() } returns Result.success(null)
 
-        // BaseViewModel gets its PlatformEffectHandler from Koin
+        // BaseViewModel gets its PlatformEffectHandler and Navigator from Koin
         platformEffectHandler = mock(MockMode.autoUnit)
-        startKoin { modules(module { single<PlatformEffectHandler> { platformEffectHandler } }) }
+        startKoin {
+            modules(module {
+                single<PlatformEffectHandler> { platformEffectHandler }
+                single { navigator }
+            })
+        }
         viewModel = createAuthViewModel(authRepository)
     }
 
@@ -513,6 +522,27 @@ class AuthViewModelTest {
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
         assertEquals(listOf(snackbar(NoticeKey.AUTH_UNEXPECTED_ERROR)), effects)
         verify(VerifyMode.not) { platformEffectHandler.handle(any()) }
+    }
+
+    // ========== Navigation Tests ==========
+
+    @Test
+    fun `the auth links navigate between Sign in and Sign up and Forgot password`() = runTest {
+        val commands = mutableListOf<NavCommand>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { navigator.commands.toList(commands) }
+
+        viewModel.onSignUpClicked()
+        viewModel.onSignInClicked()
+        viewModel.onForgotPasswordClicked()
+
+        assertEquals(
+            listOf<NavCommand>(
+                NavCommand.Navigate(Destination.Signup),
+                NavCommand.Navigate(Destination.Login),
+                NavCommand.Navigate(Destination.ForgotPassword),
+            ),
+            commands
+        )
     }
 
     private fun TestScope.collectScreenEffects(): List<ScreenEffect> {
