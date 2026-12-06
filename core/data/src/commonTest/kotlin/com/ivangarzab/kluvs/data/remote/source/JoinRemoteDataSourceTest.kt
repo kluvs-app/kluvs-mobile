@@ -30,7 +30,15 @@ class JoinRemoteDataSourceTest {
     fun `previewInvite maps club preview to domain`() = runTest {
         everySuspend { joinService.preview("token-123") } returns JoinPreviewResponseDto(
             valid = true,
-            club = ClubPreviewDto(id = "club-1", name = "Freaks & Geeks")
+            club = ClubPreviewDto(
+                id = "club-1",
+                name = "Freaks & Geeks",
+                memberCount = 0,
+                membersPreview = emptyList(),
+                currentBook = null,
+                nextDiscussionAt = null,
+                foundedDate = null,
+            )
         )
 
         val result = dataSource.previewInvite("token-123")
@@ -42,7 +50,18 @@ class JoinRemoteDataSourceTest {
     @Test
     fun `previewInvite fails for invalid token response`() = runTest {
         everySuspend { joinService.preview("bad-token") } returns
-            JoinPreviewResponseDto(valid = false, club = ClubPreviewDto(id = "club-1", name = "Freaks & Geeks"))
+            JoinPreviewResponseDto(
+                valid = false,
+                club = ClubPreviewDto(
+                    id = "club-1",
+                    name = "Freaks & Geeks",
+                    memberCount = 0,
+                    membersPreview = emptyList(),
+                    currentBook = null,
+                    nextDiscussionAt = null,
+                    foundedDate = null,
+                )
+            )
 
         val result = dataSource.previewInvite("bad-token")
 

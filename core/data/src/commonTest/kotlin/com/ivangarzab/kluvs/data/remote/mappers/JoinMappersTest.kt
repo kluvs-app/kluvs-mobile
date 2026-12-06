@@ -8,7 +8,15 @@ class JoinMappersTest {
 
     @Test
     fun `ClubPreviewDto toDomain maps complete preview`() {
-        val preview = ClubPreviewDto(id = "club-1", name = "Freaks & Geeks").toDomain()
+        val preview = ClubPreviewDto(
+            id = "club-1",
+            name = "Freaks & Geeks",
+            memberCount = 0,
+            membersPreview = emptyList(),
+            currentBook = null,
+            nextDiscussionAt = null,
+            foundedDate = null,
+        ).toDomain()
 
         assertEquals("club-1", preview.id)
         assertEquals("Freaks & Geeks", preview.name)
