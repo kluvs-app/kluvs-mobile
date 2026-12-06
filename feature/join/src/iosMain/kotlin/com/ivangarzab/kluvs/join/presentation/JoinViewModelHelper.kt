@@ -11,8 +11,10 @@ class JoinViewModelHelper : BaseViewModelHelper<JoinState, Nothing>() {
 
     override val viewModel: JoinViewModel by viewModel()
 
-    fun onTokenChanged(token: String) = viewModel.onTokenChanged(token)
-    fun previewInvite() = viewModel.previewInvite()
+    fun onStart(initialToken: String?) = viewModel.onStart(initialToken)
+    fun onCodeChanged(text: String) = viewModel.onCodeChanged(text)
+    fun onRetry() = viewModel.onRetry()
+    fun onChangeCode() = viewModel.onChangeCode()
+    fun onTryAnotherCode() = viewModel.onTryAnotherCode()
     fun onJoinClicked() = viewModel.onJoinClicked()
-    fun onConsumeJoinError() = viewModel.onConsumeJoinError()
 }

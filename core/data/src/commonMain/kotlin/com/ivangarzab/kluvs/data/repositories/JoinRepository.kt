@@ -3,7 +3,7 @@ package com.ivangarzab.kluvs.data.repositories
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.JoinRequestDto
 import com.ivangarzab.kluvs.data.remote.source.JoinRemoteDataSource
-import com.ivangarzab.kluvs.model.ClubPreview
+import com.ivangarzab.kluvs.model.InvitePreview
 
 /**
  * Repository for the club invite-link join flow.
@@ -17,16 +17,19 @@ interface JoinRepository {
      * Previews the club behind an invite token, without joining it.
      *
      * @param token The invite token from the shared link
-     * @return Result containing the [ClubPreview] if the token is valid,
-     *         or an error if it is invalid or expired
+     * @return Result containing the [InvitePreview] if the token is valid. An invite that
+     *         doesn't work (wrong, expired or used up) fails with
+     *         [com.ivangarzab.kluvs.model.AppError.NotFound]; anything else (no connection,
+     *         server error) with its own `AppError`.
      */
-    suspend fun previewInvite(token: String): Result<ClubPreview>
+    suspend fun previewInvite(token: String): Result<InvitePreview>
 
     /**
      * Joins the club behind an invite token.
      *
      * @param token The invite token from the shared link
-     * @return Result containing the joined club's ID if successful
+     * @return Result containing the joined club's ID if successful. Fails with
+     *         [com.ivangarzab.kluvs.model.AppError.Conflict] when the caller is already a member.
      */
     suspend fun joinClub(token: String): Result<String>
 
@@ -44,7 +47,7 @@ internal class JoinRepositoryImpl(
     private val joinRemoteDataSource: JoinRemoteDataSource
 ) : JoinRepository {
 
-    override suspend fun previewInvite(token: String): Result<ClubPreview> {
+    override suspend fun previewInvite(token: String): Result<InvitePreview> {
         return joinRemoteDataSource.previewInvite(token)
     }
 
