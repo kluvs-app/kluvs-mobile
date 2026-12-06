@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.5.0",
+    "version": "1.6.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -2244,6 +2244,147 @@
         },
         "operationId": "getClientConfig"
       }
+    },
+    "/device-token": {
+      "post": {
+        "summary": "Register the caller's device for push notifications",
+        "description": "Registers an FCM device token for the calling user. Upserts keyed on `token`: registering a token that already exists bumps its last_seen_at, and a token that belonged to another user is re-assigned to the caller (e.g. after a sign-out and sign-in on the same device). Idempotent; clients can call it on every app start.\n",
+        "tags": [
+          "DeviceToken"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceTokenRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Token registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceTokenResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failure"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted"
+          }
+        },
+        "operationId": "registerDeviceToken"
+      },
+      "delete": {
+        "summary": "Unregister one of the caller's devices",
+        "description": "Removes the given device token if it belongs to the calling user, so that device stops receiving push notifications (e.g. on sign-out). A no-op (still 204) if the token does not exist or belongs to another user. Only the caller's own tokens are deleted.\n",
+        "tags": [
+          "DeviceToken"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The FCM device token to remove."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Token removed (or none of the caller's matched)"
+          },
+          "400": {
+            "description": "Missing token"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted"
+          }
+        },
+        "operationId": "deleteDeviceToken"
+      }
+    },
+    "/notification-preferences": {
+      "get": {
+        "summary": "Get the caller's push notification preferences",
+        "description": "Returns which kinds of push notification the calling user receives. A user who has never saved preferences gets every kind turned on (all four fields true).\n",
+        "tags": [
+          "NotificationPreferences"
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's notification preferences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted"
+          }
+        },
+        "operationId": "getNotificationPreferences"
+      },
+      "put": {
+        "summary": "Update the caller's push notification preferences",
+        "description": "Updates any subset of the calling user's notification preferences; fields left out keep their current value (true if the user has never saved preferences). Returns the full preferences after the update.\n",
+        "tags": [
+          "NotificationPreferences"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPreferencesUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The caller's notification preferences after the update",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPreferences"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failure"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "Bot callers not permitted"
+          }
+        },
+        "operationId": "updateNotificationPreferences"
+      }
     }
   },
   "components": {
@@ -2509,6 +2650,11 @@
             "format": "date-time",
             "nullable": true,
             "description": "When the session was finished. Null while the session is active."
+          },
+          "created_by": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Member ID who created the session. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed)."
           },
           "discussions": {
             "type": "array",
@@ -2840,6 +2986,11 @@
             "type": "string",
             "nullable": true,
             "description": "Discussion location or platform"
+          },
+          "created_by": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Member ID who created the discussion. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed)."
           }
         }
       },
@@ -5327,6 +5478,83 @@
             "nullable": true,
             "description": "Oldest supported version (MAJOR.MINOR.PATCH) for the caller's platform. Null when the caller sent no valid X-Kluvs-Client header or no minimum is configured for its platform.",
             "example": "1.2.0"
+          }
+        }
+      },
+      "DeviceTokenRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "platform"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "FCM registration token for the device"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ]
+          }
+        }
+      },
+      "DeviceTokenResponse": {
+        "type": "object",
+        "required": [
+          "success"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "NotificationPreferences": {
+        "type": "object",
+        "description": "Which kinds of push notification the caller receives. Every field is true for a user who has never saved preferences.",
+        "required": [
+          "discussion_reminders",
+          "new_discussion",
+          "session_started",
+          "member_joined"
+        ],
+        "properties": {
+          "discussion_reminders": {
+            "type": "boolean"
+          },
+          "new_discussion": {
+            "type": "boolean"
+          },
+          "session_started": {
+            "type": "boolean"
+          },
+          "member_joined": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationPreferencesUpdate": {
+        "type": "object",
+        "description": "Send at least one of the fields. Fields left out keep their current value.",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "discussion_reminders": {
+            "type": "boolean"
+          },
+          "new_discussion": {
+            "type": "boolean"
+          },
+          "session_started": {
+            "type": "boolean"
+          },
+          "member_joined": {
+            "type": "boolean"
           }
         }
       }
