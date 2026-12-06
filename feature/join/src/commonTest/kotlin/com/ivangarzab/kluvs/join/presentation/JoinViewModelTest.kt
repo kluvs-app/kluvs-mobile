@@ -6,6 +6,7 @@ import com.ivangarzab.kluvs.join.domain.JoinAfterSignInUseCase
 import com.ivangarzab.kluvs.join.domain.JoinClubUseCase
 import com.ivangarzab.kluvs.join.domain.ObserveIsAuthenticatedUseCase
 import com.ivangarzab.kluvs.join.domain.ParseInviteCodeUseCase
+import com.ivangarzab.kluvs.join.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.join.domain.PreviewInviteUseCase
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.InviteBook
@@ -16,6 +17,8 @@ import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
+import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
+import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.calls
 import dev.mokkery.every
@@ -38,6 +41,12 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -49,6 +58,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class JoinViewModelTest {
@@ -59,6 +70,7 @@ class JoinViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val navigator = Navigator()
+    private val formatDateTime = FormatDateTimeUseCase()
 
     private val code = "9f8c1e2a-0000-4444-8888-aabbccddeeff"
     private val otherCode = "11111111-2222-3333-4444-555555555555"
@@ -92,10 +104,11 @@ class JoinViewModelTest {
 
     private fun createViewModel() = JoinViewModel(
         PreviewInviteUseCase(joinRepository),
-        ParseInviteCodeUseCase(),
+        ParseInviteCodeUseCase(ParseInviteLinkUseCase()),
         JoinClubUseCase(joinRepository),
         JoinAfterSignInUseCase(joinRepository),
-        ObserveIsAuthenticatedUseCase(authRepository)
+        ObserveIsAuthenticatedUseCase(authRepository),
+        formatDateTime
     )
 
     /** Types [typed] and waits out the pause, so its preview loads. */
@@ -111,6 +124,65 @@ class JoinViewModelTest {
         viewModel.onStart(null)
         typeCode(viewModel)
         return viewModel
+    }
+
+    /** [days] from today, at [hour]:[minute], wall-clock. */
+    @OptIn(ExperimentalTime::class)
+    private fun daysFromToday(days: Int, hour: Int = 19, minute: Int = 0): LocalDateTime {
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        return LocalDateTime(today.plus(days, DateTimeUnit.DAY), LocalTime(hour, minute))
+    }
+
+    /** Previews [preview] from a link, so it loads right away. */
+    private fun TestScope.loadedFromLink(preview: InvitePreview): InvitationStatus.Loaded {
+        everySuspend { joinRepository.previewInvite(code) } returns Result.success(preview)
+        val viewModel = createViewModel()
+        viewModel.onStart(code)
+        advanceUntilIdle()
+        return assertIs<InvitationStatus.Loaded>(viewModel.state.value.invitation)
+    }
+
+    // Next discussion
+
+    @Test
+    fun `a discussion today reads Today at`() = runTest {
+        val at = daysFromToday(0, 23, 59)
+        val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
+
+        val expected = "Today at ${formatDateTime(at, DateTimeFormat.TIME_ONLY)}"
+        assertEquals(NextDiscussionText(expected, "Next discussion"), loaded.nextDiscussion)
+    }
+
+    @Test
+    fun `a discussion tomorrow reads Tomorrow at`() = runTest {
+        val at = daysFromToday(1, 9, 30)
+        val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
+
+        val expected = "Tomorrow at ${formatDateTime(at, DateTimeFormat.TIME_ONLY)}"
+        assertEquals(NextDiscussionText(expected, "Next discussion"), loaded.nextDiscussion)
+    }
+
+    @Test
+    fun `a later discussion reads its date and time with the days to go`() = runTest {
+        val at = daysFromToday(5)
+        val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
+
+        val expected = formatDateTime(at, DateTimeFormat.FULL)
+        assertEquals(NextDiscussionText(expected, "Next discussion · in 5 days"), loaded.nextDiscussion)
+    }
+
+    @Test
+    fun `days to go count by calendar date`() = runTest {
+        val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = daysFromToday(2, 0, 30)))
+
+        assertEquals("Next discussion · in 2 days", loaded.nextDiscussion?.hint)
+    }
+
+    @Test
+    fun `there is no discussion line without a current book`() = runTest {
+        val loaded = loadedFromLink(testPreview.copy(currentBook = null, nextDiscussionAt = daysFromToday(1)))
+
+        assertNull(loaded.nextDiscussion)
     }
 
     // Code entry

@@ -47,8 +47,12 @@ data class JoinState(
         get() = phase == JoinPhase.INVITATION && !openedFromLink && !isJoining &&
             invitation !is InvitationStatus.Invalid && token != null
 
-    /** [token] shortened in the middle for the code line, e.g. "9f8c1e2a…eeff". */
-    val shortCode: String? get() = token?.let { shortenCodeInMiddle(it) }
+    /**
+     * [token] shortened in the middle for the code line: its first 8 and last 4 characters around
+     * an ellipsis, e.g. "9f8c1e2a…eeff". A token short enough to show whole is left as is.
+     */
+    val shortCode: String?
+        get() = token?.let { if (it.length <= 13) it else "${it.take(8)}…${it.takeLast(4)}" }
 
     /** Join shows (everywhere but the invalid-invite state). */
     val showsJoin: Boolean get() = invitation !is InvitationStatus.Invalid
@@ -78,14 +82,23 @@ sealed class InvitationStatus {
     data object Loading : InvitationStatus()
 
     /**
-     * The invitation. [countLine] is the Caption under the member row; [nextDiscussion] is the
-     * card's discussion line, null when there's no upcoming discussion (or no current book).
+     * The invitation. [nextDiscussion] is the card's discussion line, null when there's no
+     * upcoming discussion (or no current book).
      */
     data class Loaded(
         val preview: InvitePreview,
-        val countLine: String,
         val nextDiscussion: NextDiscussionText?
-    ) : InvitationStatus()
+    ) : InvitationStatus() {
+        /**
+         * The Caption under the member row: "12 members" ("1 member"), then " · since 2019" when
+         * the club's founding (or creation) year is known.
+         */
+        val countLine: String
+            get() {
+                val count = if (preview.memberCount == 1) "1 member" else "${preview.memberCount} members"
+                return preview.foundedYear?.let { "$count · since $it" } ?: count
+            }
+    }
 
     /** The invite doesn't work (wrong, expired or used up): the full-screen state. */
     data object Invalid : InvitationStatus()
@@ -93,3 +106,11 @@ sealed class InvitationStatus {
     /** The preview couldn't load (connection or server): the section error with Retry. */
     data object CouldNotLoad : InvitationStatus()
 }
+
+/** The next-discussion line of the Now reading card: [dateTime] in Label, [hint] under it in Caption. */
+data class NextDiscussionText(
+    /** "Today at 7:00 PM", "Tomorrow at 7:00 PM", or "December 10, 2026 at 7:00 PM". */
+    val dateTime: String,
+    /** "Next discussion" within a day, otherwise "Next discussion · in 5 days". */
+    val hint: String
+)

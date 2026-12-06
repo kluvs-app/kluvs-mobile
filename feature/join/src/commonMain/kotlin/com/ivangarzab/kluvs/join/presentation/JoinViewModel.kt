@@ -13,13 +13,17 @@ import com.ivangarzab.kluvs.model.InvitePreview
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
+import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
+import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -43,7 +47,8 @@ class JoinViewModel(
     private val parseInviteCode: ParseInviteCodeUseCase,
     private val joinClub: JoinClubUseCase,
     private val joinAfterSignIn: JoinAfterSignInUseCase,
-    private val observeIsAuthenticated: ObserveIsAuthenticatedUseCase
+    private val observeIsAuthenticated: ObserveIsAuthenticatedUseCase,
+    private val formatDateTime: FormatDateTimeUseCase
 ) : BaseViewModel<JoinState, Nothing>(JoinState()) {
 
     /** The running code check or preview request; replaced (cancelled) by a newer one. */
@@ -191,17 +196,26 @@ class JoinViewModel(
             }
     }
 
+    private fun InvitePreview.toLoaded() = InvitationStatus.Loaded(
+        preview = this,
+        // The discussion line sits in the Now reading card, so it needs a current book
+        nextDiscussion = nextDiscussionAt?.takeIf { currentBook != null }?.let { nextDiscussionText(it) }
+    )
+
+    /**
+     * The card's next-discussion line for a discussion at [at] (wall-clock, as discussion dates
+     * are everywhere in the app). Days are counted by calendar date from today.
+     */
     @OptIn(ExperimentalTime::class)
-    private fun InvitePreview.toLoaded(): InvitationStatus.Loaded {
-        val now = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-        return InvitationStatus.Loaded(
-            preview = this,
-            countLine = memberCountLine(memberCount, foundedYear),
-            // The discussion line sits in the Now reading card, so it needs a current book
-            nextDiscussion = nextDiscussionAt
-                ?.takeIf { currentBook != null }
-                ?.let { nextDiscussionText(it, now) }
-        )
+    private fun nextDiscussionText(at: LocalDateTime): NextDiscussionText {
+        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val days = today.daysUntil(at.date)
+        val time = formatDateTime(at, DateTimeFormat.TIME_ONLY)
+        return when {
+            days <= 0 -> NextDiscussionText("Today at $time", NEXT_DISCUSSION)
+            days == 1 -> NextDiscussionText("Tomorrow at $time", NEXT_DISCUSSION)
+            else -> NextDiscussionText(formatDateTime(at, DateTimeFormat.FULL), "$NEXT_DISCUSSION · in $days days")
+        }
     }
 
     companion object {
@@ -210,5 +224,7 @@ class JoinViewModel(
 
         /** The code field's inline error. */
         const val NOT_A_CODE = "That doesn't look like an invite code."
+
+        private const val NEXT_DISCUSSION = "Next discussion"
     }
 }

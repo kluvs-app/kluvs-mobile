@@ -4,6 +4,7 @@ import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
+import com.ivangarzab.kluvs.join.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.ClientConfig
 import com.ivangarzab.kluvs.model.User
@@ -108,7 +109,7 @@ class PendingJoinCoordinatorTest {
 
     private fun createCoordinator(): PendingJoinCoordinator {
         createAppCoordinator()
-        return PendingJoinCoordinator(appCoordinator, joinRepository, navigator)
+        return PendingJoinCoordinator(appCoordinator, joinRepository, ParseInviteLinkUseCase(), navigator)
     }
 
     /** Collects auto-join failures and every command but the app's own switches. */

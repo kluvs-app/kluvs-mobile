@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 
 class ParseInviteCodeUseCaseTest {
 
-    private val parse = ParseInviteCodeUseCase()
+    private val parse = ParseInviteCodeUseCase(ParseInviteLinkUseCase())
     private val code = "9f8c1e2a-0000-4444-8888-aabbccddeeff"
 
     @Test

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
+import com.ivangarzab.kluvs.join.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 class PendingJoinCoordinator(
     private val appCoordinator: AppCoordinator,
     private val joinRepository: JoinRepository,
+    private val parseInviteLink: ParseInviteLinkUseCase,
     private val navigator: Navigator
 ) : ViewModel() {
 
@@ -71,7 +73,7 @@ class PendingJoinCoordinator(
      * recognized invite link, so the caller can fall through to other handlers when it wasn't.
      */
     fun onInviteLinkOpened(url: String): Boolean {
-        val token = InviteLink.parseToken(url) ?: return false
+        val token = parseInviteLink(url) ?: return false
         Bark.d("Received invite deep link")
         inviteToken.value = token
         return true

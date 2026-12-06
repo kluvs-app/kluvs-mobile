@@ -2,9 +2,11 @@ package com.ivangarzab.kluvs.join.domain
 
 /**
  * Reads what the user put in the Join screen's code field: an invite code (a UUID) or an invite
- * link a code can be taken from ([InviteLinkToken]).
+ * link a code can be taken from ([ParseInviteLinkUseCase]).
  */
-class ParseInviteCodeUseCase {
+class ParseInviteCodeUseCase(
+    private val parseInviteLink: ParseInviteLinkUseCase
+) {
 
     /**
      * @param input The field as typed or pasted: surrounding spaces are ignored.
@@ -15,7 +17,7 @@ class ParseInviteCodeUseCase {
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return null
         if (UUID.matches(trimmed)) return trimmed
-        return InviteLinkToken.parse(trimmed)
+        return parseInviteLink(trimmed)
     }
 
     private companion object {
