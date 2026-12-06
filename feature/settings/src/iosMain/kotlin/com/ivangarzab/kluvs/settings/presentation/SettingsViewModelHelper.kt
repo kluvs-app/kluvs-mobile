@@ -31,4 +31,11 @@ class SettingsViewModelHelper : BaseViewModelHelper<SettingsState, SettingsModal
     fun onSubmitChangePassword() = viewModel.onSubmitChangePassword()
 
     fun onDeleteAccountConfirmed() = viewModel.onDeleteAccountConfirmed()
+
+    fun loadNotificationPreferences() = viewModel.loadNotificationPreferences()
+
+    fun refreshNotificationPermission() = viewModel.refreshNotificationPermission()
+
+    fun onNotificationToggleChanged(toggle: NotificationToggle, enabled: Boolean) =
+        viewModel.onNotificationToggleChanged(toggle, enabled)
 }

@@ -48,6 +48,9 @@ import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.answering.returns
+import dev.mokkery.answering.throws
+import com.ivangarzab.kluvs.data.domain.UnregisterPushTokenUseCase
+import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -94,6 +97,7 @@ class MeViewModelTest {
     private lateinit var getReadingLog: GetReadingLogUseCase
     private lateinit var saveProgressUseCase: SaveProgressUseCase
     private lateinit var signOut: SignOutUseCase
+    private lateinit var pushTokenRepository: PushTokenRepository
     private lateinit var viewModel: MeViewModel
 
     private val formatDateTime = FormatDateTimeUseCase()
@@ -168,6 +172,9 @@ class MeViewModelTest {
         getReadingLog = GetReadingLogUseCase(sessionRepository)
         saveProgressUseCase = SaveProgressUseCase(progressRepository)
         signOut = SignOutUseCase(authRepository, database)
+        pushTokenRepository = mock<PushTokenRepository>()
+        everySuspend { pushTokenRepository.getDeviceToken() } returns "device-token"
+        everySuspend { pushTokenRepository.unregister(any()) } returns Result.success(Unit)
 
         viewModel = MeViewModel(
             getCurrentUserProfile,
@@ -175,7 +182,8 @@ class MeViewModelTest {
             getOnYourShelf,
             getReadingLog,
             saveProgressUseCase,
-            signOut
+            signOut,
+            UnregisterPushTokenUseCase(pushTokenRepository)
         )
 
         every { avatarRepository.getAvatarUrl(null) } returns null
@@ -606,6 +614,43 @@ class MeViewModelTest {
 
         viewModel.onDismissModal()
         assertNull(viewModel.activeModal.value)
+    }
+
+    @Test
+    fun `signing out unregisters the push token before signing out`() = runTest {
+        val calls = mutableListOf<String>()
+        everySuspend { pushTokenRepository.unregister("device-token") } calls {
+            calls.add("unregister")
+            Result.success(Unit)
+        }
+        everySuspend { authRepository.signOut() } calls {
+            calls.add("signOut")
+            Result.success(Unit)
+        }
+
+        viewModel.onSignOutDialogConfirmed()
+
+        assertEquals(listOf("unregister", "signOut"), calls)
+    }
+
+    @Test
+    fun `a failed push token unregistration still signs out`() = runTest {
+        everySuspend { pushTokenRepository.unregister(any()) } returns Result.failure(AppError.NoConnection)
+        everySuspend { authRepository.signOut() } returns Result.success(Unit)
+
+        viewModel.onSignOutDialogConfirmed()
+
+        verifySuspend { authRepository.signOut() }
+    }
+
+    @Test
+    fun `a push token unregistration that throws still signs out`() = runTest {
+        everySuspend { pushTokenRepository.getDeviceToken() } throws IllegalStateException("boom")
+        everySuspend { authRepository.signOut() } returns Result.success(Unit)
+
+        viewModel.onSignOutDialogConfirmed()
+
+        verifySuspend { authRepository.signOut() }
     }
 
     @Test

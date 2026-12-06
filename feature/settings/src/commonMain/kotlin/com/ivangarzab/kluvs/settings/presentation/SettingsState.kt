@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.settings.presentation
 
 import com.ivangarzab.kluvs.auth.domain.AuthError
+import com.ivangarzab.kluvs.model.NotificationPreferences
 
 data class SettingsState(
     val isLoading: Boolean = true,
@@ -26,8 +27,42 @@ data class SettingsState(
     val isChangingPassword: Boolean = false,
     val changePasswordGeneralError: AuthError? = null,
     // Delete account state
-    val isDeletingAccount: Boolean = false
+    val isDeletingAccount: Boolean = false,
+    // Push notification preferences; null until loaded
+    val notificationPreferences: NotificationPreferences? = null,
+    val isLoadingNotificationPreferences: Boolean = false,
+    val notificationPreferencesError: String? = null,
+    // The system notification permission is denied: notifications only come back from system settings
+    val isNotificationPermissionDenied: Boolean = false
 )
+
+/**
+ * The notification toggles on the Settings screen, in the order they show. Labels:
+ * "Discussion reminders", "New discussions", "Session started", "New members".
+ */
+enum class NotificationToggle {
+    DISCUSSION_REMINDERS,
+    NEW_DISCUSSIONS,
+    SESSION_STARTED,
+    NEW_MEMBERS
+}
+
+/** Whether [toggle] is on in these preferences. */
+fun NotificationPreferences.isEnabled(toggle: NotificationToggle): Boolean = when (toggle) {
+    NotificationToggle.DISCUSSION_REMINDERS -> discussionReminders
+    NotificationToggle.NEW_DISCUSSIONS -> newDiscussion
+    NotificationToggle.SESSION_STARTED -> sessionStarted
+    NotificationToggle.NEW_MEMBERS -> memberJoined
+}
+
+/** These preferences with [toggle] turned on or off. */
+fun NotificationPreferences.withToggle(toggle: NotificationToggle, enabled: Boolean): NotificationPreferences =
+    when (toggle) {
+        NotificationToggle.DISCUSSION_REMINDERS -> copy(discussionReminders = enabled)
+        NotificationToggle.NEW_DISCUSSIONS -> copy(newDiscussion = enabled)
+        NotificationToggle.SESSION_STARTED -> copy(sessionStarted = enabled)
+        NotificationToggle.NEW_MEMBERS -> copy(memberJoined = enabled)
+    }
 
 /** The Settings screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
 sealed class SettingsModal
