@@ -5,6 +5,8 @@ import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.data.repositories.NotificationPreferencesRepository
+import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.database.dao.BookDao
 import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
@@ -21,6 +23,8 @@ import com.ivangarzab.kluvs.database.dao.SessionDao
 import com.ivangarzab.kluvs.database.dao.ShelfDao
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.model.NotificationPermission
+import com.ivangarzab.kluvs.model.NotificationPreferences
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
@@ -28,7 +32,10 @@ import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
+import com.ivangarzab.kluvs.settings.domain.GetNotificationPermissionUseCase
+import com.ivangarzab.kluvs.settings.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateAvatarUseCase
+import com.ivangarzab.kluvs.settings.domain.UpdateNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateUserProfileUseCase
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -66,6 +73,8 @@ class SettingsViewModelTest {
     private lateinit var memberRepository: MemberRepository
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var authRepository: AuthRepository
+    private lateinit var notificationPreferencesRepository: NotificationPreferencesRepository
+    private lateinit var pushTokenRepository: PushTokenRepository
     private lateinit var database: KluvsDatabase
     private lateinit var getEditableProfile: GetEditableProfileUseCase
     private lateinit var updateUserProfile: UpdateUserProfileUseCase
@@ -102,6 +111,9 @@ class SettingsViewModelTest {
         memberRepository = mock<MemberRepository>()
         avatarRepository = mock<AvatarRepository>()
         authRepository = mock<AuthRepository>()
+        notificationPreferencesRepository = mock<NotificationPreferencesRepository>()
+        pushTokenRepository = mock<PushTokenRepository>()
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
 
         // SignOutUseCase clears every DAO on sign-out (see SignOutUseCaseTest for the same setup).
         val clubDao = mock<ClubDao>()
@@ -162,7 +174,10 @@ class SettingsViewModelTest {
             updateAvatarUseCase,
             changePasswordUseCase,
             deleteAccountUseCase,
-            signOutUseCase
+            signOutUseCase,
+            GetNotificationPreferencesUseCase(notificationPreferencesRepository),
+            UpdateNotificationPreferencesUseCase(notificationPreferencesRepository),
+            GetNotificationPermissionUseCase(pushTokenRepository)
         )
         every { avatarRepository.getAvatarUrl(null) } returns null
     }
@@ -726,6 +741,140 @@ class SettingsViewModelTest {
 
         // Then: the account is gone server-side, so the client must still sign out
         verifySuspend { authRepository.signOut() }
+    }
+
+    // ========================================
+    // NOTIFICATION PREFERENCES
+    // ========================================
+
+    private val allOn = NotificationPreferences()
+
+    @Test
+    fun `loadNotificationPreferences fills the toggles`() = runTest {
+        val preferences = NotificationPreferences(memberJoined = false)
+        everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(preferences)
+
+        viewModel.loadNotificationPreferences()
+
+        val state = viewModel.state.value
+        assertEquals(preferences, state.notificationPreferences)
+        assertFalse(state.isLoadingNotificationPreferences)
+        assertNull(state.notificationPreferencesError)
+        assertFalse(state.isNotificationPermissionDenied)
+    }
+
+    @Test
+    fun `loadNotificationPreferences shows a load error`() = runTest {
+        everySuspend { notificationPreferencesRepository.get(false) } returns Result.failure(AppError.NoConnection)
+
+        viewModel.loadNotificationPreferences()
+
+        val state = viewModel.state.value
+        assertNull(state.notificationPreferences)
+        assertFalse(state.isLoadingNotificationPreferences)
+        assertEquals("Check your connection and try again.", state.notificationPreferencesError)
+    }
+
+    @Test
+    fun `loadNotificationPreferences shows loading while the request runs`() = runTest {
+        val response = CompletableDeferred<Result<NotificationPreferences>>()
+        everySuspend { notificationPreferencesRepository.get(false) } calls { response.await() }
+
+        viewModel.loadNotificationPreferences()
+        assertTrue(viewModel.state.value.isLoadingNotificationPreferences)
+
+        response.complete(Result.success(allOn))
+        assertFalse(viewModel.state.value.isLoadingNotificationPreferences)
+    }
+
+    @Test
+    fun `a denied system permission is exposed`() = runTest {
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
+        everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(allOn)
+
+        viewModel.loadNotificationPreferences()
+
+        assertTrue(viewModel.state.value.isNotificationPermissionDenied)
+    }
+
+    @Test
+    fun `a permission never asked for is not shown as denied`() = runTest {
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.NOT_DETERMINED
+
+        viewModel.refreshNotificationPermission()
+
+        assertFalse(viewModel.state.value.isNotificationPermissionDenied)
+    }
+
+    @Test
+    fun `refreshNotificationPermission picks up a permission granted in system settings`() = runTest {
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
+        viewModel.refreshNotificationPermission()
+        assertTrue(viewModel.state.value.isNotificationPermissionDenied)
+
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
+        viewModel.refreshNotificationPermission()
+
+        assertFalse(viewModel.state.value.isNotificationPermissionDenied)
+    }
+
+    @Test
+    fun `onNotificationToggleChanged saves the changed preferences`() = runTest {
+        everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(allOn)
+        val expected = allOn.copy(newDiscussion = false)
+        everySuspend { notificationPreferencesRepository.update(expected) } returns Result.success(expected)
+        viewModel.loadNotificationPreferences()
+
+        viewModel.onNotificationToggleChanged(NotificationToggle.NEW_DISCUSSIONS, false)
+
+        assertEquals(expected, viewModel.state.value.notificationPreferences)
+        verifySuspend { notificationPreferencesRepository.update(expected) }
+    }
+
+    @Test
+    fun `each toggle changes its own preference`() = runTest {
+        assertEquals(
+            NotificationPreferences(discussionReminders = false),
+            allOn.withToggle(NotificationToggle.DISCUSSION_REMINDERS, false)
+        )
+        assertEquals(NotificationPreferences(newDiscussion = false), allOn.withToggle(NotificationToggle.NEW_DISCUSSIONS, false))
+        assertEquals(NotificationPreferences(sessionStarted = false), allOn.withToggle(NotificationToggle.SESSION_STARTED, false))
+        assertEquals(NotificationPreferences(memberJoined = false), allOn.withToggle(NotificationToggle.NEW_MEMBERS, false))
+        NotificationToggle.entries.forEach { toggle ->
+            assertTrue(allOn.isEnabled(toggle))
+            assertFalse(allOn.withToggle(toggle, false).isEnabled(toggle))
+        }
+    }
+
+    @Test
+    fun `a failed toggle save reverts the toggle and shows a snackbar`() = runTest {
+        val effects = collectScreenEffects()
+        everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(allOn)
+        everySuspend { notificationPreferencesRepository.update(any()) } returns Result.failure(AppError.NoConnection)
+        viewModel.loadNotificationPreferences()
+
+        viewModel.onNotificationToggleChanged(NotificationToggle.SESSION_STARTED, false)
+
+        assertEquals(allOn, viewModel.state.value.notificationPreferences)
+        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+    }
+
+    @Test
+    fun `onNotificationToggleChanged does nothing before the preferences load`() = runTest {
+        viewModel.onNotificationToggleChanged(NotificationToggle.NEW_MEMBERS, false)
+
+        assertNull(viewModel.state.value.notificationPreferences)
+        verifySuspend(VerifyMode.not) { notificationPreferencesRepository.update(any()) }
+    }
+
+    @Test
+    fun `onNotificationToggleChanged does nothing when the toggle is already in that state`() = runTest {
+        everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(allOn)
+        viewModel.loadNotificationPreferences()
+
+        viewModel.onNotificationToggleChanged(NotificationToggle.NEW_MEMBERS, true)
+
+        verifySuspend(VerifyMode.not) { notificationPreferencesRepository.update(any()) }
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */

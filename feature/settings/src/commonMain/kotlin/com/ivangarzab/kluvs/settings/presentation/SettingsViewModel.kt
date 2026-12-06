@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
+import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
@@ -12,7 +13,10 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
+import com.ivangarzab.kluvs.settings.domain.GetNotificationPermissionUseCase
+import com.ivangarzab.kluvs.settings.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateAvatarUseCase
+import com.ivangarzab.kluvs.settings.domain.UpdateNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateUserProfileUseCase
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -21,7 +25,8 @@ import kotlinx.coroutines.withContext
 /**
  * ViewModel for the Settings screen.
  *
- * Loads the current user's profile for editing and handles save operations.
+ * Loads the current user's profile for editing and handles save operations, and the user's push
+ * notification preferences.
  */
 class SettingsViewModel(
     private val getEditableProfile: GetEditableProfileUseCase,
@@ -29,7 +34,10 @@ class SettingsViewModel(
     private val updateAvatarUseCase: UpdateAvatarUseCase,
     private val changePasswordUseCase: ChangePasswordUseCase,
     private val deleteAccountUseCase: DeleteAccountUseCase,
-    private val signOutUseCase: SignOutUseCase
+    private val signOutUseCase: SignOutUseCase,
+    private val getNotificationPreferences: GetNotificationPreferencesUseCase,
+    private val updateNotificationPreferences: UpdateNotificationPreferencesUseCase,
+    private val getNotificationPermission: GetNotificationPermissionUseCase
 ) : BaseViewModel<SettingsState, SettingsModal>(SettingsState()) {
 
     fun loadProfile(userId: String) {
@@ -240,6 +248,65 @@ class SettingsViewModel(
                 }
                 .onFailure { error ->
                     updateState { it.copy(isDeletingAccount = false) }
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                }
+        }
+    }
+
+    /** Loads the notification toggles, and whether the system permission is denied. */
+    fun loadNotificationPreferences() {
+        refreshNotificationPermission()
+        viewModelScope.launch {
+            updateState { it.copy(isLoadingNotificationPreferences = true, notificationPreferencesError = null) }
+
+            getNotificationPreferences()
+                .onSuccess { preferences ->
+                    Bark.d("Notification preferences loaded for Settings")
+                    updateState {
+                        it.copy(isLoadingNotificationPreferences = false, notificationPreferences = preferences)
+                    }
+                }
+                .onFailure { error ->
+                    Bark.e("Failed to load notification preferences for Settings screen.", error)
+                    updateState {
+                        it.copy(
+                            isLoadingNotificationPreferences = false,
+                            notificationPreferencesError = error.toDisplayMessage()
+                        )
+                    }
+                }
+        }
+    }
+
+    /**
+     * Re-reads the system notification permission, e.g. when the screen shows again after the
+     * user went to system settings.
+     */
+    fun refreshNotificationPermission() {
+        viewModelScope.launch {
+            val denied = getNotificationPermission() == NotificationPermission.DENIED
+            updateState { it.copy(isNotificationPermissionDenied = denied) }
+        }
+    }
+
+    /**
+     * Turns one notification toggle on or off. The switch moves right away and is saved in the
+     * background; a failed save moves it back and shows a snackbar.
+     */
+    fun onNotificationToggleChanged(toggle: NotificationToggle, enabled: Boolean) {
+        val preferences = currentState.notificationPreferences ?: return
+        if (preferences.isEnabled(toggle) == enabled) return
+        val updated = preferences.withToggle(toggle, enabled)
+        updateState { it.copy(notificationPreferences = updated) }
+
+        viewModelScope.launch {
+            updateNotificationPreferences(updated)
+                .onSuccess { Bark.i("Notification toggle saved ($toggle: $enabled)") }
+                .onFailure { error ->
+                    Bark.e("Failed to save notification toggle ($toggle: $enabled). Reverting it.", error)
+                    updateState {
+                        it.copy(notificationPreferences = it.notificationPreferences?.withToggle(toggle, !enabled))
+                    }
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }

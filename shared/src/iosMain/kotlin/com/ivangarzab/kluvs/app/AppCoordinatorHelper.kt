@@ -29,4 +29,10 @@ class AppCoordinatorHelper : KoinComponent {
     }
 
     fun onUpdateApp() = appCoordinator.onUpdateApp()
+
+    fun onPushTokenChanged(token: String) = appCoordinator.onPushTokenChanged(token)
+
+    fun onNotificationPermissionGranted() = appCoordinator.onNotificationPermissionGranted()
+
+    fun onNotificationOpened(payload: Map<String, String>) = appCoordinator.onNotificationOpened(payload)
 }

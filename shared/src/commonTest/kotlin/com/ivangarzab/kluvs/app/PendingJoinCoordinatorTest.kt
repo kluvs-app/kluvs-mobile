@@ -2,6 +2,8 @@ package com.ivangarzab.kluvs.app
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.RegisterPushTokenUseCase
+import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import com.ivangarzab.kluvs.join.domain.ParseInviteLinkUseCase
@@ -103,7 +105,9 @@ class PendingJoinCoordinatorTest {
             authRepository,
             CheckUpdateRequiredUseCase(configRepository, "1.0.0"),
             navigator,
-            mock<PlatformEffectHandler>(MockMode.autoUnit)
+            mock<PlatformEffectHandler>(MockMode.autoUnit),
+            RegisterPushTokenUseCase(mock<PushTokenRepository>(MockMode.autofill)),
+            ResolveNotificationDestinationUseCase()
         )
     }
 

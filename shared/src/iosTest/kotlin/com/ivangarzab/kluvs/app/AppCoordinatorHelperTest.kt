@@ -2,6 +2,8 @@ package com.ivangarzab.kluvs.app
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.RegisterPushTokenUseCase
+import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
 import com.ivangarzab.kluvs.model.ClientConfig
 import com.ivangarzab.kluvs.model.AuthProvider
@@ -64,7 +66,14 @@ class AppCoordinatorHelperTest {
         testScope = CoroutineScope(testDispatcher + Job())
 
         // Create real AppCoordinator with mocked repository
-        appCoordinator = AppCoordinator(authRepository, CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION), Navigator(), platformEffectHandler)
+        appCoordinator = AppCoordinator(
+            authRepository,
+            CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION),
+            Navigator(),
+            platformEffectHandler,
+            RegisterPushTokenUseCase(mock<PushTokenRepository>(MockMode.autofill)),
+            ResolveNotificationDestinationUseCase()
+        )
 
         // Start Koin with test module
         startKoin {
