@@ -43,6 +43,8 @@ import kotlin.math.abs
  * @param avatarUrl The URL of the avatar image, or null to use the initials fallback
  * @param size The diameter of the circular avatar
  * @param isOwn When true, forces the copper "own user" background over the hue palette
+ * @param hue Palette position to use instead of hashing [memberId] (wraps around the 12 hues).
+ * For rows with no member IDs, e.g. [FillAvatarStack], which colors avatars by position.
  */
 @Composable
 fun Avatar(
@@ -52,6 +54,7 @@ fun Avatar(
     modifier: Modifier = Modifier,
     memberId: String = "",
     isOwn: Boolean = false,
+    hue: Int? = null,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
     isLoading: Boolean = false
@@ -81,7 +84,7 @@ fun Avatar(
             )
         } else {
             val hues = if (isSystemInDarkTheme()) avatarHuesDark else avatarHuesLight
-            val backgroundColor = if (isOwn) brandPrimary else hues[hueIndex(memberId)]
+            val backgroundColor = if (isOwn) brandPrimary else hues[hue?.mod(hues.size) ?: hueIndex(memberId)]
             val textColor = if (isOwn) brandOnPrimary else KluvsTheme.colors.labelVariant
             Box(
                 modifier = Modifier

@@ -47,6 +47,7 @@ internal fun IconType.toDrawableRes(): Int = when (this) {
     IconType.Help -> R.drawable.ic_help
     IconType.Like -> R.drawable.ic_like
     IconType.LikeOutlined -> R.drawable.ic_like_outlined
+    IconType.Link -> R.drawable.ic_link
     IconType.Location -> R.drawable.ic_location
     IconType.Lock -> R.drawable.ic_lock
     IconType.More -> R.drawable.ic_more
