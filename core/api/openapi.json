@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -903,7 +903,7 @@
       },
       "get": {
         "summary": "Preview an invite link",
-        "description": "Validates an invite token and returns basic club info. No authentication required. Does not join the club or increment use_count.\n",
+        "description": "Validates an invite token and returns a public summary of the club: its size, members as initials only, the current book and the next discussion. No authentication required, so the response never includes member names, IDs or avatars. Does not join the club or increment use_count.\n",
         "tags": [
           "Join"
         ],
@@ -4784,10 +4784,15 @@
       },
       "ClubPreview": {
         "type": "object",
-        "description": "Lightweight club reference returned by the invite preview endpoint.",
+        "description": "Public summary of a club, returned by the invite preview endpoint. Anyone holding the invite link can read it, so members appear only as initials: never names, IDs or avatars.",
         "required": [
           "id",
-          "name"
+          "name",
+          "member_count",
+          "members_preview",
+          "current_book",
+          "next_discussion_at",
+          "founded_date"
         ],
         "properties": {
           "id": {
@@ -4795,6 +4800,79 @@
           },
           "name": {
             "type": "string"
+          },
+          "member_count": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Total number of members in the club. Can exceed the length of members_preview."
+          },
+          "members_preview": {
+            "type": "array",
+            "maxItems": 50,
+            "description": "Up to 50 of the club's members, as initials only, in an order that is stable for the club (join order).",
+            "items": {
+              "$ref": "#/components/schemas/ClubPreviewMember"
+            }
+          },
+          "current_book": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClubPreviewBook"
+              }
+            ],
+            "nullable": true,
+            "description": "The book of the club's active session, or null if the club has no active session."
+          },
+          "next_discussion_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The earliest discussion of the active session that is still in the future, or null if there is none."
+          },
+          "founded_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The club's founding date, falling back to the date the club was created; null if neither is known."
+          }
+        }
+      },
+      "ClubPreviewMember": {
+        "type": "object",
+        "description": "A member as shown in a public invite preview: initials only.",
+        "required": [
+          "initials"
+        ],
+        "properties": {
+          "initials": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2,
+            "description": "One or two uppercase letters derived from the member's display name.",
+            "example": "MR"
+          }
+        }
+      },
+      "ClubPreviewBook": {
+        "type": "object",
+        "description": "The book a club is currently reading, as shown in a public invite preview.",
+        "required": [
+          "title",
+          "author",
+          "image_url"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cover image URL, or null if the book has no cover."
           }
         }
       },
