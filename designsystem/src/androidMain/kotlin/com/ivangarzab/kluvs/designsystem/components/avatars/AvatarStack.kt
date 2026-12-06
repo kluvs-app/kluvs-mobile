@@ -3,7 +3,6 @@ package com.ivangarzab.kluvs.designsystem.components.avatars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -28,12 +27,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -134,52 +134,58 @@ fun FillAvatarStack(
     total: Int,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    // The width decides what to compose (how many avatars, and N), so measure first, then
+    // compose exactly that: one SubcomposeLayout, which is what BoxWithConstraints wraps.
+    SubcomposeLayout(modifier = modifier.fillMaxWidth()) { constraints ->
         val step = FILL_AVATAR_SIZE - STACK_OVERLAP
-        val slots = (((maxWidth - FILL_AVATAR_SIZE) / step).toInt() + 1).coerceAtLeast(1)
+        val avatarPx = FILL_AVATAR_SIZE.roundToPx()
+        val stepPx = step.roundToPx()
+        val slots = if (constraints.hasBoundedWidth) {
+            ((constraints.maxWidth - avatarPx) / stepPx + 1).coerceAtLeast(1)
+        } else {
+            Int.MAX_VALUE
+        }
         val shown = if (total <= slots) initials.take(slots) else initials.take(slots - 1)
         val extra = total - shown.size
 
-        Layout(
-            content = {
-                shown.forEachIndexed { index, initial ->
-                    Avatar(
-                        name = initial,
-                        avatarUrl = null,
-                        size = FILL_AVATAR_SIZE,
-                        hue = index,
-                        modifier = if (index > 0) Modifier.ringCutout(step) else Modifier,
+        val placeables = subcompose(Unit) {
+            shown.forEachIndexed { index, initial ->
+                Avatar(
+                    name = initial,
+                    avatarUrl = null,
+                    size = FILL_AVATAR_SIZE,
+                    hue = index,
+                    modifier = if (index > 0) Modifier.ringCutout(step) else Modifier,
+                )
+            }
+            if (extra > 0) {
+                Box(
+                    modifier = Modifier
+                        .then(if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier)
+                        .size(FILL_AVATAR_SIZE)
+                        .clip(CircleShape)
+                        .background(color = KluvsTheme.colors.divider),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "+$extra",
+                        style = KluvsTheme.typography.label,
+                        color = KluvsTheme.colors.labelVariant,
+                        maxLines = 1,
                     )
                 }
-                if (extra > 0) {
-                    Box(
-                        modifier = Modifier
-                            .then(if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier)
-                            .size(FILL_AVATAR_SIZE)
-                            .clip(CircleShape)
-                            .background(color = KluvsTheme.colors.divider),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "+$extra",
-                            style = KluvsTheme.typography.label,
-                            color = KluvsTheme.colors.labelVariant,
-                            maxLines = 1,
-                        )
-                    }
-                }
             }
-        ) { measurables, constraints ->
-            val placeables = measurables.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-            val stepPx = step.roundToPx()
-            val width = if (placeables.isEmpty()) 0 else
-                placeables.last().width + stepPx * (placeables.size - 1)
-            val height = placeables.maxOfOrNull { it.height } ?: 0
-            layout(width, height) {
-                placeables.forEachIndexed { index, placeable ->
-                    // First avatar on top (component.avatar-stack.stack-order)
-                    placeable.placeRelative(x = stepPx * index, y = 0, zIndex = (placeables.size - index).toFloat())
-                }
+        }.map { it.measure(Constraints()) }
+
+        val rowWidth = if (placeables.isEmpty()) 0 else placeables.last().width + stepPx * (placeables.size - 1)
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else rowWidth
+        val height = placeables.maxOfOrNull { it.height } ?: 0
+        layout(width, height) {
+            // The row is centered in the width it's given
+            val start = (width - rowWidth) / 2
+            placeables.forEachIndexed { index, placeable ->
+                // First avatar on top (component.avatar-stack.stack-order)
+                placeable.placeRelative(x = start + stepPx * index, y = 0, zIndex = (placeables.size - index).toFloat())
             }
         }
     }

@@ -59,8 +59,6 @@ import com.ivangarzab.kluvs.join.presentation.JoinPhase
 import com.ivangarzab.kluvs.join.presentation.JoinState
 import com.ivangarzab.kluvs.join.presentation.JoinViewModel
 import com.ivangarzab.kluvs.join.presentation.NextDiscussionText
-import com.ivangarzab.kluvs.join.presentation.memberCountLine
-import com.ivangarzab.kluvs.join.presentation.nextDiscussionText
 import com.ivangarzab.kluvs.model.InviteBook
 import com.ivangarzab.kluvs.model.InvitePreview
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
@@ -390,7 +388,6 @@ private fun BetweenBooksCard() {
 // --- Previews ---
 
 private val previewDiscussionAt = LocalDateTime(2026, 12, 10, 19, 0)
-private val previewNow = LocalDateTime(2026, 12, 5, 9, 41)
 
 private val previewClub = InvitePreview(
     id = "club-1",
@@ -404,10 +401,8 @@ private val previewClub = InvitePreview(
 
 private fun loaded(preview: InvitePreview) = InvitationStatus.Loaded(
     preview = preview,
-    countLine = memberCountLine(preview.memberCount, preview.foundedYear),
-    nextDiscussion = preview.nextDiscussionAt
-        ?.takeIf { preview.currentBook != null }
-        ?.let { nextDiscussionText(it, previewNow) },
+    nextDiscussion = NextDiscussionText("December 10, 2026 at 7:00 PM", "Next discussion · in 5 days")
+        .takeIf { preview.currentBook != null && preview.nextDiscussionAt != null },
 )
 
 /** [JoinScreenContent] over interactive local state, standing in for the ViewModel. */
