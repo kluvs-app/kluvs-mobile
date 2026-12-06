@@ -15,16 +15,23 @@
 
 package com.ivangarzab.kluvs.api.models
 
+import com.ivangarzab.kluvs.api.models.ClubPreviewBookDto
+import com.ivangarzab.kluvs.api.models.ClubPreviewMemberDto
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Lightweight club reference returned by the invite preview endpoint.
+ * Public summary of a club, returned by the invite preview endpoint. Anyone holding the invite link can read it, so members appear only as initials: never names, IDs or avatars.
  *
  * @param id 
  * @param name 
+ * @param memberCount Total number of members in the club. Can exceed the length of members_preview.
+ * @param membersPreview Up to 50 of the club's members, as initials only, in an order that is stable for the club (join order).
+ * @param currentBook The book of the club's active session, or null if the club has no active session.
+ * @param nextDiscussionAt The earliest discussion of the active session that is still in the future, or null if there is none.
+ * @param foundedDate The club's founding date, falling back to the date the club was created; null if neither is known.
  */
 @Serializable
 
@@ -32,7 +39,22 @@ data class ClubPreviewDto (
 
     @SerialName(value = "id") @Required val id: kotlin.String,
 
-    @SerialName(value = "name") @Required val name: kotlin.String
+    @SerialName(value = "name") @Required val name: kotlin.String,
+
+    /* Total number of members in the club. Can exceed the length of members_preview. */
+    @SerialName(value = "member_count") @Required val memberCount: kotlin.Int,
+
+    /* Up to 50 of the club's members, as initials only, in an order that is stable for the club (join order). */
+    @SerialName(value = "members_preview") @Required val membersPreview: kotlin.collections.List<ClubPreviewMemberDto>,
+
+    /* The book of the club's active session, or null if the club has no active session. */
+    @SerialName(value = "current_book") @Required val currentBook: ClubPreviewBookDto?,
+
+    /* The earliest discussion of the active session that is still in the future, or null if there is none. */
+    @SerialName(value = "next_discussion_at") @Required val nextDiscussionAt: kotlin.String?,
+
+    /* The club's founding date, falling back to the date the club was created; null if neither is known. */
+    @SerialName(value = "founded_date") @Required val foundedDate: kotlin.String?
 
 ) {
 
