@@ -36,6 +36,7 @@ import kotlinx.serialization.encoding.*
  * @param myRole The caller's role in the discussion's club
  * @param attendance 
  * @param myNote The caller's own private note, or null if they have not written one
+ * @param createdBy Member ID who created the discussion. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed).
  */
 @Serializable
 
@@ -64,7 +65,10 @@ data class DiscussionDetailDto (
     @SerialName(value = "attendance") @Required val attendance: DiscussionAttendanceRosterResponseDto,
 
     /* The caller's own private note, or null if they have not written one */
-    @SerialName(value = "my_note") @Required val myNote: DiscussionNoteDto?
+    @SerialName(value = "my_note") @Required val myNote: DiscussionNoteDto?,
+
+    /* Member ID who created the discussion. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed). */
+    @SerialName(value = "created_by") val createdBy: kotlin.Int? = null
 
 ) {
 

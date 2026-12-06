@@ -28,6 +28,7 @@ import kotlinx.serialization.encoding.*
  * @param title 
  * @param scheduledAt ISO 8601 timestamp (with timezone offset) for the discussion
  * @param location Discussion location or platform
+ * @param createdBy Member ID who created the discussion. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed).
  */
 @Serializable
 
@@ -43,7 +44,10 @@ data class DiscussionDto (
     @SerialName(value = "scheduled_at") @Required val scheduledAt: kotlin.String,
 
     /* Discussion location or platform */
-    @SerialName(value = "location") @Required val location: kotlin.String?
+    @SerialName(value = "location") @Required val location: kotlin.String?,
+
+    /* Member ID who created the discussion. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed). */
+    @SerialName(value = "created_by") val createdBy: kotlin.Int? = null
 
 ) {
 
