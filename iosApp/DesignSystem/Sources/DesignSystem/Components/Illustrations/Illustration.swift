@@ -19,6 +19,7 @@ public enum IllustrationType: String, CaseIterable {
     case emptyTracking = "illustration_empty_tracking"
     case error = "illustration_error"
     case forceUpdate = "illustration_force_update"
+    case inviteInvalid = "illustration_invite_invalid"
     case noSession = "illustration_no_session"
 }
 

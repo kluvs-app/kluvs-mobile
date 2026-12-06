@@ -24,7 +24,7 @@ public enum IconType {
     case check, error, help, offline, lock, visibility, visibilityOff, reading, readingOff
 
     // Content
-    case location, schedule
+    case link, location, schedule
 
     // Brand marks: carry their own colors, never template-tinted.
     case brandApple, brandDiscord, brandGoogle
@@ -57,6 +57,7 @@ public enum IconType {
         case .visibilityOff: "ic_visibility_off"
         case .reading: "ic_reading"
         case .readingOff: "ic_reading_off"
+        case .link: "ic_link"
         case .location: "ic_location"
         case .schedule: "ic_schedule"
         case .brandApple: "brand_apple"

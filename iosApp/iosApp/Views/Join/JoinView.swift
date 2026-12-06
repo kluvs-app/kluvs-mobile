@@ -2,16 +2,22 @@ import SwiftUI
 import Shared
 import DesignSystem
 
-/// Join-by-invite-token screen, the first screen of the Join flow. It's presented from an invite
-/// Universal Link, signed in or not, and from "Join with a code" on the Clubs list, with an empty
-/// code field. Joining closes the flow and opens the club in the Clubs tab. Mirrors Android's
-/// `JoinScreen`.
-///
-/// When `initialToken` is present the code is pre-filled and previewed immediately, so a
-/// recipient who tapped a link sees the club rather than an empty text field.
-///
-/// The preview shows only the club name — `Shared.ClubPreview` has no avatar/member-count yet
-/// (also a follow-up, needs a backend spec change).
+// design-system tokens.json § spacing (the iOS DesignSystem has no spacing tokens yet)
+private let gutter: CGFloat = 20            // spacing.5
+private let nameToMembers: CGFloat = 24     // spacing.6
+private let membersToCount: CGFloat = 12    // spacing.3
+private let countToCard: CGFloat = 32       // spacing.8
+private let cardPadding: CGFloat = 16       // spacing.4
+// design-system tokens.json § radius.card and docs/book-cover.md (`md`)
+private let cardRadius: CGFloat = 12
+private let coverWidth: CGFloat = 80
+
+/// The Join screen, the first screen of the Join flow (design-system/docs/screens/join.md).
+/// It's presented from an invite Universal Link (`initialToken` set: phase 1 is skipped and the
+/// invitation loads right away) and from "Join with a code" on the Clubs list (phase 1, an
+/// empty code field). Joining closes the flow and opens the club in the Clubs tab, with
+/// "Welcome to {club}". Renders `JoinState` top to bottom as its KDoc describes. Mirrors
+/// Android's `JoinScreen`.
 struct JoinView: View {
     var initialToken: String? = nil
 
@@ -19,71 +25,303 @@ struct JoinView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TopAppBar(header: "Join a club", onNavigateBack: { viewModel.onBackClicked() })
+            TopAppBar(header: "Join a Club", onNavigateBack: { viewModel.onBackClicked() })
 
-            VStack(alignment: .leading, spacing: 16) {
-                InputField(
-                    label: "Invite code",
-                    value: Binding(
-                        get: { viewModel.tokenInput },
-                        set: { viewModel.onTokenChanged($0) }
-                    )
-                )
-                .frame(maxWidth: .infinity)
-
-                SecondaryButton(
-                    text: "Preview",
-                    action: { viewModel.previewInvite() },
-                    enabled: viewModel.canPreview,
-                    fillWidth: true
-                )
-
-                if viewModel.isLoadingPreview {
-                    LoadingSpinner()
+            if viewModel.invitation is Shared.InvitationStatus.Invalid {
+                EmptyState(
+                    heading: "This invite doesn't open.",
+                    body: "It may have expired or been used up. Ask the club for a fresh link.",
+                    illustration: .inviteInvalid
+                ) {
+                    SecondaryButton(text: "Try another code", action: { viewModel.onTryAnotherCode() })
                 }
-
-                if let previewError = viewModel.previewError {
-                    Text(previewError)
-                        .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .foregroundColor(KluvsTheme.colors.danger)
-                }
-
-                if let preview = viewModel.preview {
-                    Text(preview.name)
-                        .kluvsStyle(KluvsTheme.typography.headline.small)
-                        .foregroundColor(KluvsTheme.colors.content)
-
-                    if let joinError = viewModel.joinError {
-                        Text(joinError)
-                            .kluvsStyle(KluvsTheme.typography.body.medium)
-                            .foregroundColor(KluvsTheme.colors.danger)
-                    }
-
-                    PrimaryButton(
-                        text: viewModel.isJoining ? "Joining…" : "Join",
-                        action: { viewModel.onJoinClicked() },
-                        enabled: viewModel.canJoin,
-                        fillWidth: true
-                    )
-                }
-
-                Spacer()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                content
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(KluvsTheme.colors.background)
         .toolbar(.hidden, for: .navigationBar)
+        .screenEffects(viewModel.screenEffectSource)
         .task {
-            guard let initialToken, !initialToken.isEmpty else { return }
-            viewModel.onTokenChanged(initialToken)
-            viewModel.previewInvite()
+            viewModel.onStart(initialToken: initialToken)
+        }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                if viewModel.showsCodeField {
+                    InputField(
+                        label: "Invite code",
+                        value: Binding(
+                            get: { viewModel.codeInput },
+                            set: { viewModel.onCodeChanged($0) }
+                        ),
+                        error: viewModel.codeError,
+                        helperText: "Your invite link works too. We'll show you the club before you join.",
+                        placeholder: "Paste a link or code",
+                        enabled: viewModel.isCodeFieldEnabled,
+                        keyboardType: .URL
+                    )
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(.top, 16)
+                }
+
+                if viewModel.showsCodeLine, let shortCode = viewModel.shortCode {
+                    CodeLine(code: shortCode, onChange: { viewModel.onChangeCode() })
+                        .padding(.top, 4)
+                }
+
+                invitationSpace
+            }
+            .padding(.horizontal, gutter)
+
+            if viewModel.showsJoin {
+                PrimaryButton(
+                    text: viewModel.joinLabel,
+                    action: { viewModel.onJoinClicked() },
+                    enabled: viewModel.canJoin,
+                    fillWidth: true
+                )
+                .padding(.horizontal, gutter)
+                .padding(.top, 12)
+                .padding(.bottom, 12)
+            }
+        }
+    }
+
+    /// The space between the field or code line and Join: the invitation, centered vertically as
+    /// a group, or its spinner or section error.
+    @ViewBuilder
+    private var invitationSpace: some View {
+        switch viewModel.invitation {
+        case let loaded as Shared.InvitationStatus.Loaded:
+            GeometryReader { geometry in
+                ScrollView {
+                    InvitationView(invitation: loaded)
+                        .padding(.vertical, 24)
+                        .frame(width: geometry.size.width)
+                        .frame(minHeight: geometry.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
+            }
+        case is Shared.InvitationStatus.Loading:
+            LoadingSpinner()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case is Shared.InvitationStatus.CouldNotLoad:
+            EmptyState(
+                heading: "Can't reach the club.",
+                body: "Check your connection and try again.",
+                illustration: .connectionError,
+                inline: true
+            ) {
+                PrimaryButton(text: String(localized: "button_retry"), action: { viewModel.onRetry() })
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            Spacer()
         }
     }
 }
 
-#Preview {
+/// Phase 2's code line: the code shortened in the middle, in Mono, and "Change".
+///
+/// The `ic_link` icon the spec puts in front of the code isn't in the iOS DesignSystem icons yet.
+private struct CodeLine: View {
+    let code: String
+    let onChange: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            // screen.join.code-icon: 16
+            Icon(type: .link, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                .frame(width: 16, height: 16)
+            Text(code)
+                .kluvsStyle(KluvsTheme.typography.mono)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            TextButton(text: "Change", action: onChange)
+        }
+        .frame(height: 40)
+    }
+}
+
+/// The invitation: who's inviting, the member row, the count line and the Now reading card.
+private struct InvitationView: View {
+    let invitation: Shared.InvitationStatus.Loaded
+
+    private var preview: Shared.InvitePreview { invitation.preview }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("You're invited to".uppercased())
+                .kluvsStyle(KluvsTheme.typography.eyebrow)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
+
+            Text(preview.name)
+                .kluvsStyle(KluvsTheme.typography.headline.medium)
+                .foregroundColor(KluvsTheme.colors.content)
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+
+            AvatarStackFill(initials: preview.memberInitials, total: Int(preview.memberCount))
+                .padding(.top, nameToMembers)
+
+            Text(invitation.countLine)
+                .kluvsStyle(KluvsTheme.typography.caption)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
+                .padding(.top, membersToCount)
+
+            NowReadingCard(book: preview.currentBook, nextDiscussion: invitation.nextDiscussion)
+                .padding(.top, countToCard)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// The Now reading Standard Card, or "Between books" when the club has no current read.
+private struct NowReadingCard: View {
+    let book: Shared.InviteBook?
+    let nextDiscussion: Shared.NextDiscussionText?
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Group {
+            if let book {
+                HStack(alignment: .top, spacing: 16) {
+                    // No Corner: the viewer hasn't read it with Kluvs yet
+                    BookCoverImage(imageUrl: book.imageUrl, width: coverWidth)
+                    bookInfo(book)
+                }
+            } else {
+                VStack(spacing: 4) {
+                    Text("Between books")
+                        .kluvsStyle(KluvsTheme.typography.title.medium, feature: true)
+                        .foregroundColor(KluvsTheme.colors.content)
+                    Text("They're picking what to read next.")
+                        .kluvsStyle(KluvsTheme.typography.caption)
+                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(KluvsTheme.colors.card)
+        .clipShape(RoundedRectangle(cornerRadius: cardRadius))
+        .overlay {
+            // Standard Card, light style: 1px border (docs/cards.md)
+            if colorScheme == .light {
+                RoundedRectangle(cornerRadius: cardRadius).strokeBorder(KluvsTheme.colors.divider, lineWidth: 1)
+            }
+        }
+    }
+
+    private func bookInfo(_ book: Shared.InviteBook) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Now reading".uppercased())
+                .kluvsStyle(KluvsTheme.typography.eyebrow)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
+
+            Text(book.title)
+                .kluvsStyle(KluvsTheme.typography.title.medium, feature: true)
+                .foregroundColor(KluvsTheme.colors.content)
+                .padding(.top, 6)
+
+            if let author = book.author {
+                Text(author)
+                    .kluvsStyle(KluvsTheme.typography.caption)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
+                    .padding(.top, 2)
+            }
+
+            if let nextDiscussion {
+                Spacer(minLength: 12)
+                Rectangle()
+                    .fill(KluvsTheme.colors.divider)
+                    .frame(height: 1)
+                HStack(alignment: .top, spacing: 8) {
+                    Icon(type: .schedule, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                        .frame(width: 16, height: 16)
+                        .padding(.top, 1)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(nextDiscussion.dateTime)
+                            .kluvsStyle(KluvsTheme.typography.label)
+                            .foregroundColor(KluvsTheme.colors.content)
+                        Text(nextDiscussion.hint)
+                            .kluvsStyle(KluvsTheme.typography.caption)
+                            .foregroundColor(KluvsTheme.colors.contentMuted)
+                    }
+                }
+                .padding(.top, 12)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: coverWidth * 3 / 2, alignment: .topLeading)
+    }
+}
+
+// MARK: - Previews
+
+private func previewInvitation(
+    memberCount: Int32 = 42,
+    book: Shared.InviteBook? = Shared.InviteBook(title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", imageUrl: nil),
+    nextDiscussion: Shared.NextDiscussionText? = Shared.NextDiscussionText(dateTime: "Tomorrow at 7:00 PM", hint: "Next discussion")
+) -> Shared.InvitationStatus.Loaded {
+    let initials = ["MR", "DO", "AS", "BC", "CD", "DP", "EF", "GH", "IJ", "KL", "MN", "OP", "QR", "ST"]
+    let preview = Shared.InvitePreview(
+        id: "club-1",
+        name: "The Tuesday Night Readers",
+        memberCount: memberCount,
+        memberInitials: Array(initials.prefix(Int(memberCount))),
+        currentBook: book,
+        nextDiscussionAt: nil,
+        foundedYear: 2019
+    )
+    return Shared.InvitationStatus.Loaded(
+        preview: preview,
+        countLine: Shared.JoinFormattingKt.memberCountLine(memberCount: memberCount, foundedYear: 2019),
+        nextDiscussion: book == nil ? nil : nextDiscussion
+    )
+}
+
+#Preview("Invitation") {
+    InvitationView(invitation: previewInvitation())
+        .padding(.horizontal, gutter)
+        .frame(maxHeight: .infinity)
+        .background(KluvsTheme.colors.background)
+}
+
+#Preview("Invitation — one member, between books") {
+    InvitationView(invitation: previewInvitation(memberCount: 1, book: nil))
+        .padding(.horizontal, gutter)
+        .frame(maxHeight: .infinity)
+        .background(KluvsTheme.colors.background)
+}
+
+#Preview("Invitation — no author, no discussion") {
+    InvitationView(invitation: previewInvitation(
+        book: Shared.InviteBook(title: "Beowulf", author: nil, imageUrl: nil),
+        nextDiscussion: nil
+    ))
+    .padding(.horizontal, gutter)
+    .frame(maxHeight: .infinity)
+    .background(KluvsTheme.colors.background)
+}
+
+#Preview("Code line") {
+    CodeLine(code: "152b059d…6c7652", onChange: {})
+        .padding(.horizontal, gutter)
+        .background(KluvsTheme.colors.background)
+}
+
+#Preview("Screen") {
     JoinView()
         .environmentObject(RootSnackbars())
 }

@@ -35,6 +35,7 @@ private struct CharacterCounter: View {
 ///   - label: `nil` for a field whose screen already names it (e.g. under a "My Notes" eyebrow).
 ///   - helperText: muted hint text below the field, distinct from `error` — ignored if `error` is
 ///     also set.
+///   - placeholder: text shown in the empty field, in the placeholder color.
 ///   - textStyle: the typed text's type rung; Body M by default.
 ///   - autosaveStatus: for a field with no Save button that saves itself: shows the
 ///     `AutosaveStatusLine` under the field.
@@ -50,6 +51,7 @@ public struct InputField: View {
     var suffix: String?
     var error: String?
     var helperText: String?
+    var placeholder: String?
     var singleLine: Bool
     var enabled: Bool
     var keyboardType: UIKeyboardType
@@ -70,6 +72,7 @@ public struct InputField: View {
         suffix: String? = nil,
         error: String? = nil,
         helperText: String? = nil,
+        placeholder: String? = nil,
         singleLine: Bool = true,
         enabled: Bool = true,
         keyboardType: UIKeyboardType = .default,
@@ -87,6 +90,7 @@ public struct InputField: View {
         self.suffix = suffix
         self.error = error
         self.helperText = helperText
+        self.placeholder = placeholder
         self.singleLine = singleLine
         self.enabled = enabled
         self.keyboardType = keyboardType
@@ -103,6 +107,10 @@ public struct InputField: View {
     private var isOverLimit: Bool { maxLength.map { value.utf16.count > $0 } ?? false }
     private var borderColor: Color { error != nil || isOverLimit ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
     private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
+
+    private var prompt: Text? {
+        placeholder.map { Text($0).foregroundColor(KluvsTheme.colors.placeholder) }
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -121,10 +129,10 @@ public struct InputField: View {
 
                 Group {
                     if singleLine {
-                        TextField("", text: $value)
+                        TextField("", text: $value, prompt: prompt)
                             .onSubmit(onSubmit)
                     } else {
-                        TextField("", text: $value, axis: .vertical)
+                        TextField("", text: $value, prompt: prompt, axis: .vertical)
                             .lineLimit(lineLimit)
                     }
                 }

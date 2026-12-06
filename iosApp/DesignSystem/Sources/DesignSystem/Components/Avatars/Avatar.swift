@@ -11,14 +11,18 @@ public struct Avatar: View {
     var memberId: String
     var isOwn: Bool
     var isLoading: Bool
+    /// Picks the palette hue by index (wrapped to the palette) instead of from `memberId`, for
+    /// rows that have no member ids, like the Avatar Stack's fill mode (hue by position).
+    var hueIndex: Int?
 
-    public init(name: String, avatarUrl: String?, size: CGFloat, memberId: String = "", isOwn: Bool = false, isLoading: Bool = false) {
+    public init(name: String, avatarUrl: String?, size: CGFloat, memberId: String = "", isOwn: Bool = false, isLoading: Bool = false, hueIndex: Int? = nil) {
         self.name = name
         self.avatarUrl = avatarUrl
         self.size = size
         self.memberId = memberId
         self.isOwn = isOwn
         self.isLoading = isLoading
+        self.hueIndex = hueIndex
     }
 
     @Environment(\.colorScheme) private var colorScheme
@@ -26,7 +30,9 @@ public struct Avatar: View {
     private var hues: [Color] { colorScheme == .dark ? Color.avatarHuesDark : Color.avatarHuesLight }
 
     private var backgroundColor: Color {
-        isOwn ? .brandOrange : hues[Self.hueIndex(memberId, count: hues.count)]
+        if isOwn { return .brandOrange }
+        if let hueIndex { return hues[((hueIndex % hues.count) + hues.count) % hues.count] }
+        return hues[Self.hueIndex(memberId, count: hues.count)]
     }
 
     private var textColor: Color {
