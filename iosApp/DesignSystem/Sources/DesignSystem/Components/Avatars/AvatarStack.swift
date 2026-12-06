@@ -70,7 +70,7 @@ private let fillRing: CGFloat = 1
 /// `total` is the member count, which can exceed `initials` (a capped list). Avatar `i` uses
 /// palette hue `i`, so the row reads the same on every launch. Each avatar after the first is cut
 /// 1px around the one before it, so the background shows through (no colored ring).
-public struct AvatarStackFill: View {
+public struct FillAvatarStack: View {
     let initials: [String]
     let total: Int
 
@@ -153,13 +153,13 @@ private struct StackCutout: ViewModifier {
     .padding()
 }
 
-#Preview("AvatarStackFill") {
+#Preview("FillAvatarStack") {
     let initials = ["MR", "DO", "AS", "BC", "CD", "DP", "EF", "GH", "IJ", "KL", "MN", "OP", "QR", "ST"]
     VStack(spacing: 24) {
-        AvatarStackFill(initials: Array(initials.prefix(1)), total: 1)
-        AvatarStackFill(initials: Array(initials.prefix(5)), total: 5)
-        AvatarStackFill(initials: initials, total: 42)
-        AvatarStackFill(initials: initials, total: 42)
+        FillAvatarStack(initials: Array(initials.prefix(1)), total: 1)
+        FillAvatarStack(initials: Array(initials.prefix(5)), total: 5)
+        FillAvatarStack(initials: initials, total: 42)
+        FillAvatarStack(initials: initials, total: 42)
             .frame(width: 200)
     }
     .padding(20)

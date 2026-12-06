@@ -128,9 +128,7 @@ struct JoinView: View {
     }
 }
 
-/// Phase 2's code line: the code shortened in the middle, in Mono, and "Change".
-///
-/// The `ic_link` icon the spec puts in front of the code isn't in the iOS DesignSystem icons yet.
+/// Phase 2's code line: `ic_link`, the code shortened in the middle in Mono, and "Change".
 private struct CodeLine: View {
     let code: String
     let onChange: () -> Void
@@ -169,7 +167,7 @@ private struct InvitationView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, 8)
 
-            AvatarStackFill(initials: preview.memberInitials, total: Int(preview.memberCount))
+            FillAvatarStack(initials: preview.memberInitials, total: Int(preview.memberCount))
                 .padding(.top, nameToMembers)
 
             Text(invitation.countLine)
@@ -286,7 +284,6 @@ private func previewInvitation(
     )
     return Shared.InvitationStatus.Loaded(
         preview: preview,
-        countLine: Shared.JoinFormattingKt.memberCountLine(memberCount: memberCount, foundedYear: 2019),
         nextDiscussion: book == nil ? nil : nextDiscussion
     )
 }
