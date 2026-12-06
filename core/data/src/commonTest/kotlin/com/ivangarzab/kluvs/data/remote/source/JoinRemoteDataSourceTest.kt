@@ -12,7 +12,9 @@ import dev.mokkery.mock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import com.ivangarzab.kluvs.model.AppError
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class JoinRemoteDataSourceTest {
@@ -27,7 +29,7 @@ class JoinRemoteDataSourceTest {
     }
 
     @Test
-    fun `previewInvite maps club preview to domain`() = runTest {
+    fun `previewInvite maps club preview to an invite preview`() = runTest {
         everySuspend { joinService.preview("token-123") } returns JoinPreviewResponseDto(
             valid = true,
             club = ClubPreviewDto(
@@ -65,16 +67,35 @@ class JoinRemoteDataSourceTest {
 
         val result = dataSource.previewInvite("bad-token")
 
-        assertTrue(result.isFailure)
+        assertIs<AppError.NotFound>(result.exceptionOrNull())
     }
 
     @Test
-    fun `previewInvite returns failure when service throws`() = runTest {
-        everySuspend { joinService.preview("bad-token") } throws Exception("Not found")
+    fun `previewInvite keeps a not-found failure as NotFound`() = runTest {
+        everySuspend { joinService.preview("bad-token") } throws AppError.NotFound("Invalid or expired invite")
 
         val result = dataSource.previewInvite("bad-token")
 
+        assertIs<AppError.NotFound>(result.exceptionOrNull())
+    }
+
+    @Test
+    fun `previewInvite keeps a connection failure apart from an invalid invite`() = runTest {
+        everySuspend { joinService.preview("token-123") } throws AppError.NoConnection
+
+        val result = dataSource.previewInvite("token-123")
+
+        assertEquals(AppError.NoConnection, result.exceptionOrNull())
+    }
+
+    @Test
+    fun `previewInvite classifies an unknown failure as Unknown`() = runTest {
+        everySuspend { joinService.preview("token-123") } throws Exception("boom")
+
+        val result = dataSource.previewInvite("token-123")
+
         assertTrue(result.isFailure)
+        assertEquals(AppError.Unknown, result.exceptionOrNull())
     }
 
     @Test
@@ -88,5 +109,25 @@ class JoinRemoteDataSourceTest {
         val result = dataSource.joinClub(request)
 
         assertEquals("club-1", result.getOrNull())
+    }
+
+    @Test
+    fun `joinClub turns an already-a-member failure into Conflict`() = runTest {
+        val request = JoinRequestDto(token = "token-123")
+        everySuspend { joinService.join(request) } throws AppError.ValidationError("Already a member")
+
+        val result = dataSource.joinClub(request)
+
+        assertEquals(AppError.Conflict("Already a member"), result.exceptionOrNull())
+    }
+
+    @Test
+    fun `joinClub keeps other validation failures as they are`() = runTest {
+        val request = JoinRequestDto(token = "token-123")
+        everySuspend { joinService.join(request) } throws AppError.ValidationError("token is required")
+
+        val result = dataSource.joinClub(request)
+
+        assertEquals(AppError.ValidationError("token is required"), result.exceptionOrNull())
     }
 }

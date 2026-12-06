@@ -2,7 +2,8 @@ package com.ivangarzab.kluvs.data.repositories
 
 import com.ivangarzab.kluvs.api.models.JoinRequestDto
 import com.ivangarzab.kluvs.data.remote.source.JoinRemoteDataSource
-import com.ivangarzab.kluvs.model.ClubPreview
+import com.ivangarzab.kluvs.model.AppError
+import com.ivangarzab.kluvs.model.InvitePreview
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -20,9 +21,14 @@ class JoinRepositoryTest {
     private lateinit var remoteDataSource: JoinRemoteDataSource
     private lateinit var repository: JoinRepository
 
-    private val testClubPreview = ClubPreview(
+    private val testClubPreview = InvitePreview(
         id = "club-1",
-        name = "Freaks & Geeks"
+        name = "Freaks & Geeks",
+        memberCount = 3,
+        memberInitials = listOf("AB", "CD", "E"),
+        currentBook = null,
+        nextDiscussionAt = null,
+        foundedYear = 2019
     )
 
     @BeforeTest
@@ -40,6 +46,15 @@ class JoinRepositoryTest {
         assertTrue(result.isSuccess)
         assertEquals(testClubPreview, result.getOrNull())
         verifySuspend { remoteDataSource.previewInvite("token-123") }
+    }
+
+    @Test
+    fun `previewInvite passes an invalid invite through as NotFound`() = runTest {
+        everySuspend { remoteDataSource.previewInvite("bad-token") } returns Result.failure(AppError.NotFound())
+
+        val result = repository.previewInvite("bad-token")
+
+        assertEquals(AppError.NotFound(), result.exceptionOrNull())
     }
 
     @Test

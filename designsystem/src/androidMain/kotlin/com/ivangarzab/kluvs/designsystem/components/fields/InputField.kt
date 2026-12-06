@@ -36,6 +36,7 @@ import java.text.NumberFormat
  * @param label null for a field whose screen already names it (e.g. under a "My Notes" eyebrow).
  * @param helperText muted hint text below the field, distinct from [error] — ignored if
  * [error] is also set.
+ * @param placeholder hint shown inside the empty field, in the `placeholder` color.
  * @param autosaveStatus for a field with no Save button that saves itself: shows the
  * [AutosaveStatusLine] under the field.
  * @param maxLength a hard character limit: shows the [CharacterCounter] under the field within
@@ -52,6 +53,7 @@ fun InputField(
     suffix: String? = null,
     error: String? = null,
     helperText: String? = null,
+    placeholder: String? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
@@ -73,6 +75,7 @@ fun InputField(
             error = error,
             isOverLimit = isOverLimit,
             helperText = helperText,
+            placeholder = placeholder,
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,
@@ -114,6 +117,7 @@ private fun InputFieldBox(
     error: String?,
     isOverLimit: Boolean,
     helperText: String?,
+    placeholder: String?,
     singleLine: Boolean,
     minLines: Int,
     maxLines: Int,
@@ -129,6 +133,7 @@ private fun InputFieldBox(
         enabled = enabled,
         textStyle = textStyle,
         label = label?.let { { Text(it) } },
+        placeholder = placeholder?.let { { Text(it) } },
         prefix = prefix?.let { { Text(it) } },
         suffix = suffix?.let { { Text(it) } },
         isError = error != null || isOverLimit,
@@ -150,6 +155,8 @@ private fun InputFieldBox(
             focusedLabelColor = KluvsTheme.colors.accent,
             unfocusedLabelColor = KluvsTheme.colors.contentMuted,
             cursorColor = KluvsTheme.colors.accent,
+            focusedPlaceholderColor = KluvsTheme.colors.placeholder,
+            unfocusedPlaceholderColor = KluvsTheme.colors.placeholder,
         ),
     )
 }

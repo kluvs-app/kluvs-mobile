@@ -25,6 +25,7 @@ enum class IconType {
     Help,
     Like,
     LikeOutlined,
+    Link,
     Location,
     Lock,
     More,
