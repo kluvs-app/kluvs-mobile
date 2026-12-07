@@ -34,6 +34,9 @@ kotlin {
             implementation(libs.androidx.navigation3.runtime)
             implementation(libs.androidx.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+            // Push notifications: KluvsMessagingService
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
         }
         androidInstrumentedTest.dependencies {
             implementation(libs.androidx.test.junit)

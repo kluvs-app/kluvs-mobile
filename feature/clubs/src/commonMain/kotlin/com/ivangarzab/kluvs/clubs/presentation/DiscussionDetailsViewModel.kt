@@ -20,6 +20,8 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse
@@ -31,6 +33,7 @@ import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.DiscussionNote
+import com.ivangarzab.kluvs.model.NotificationPromptAnswer
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
@@ -89,6 +92,8 @@ class DiscussionDetailsViewModel(
     private val clearReady: ClearReadyUseCase,
     private val getAvatarUrl: GetAvatarUrlUseCase,
     private val formatDateTime: FormatDateTimeUseCase,
+    private val shouldPromptForNotifications: ShouldPromptForNotificationsUseCase,
+    private val recordNotificationPromptAnswer: RecordNotificationPromptAnswerUseCase,
     private val appScope: CoroutineScope,
 ) : BaseViewModel<DiscussionDetailsState, DiscussionDetailsModal>(DiscussionDetailsState()) {
 
@@ -487,12 +492,40 @@ class DiscussionDetailsViewModel(
                 .onSuccess { newStatus ->
                     patchMyAttendance(newStatus)
                     reloadIfLoading()
+                    if (newStatus != null) promptForNotificationsIfDue()
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Set attendance. ${error.message}", error)
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
+    }
+
+    /**
+     * Right after an RSVP, offers notifications when [shouldPromptForNotifications] says so. Never
+     * replaces a modal the user opened meanwhile.
+     */
+    private fun promptForNotificationsIfDue() {
+        viewModelScope.launch {
+            if (shouldPromptForNotifications() && currentModal == null) {
+                onOpenModal(DiscussionDetailsDialog.NotificationPrompt)
+            }
+        }
+    }
+
+    /**
+     * "Yes" on the notification pre-prompt: it won't show again, and the platform goes on to the
+     * system permission prompt.
+     */
+    fun onAcceptNotificationPrompt() {
+        onDismissModal()
+        recordNotificationPromptAnswer(NotificationPromptAnswer.ACCEPTED)
+    }
+
+    /** "Not now" on the notification pre-prompt, or closing it: it holds off for a while. */
+    fun onDeclineNotificationPrompt() {
+        onDismissModal()
+        recordNotificationPromptAnswer(NotificationPromptAnswer.NOT_NOW)
     }
 
     /** Sets `my_status` and adds, updates or removes the member's own entry in the responses. */

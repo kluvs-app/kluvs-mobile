@@ -1,10 +1,12 @@
 package com.ivangarzab.kluvs.data.di
 
-import com.ivangarzab.kluvs.data.local.source.NoOpPushDeviceDataSource
+import android.content.Context
+import com.ivangarzab.kluvs.data.local.source.AndroidPushDeviceDataSource
 import com.ivangarzab.kluvs.data.local.source.PushDeviceDataSource
-import com.ivangarzab.kluvs.model.PushPlatform
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 actual val pushDeviceModule = module {
-    single<PushDeviceDataSource> { NoOpPushDeviceDataSource(PushPlatform.ANDROID) }
+    // Also resolvable as itself, so the app can record that the runtime permission was requested
+    single { AndroidPushDeviceDataSource(get<Context>()) } bind PushDeviceDataSource::class
 }

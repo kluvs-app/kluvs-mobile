@@ -81,6 +81,7 @@ import com.ivangarzab.kluvs.designsystem.theme.motionEasingDefault
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
+import com.ivangarzab.kluvs.push.rememberNotificationPermissionRequest
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -119,6 +120,8 @@ fun DiscussionScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
+    // Here, not in the pre-prompt dialog: the dialog closes before the system prompt answers
+    val requestNotificationPermission = rememberNotificationPermissionRequest()
 
     LaunchedEffect(discussionId) {
         viewModel.load(discussionId)
@@ -149,7 +152,12 @@ fun DiscussionScreen(
             onNoteFocusLost = viewModel::onNoteFocusLost,
             onOpenModal = viewModel::onOpenModal,
         )
-        DiscussionModalHost(modal = activeModal, state = state, viewModel = viewModel)
+        DiscussionModalHost(
+            modal = activeModal,
+            state = state,
+            viewModel = viewModel,
+            onRequestNotificationPermission = requestNotificationPermission,
+        )
     }
 }
 

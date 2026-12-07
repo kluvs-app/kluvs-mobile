@@ -21,12 +21,17 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
+import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.data.repositories.NotificationPromptRepository
+import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse
 import com.ivangarzab.kluvs.model.AttendanceRoster
@@ -36,6 +41,7 @@ import com.ivangarzab.kluvs.model.BoardFeedPage
 import com.ivangarzab.kluvs.model.BoardPost
 import com.ivangarzab.kluvs.model.BoardPostAuthor
 import com.ivangarzab.kluvs.model.BoardPostKind
+import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.BookSummary
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.ClubMember
@@ -43,7 +49,9 @@ import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.DiscussionNote
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.model.Role
+import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.User
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
@@ -57,6 +65,7 @@ import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import dev.mokkery.verify
 import dev.mokkery.verify.VerifyMode
 import dev.mokkery.verifySuspend
 import kotlin.test.AfterTest
@@ -85,11 +94,12 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
+import kotlin.time.ExperimentalTime
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class DiscussionDetailsViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
@@ -105,6 +115,9 @@ class DiscussionDetailsViewModelTest {
     private lateinit var boardRepository: BoardRepository
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var authRepository: AuthRepository
+    private lateinit var memberRepository: MemberRepository
+    private lateinit var notificationPromptRepository: NotificationPromptRepository
+    private lateinit var pushTokenRepository: PushTokenRepository
     private lateinit var appScope: CoroutineScope
     private lateinit var viewModel: DiscussionDetailsViewModel
 
@@ -159,6 +172,9 @@ class DiscussionDetailsViewModelTest {
         boardRepository = mock<BoardRepository>()
         avatarRepository = mock<AvatarRepository>()
         authRepository = mock<AuthRepository>()
+        memberRepository = mock<MemberRepository>()
+        notificationPromptRepository = mock<NotificationPromptRepository>(MockMode.autoUnit)
+        pushTokenRepository = mock<PushTokenRepository>()
         appScope = CoroutineScope(SupervisorJob() + testDispatcher)
 
         everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns null
@@ -172,6 +188,9 @@ class DiscussionDetailsViewModelTest {
         every { authRepository.currentUser } returns MutableStateFlow(
             User(id = USER_ID, email = null, displayName = null, avatarUrl = null, provider = AuthProvider.EMAIL)
         )
+
+        // Notifications already granted: no pre-prompt unless a test sets it up
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
 
         viewModel = createViewModel()
     }
@@ -201,6 +220,14 @@ class DiscussionDetailsViewModelTest {
         clearReady = ClearReadyUseCase(boardRepository),
         getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
         formatDateTime = FormatDateTimeUseCase(),
+        shouldPromptForNotifications = ShouldPromptForNotificationsUseCase(
+            authRepository,
+            memberRepository,
+            clubRepository,
+            notificationPromptRepository,
+            pushTokenRepository
+        ),
+        recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
         appScope = appScope,
     )
 
@@ -432,6 +459,117 @@ class DiscussionDetailsViewModelTest {
         val attendance = viewModel.state.value.attendance!!
         assertNull(attendance.myStatus)
         assertEquals(1, attendance.attendees.size)
+    }
+
+    // -------------------------------------------------------------------------
+    // Notification pre-prompt
+    // -------------------------------------------------------------------------
+
+    /** The pre-prompt is due: permission never asked, never answered, and a discussion is coming up. */
+    private fun givenNotificationPromptDue() {
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.NOT_DETERMINED
+        every { notificationPromptRepository.hasAccepted() } returns false
+        every { notificationPromptRepository.getSnoozedAt() } returns null
+        everySuspend { memberRepository.getMemberByUserId(USER_ID, any()) } returns
+            Result.success(Member(id = "m1", name = "Me", userId = USER_ID, clubs = listOf(Club(id = "club-2", name = "Upcoming"))))
+        everySuspend { clubRepository.getClub("club-2", any(), any()) } returns Result.success(
+            Club(
+                id = "club-2",
+                name = "Upcoming",
+                activeSession = Session(
+                    id = "session-2",
+                    clubId = "club-2",
+                    book = Book(id = "b2", title = "Book", author = "Author", isbn = null),
+                    dueDate = null,
+                    discussions = listOf(discussion.copy(id = "disc-2", date = LocalDateTime(2099, 1, 1, 19, 0)))
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `an RSVP opens the notification pre-prompt when it is due`() = runTest {
+        loadWith(detail())
+        givenNotificationPromptDue()
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES, any()) } returns
+            Result.success(AttendanceStatus.YES)
+
+        viewModel.onSetAttendance(AttendanceStatus.YES)
+
+        assertEquals(DiscussionDetailsDialog.NotificationPrompt, viewModel.activeModal.value)
+    }
+
+    @Test
+    fun `an RSVP does not open the pre-prompt when it is not due`() = runTest {
+        loadWith(detail())
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES, any()) } returns
+            Result.success(AttendanceStatus.YES)
+
+        viewModel.onSetAttendance(AttendanceStatus.YES)
+
+        assertNull(viewModel.activeModal.value)
+    }
+
+    @Test
+    fun `an RSVP does not open the pre-prompt without an upcoming discussion`() = runTest {
+        loadWith(detail())
+        givenNotificationPromptDue()
+        everySuspend { memberRepository.getMemberByUserId(USER_ID, any()) } returns
+            Result.success(Member(id = "m1", name = "Me", userId = USER_ID, clubs = emptyList()))
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES, any()) } returns
+            Result.success(AttendanceStatus.YES)
+
+        viewModel.onSetAttendance(AttendanceStatus.YES)
+
+        assertNull(viewModel.activeModal.value)
+    }
+
+    @Test
+    fun `clearing an RSVP does not open the pre-prompt`() = runTest {
+        loadWith(detail(
+            myStatus = AttendanceStatus.YES,
+            responses = listOf(AttendanceResponse("m1", "Me", AttendanceStatus.YES))
+        ))
+        givenNotificationPromptDue()
+        everySuspend { attendanceRepository.clearAttendance(DISCUSSION_ID, any()) } returns Result.success(Unit)
+
+        viewModel.onSetAttendance(AttendanceStatus.YES)
+
+        assertNull(viewModel.activeModal.value)
+    }
+
+    @Test
+    fun `a failed RSVP does not open the pre-prompt`() = runTest {
+        loadWith(detail())
+        givenNotificationPromptDue()
+        everySuspend { attendanceRepository.setAttendance(DISCUSSION_ID, AttendanceStatus.YES, any()) } returns
+            Result.failure(AppError.NoConnection)
+
+        viewModel.onSetAttendance(AttendanceStatus.YES)
+
+        assertNull(viewModel.activeModal.value)
+    }
+
+    @Test
+    fun `accepting the pre-prompt records it and closes it`() = runTest {
+        viewModel.onOpenModal(DiscussionDetailsDialog.NotificationPrompt)
+
+        viewModel.onAcceptNotificationPrompt()
+
+        assertNull(viewModel.activeModal.value)
+        verify { notificationPromptRepository.setAccepted() }
+        verify(VerifyMode.not) { notificationPromptRepository.setSnoozedAt(any()) }
+    }
+
+    @Test
+    fun `declining the pre-prompt snoozes it and closes it`() = runTest {
+        viewModel.onOpenModal(DiscussionDetailsDialog.NotificationPrompt)
+
+        viewModel.onDeclineNotificationPrompt()
+
+        assertNull(viewModel.activeModal.value)
+        verify { notificationPromptRepository.setSnoozedAt(any()) }
+        verify(VerifyMode.not) { notificationPromptRepository.setAccepted() }
     }
 
     // -------------------------------------------------------------------------

@@ -34,6 +34,7 @@ androidx-vectordrawable = "1.2.0"
 kover = "0.9.4"
 google-services="4.4.4"
 firebase-appdistribution="5.2.0"
+firebase-bom = "35.2.0"
 coil = "3.2.0"
 room = "2.8.4"
 sqlite = "2.6.2"
@@ -87,6 +88,9 @@ koin = { group = "io.insert-koin", name = "koin-core", version.ref = "koin" }
 koin-android = { group = "io.insert-koin", name = "koin-android", version.ref = "koin" }
 koin-compose = { group = "io.insert-koin", name = "koin-androidx-compose", version.ref = "koin" }
 koin-test = { group = "io.insert-koin", name = "koin-test", version.ref = "koin" }
+
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
+firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 
 coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
 coil-network = { module = "io.coil-kt.coil3:coil-network-ktor3", version.ref = "coil" }

@@ -6,6 +6,7 @@ import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
@@ -276,6 +277,12 @@ class SettingsViewModel(
                     }
                 }
         }
+    }
+
+    /** The user tapped the link to turn notifications on in the system settings. */
+    fun onOpenNotificationSettings() {
+        Bark.i("User opened the system notification settings from Settings")
+        send(PlatformEffect.OpenNotificationSettings)
     }
 
     /**

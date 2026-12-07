@@ -4,6 +4,7 @@ import android.app.Application
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.bark.Level
 import com.ivangarzab.bark.trainers.AndroidLogTrainer
+import com.ivangarzab.kluvs.push.PushNotifications
 import com.ivangarzab.kluvs.util.initializeSentry
 import com.ivangarzab.kluvs.di.initKoin
 import com.ivangarzab.kluvs.util.SentryTrainer
@@ -16,6 +17,7 @@ class App : Application() {
         initializeSentry()
         initLogging()
         initDependencyInjection()
+        PushNotifications.createChannel(this)
     }
 
     private fun initLogging() = Bark.apply {

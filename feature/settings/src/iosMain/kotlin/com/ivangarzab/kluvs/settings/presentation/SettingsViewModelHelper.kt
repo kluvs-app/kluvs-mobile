@@ -36,6 +36,8 @@ class SettingsViewModelHelper : BaseViewModelHelper<SettingsState, SettingsModal
 
     fun refreshNotificationPermission() = viewModel.refreshNotificationPermission()
 
+    fun onOpenNotificationSettings() = viewModel.onOpenNotificationSettings()
+
     fun onNotificationToggleChanged(toggle: NotificationToggle, enabled: Boolean) =
         viewModel.onNotificationToggleChanged(toggle, enabled)
 }

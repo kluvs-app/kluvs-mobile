@@ -91,6 +91,8 @@ sealed class DiscussionDetailsDialog : DiscussionDetailsModal() {
     data object DeleteDiscussion : DiscussionDetailsDialog()
     /** "Delete this post?" for the Board post [postId]. */
     data class DeletePost(val postId: String) : DiscussionDetailsDialog()
+    /** The notification pre-prompt, offered right after an RSVP; "Yes" leads to the system prompt. */
+    data object NotificationPrompt : DiscussionDetailsDialog()
 }
 
 /** Where the My Notes autosave stands. Nothing shows before the first edit ([Idle]). */

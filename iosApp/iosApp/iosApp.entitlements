@@ -12,6 +12,9 @@
 		<string>applinks:app.kluvs.com</string>
 		<string>applinks:app.kluvs.xyz</string>
 	</array>
+	<!-- Push notifications (APNs). Archive/Xcode Cloud signing switches it to production. -->
+	<key>aps-environment</key>
+	<string>development</string>
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>

@@ -26,6 +26,8 @@ import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.model.NotificationPreferences
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
@@ -46,8 +48,13 @@ import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
+import dev.mokkery.MockMode
 import dev.mokkery.mock
+import dev.mokkery.verify
 import dev.mokkery.verify.VerifyMode
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +106,8 @@ class SettingsViewModelTest {
         booksRead = 5
     )
 
+    private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
+
     private val testProfile = EditableProfile(
         memberId = memberId,
         name = name,
@@ -108,6 +117,10 @@ class SettingsViewModelTest {
     @BeforeTest
     fun setup() {
         Dispatchers.setMain(testDispatcher)
+        // BaseViewModel gets its PlatformEffectHandler from Koin
+        startKoin {
+            modules(module { single<PlatformEffectHandler> { platformEffectHandler } })
+        }
         memberRepository = mock<MemberRepository>()
         avatarRepository = mock<AvatarRepository>()
         authRepository = mock<AuthRepository>()
@@ -185,6 +198,7 @@ class SettingsViewModelTest {
     @AfterTest
     fun tearDown() {
         Dispatchers.resetMain()
+        stopKoin()
     }
 
     // ========================================
@@ -816,6 +830,13 @@ class SettingsViewModelTest {
         viewModel.refreshNotificationPermission()
 
         assertFalse(viewModel.state.value.isNotificationPermissionDenied)
+    }
+
+    @Test
+    fun `onOpenNotificationSettings opens the system notification settings`() = runTest {
+        viewModel.onOpenNotificationSettings()
+
+        verify { platformEffectHandler.handle(PlatformEffect.OpenNotificationSettings) }
     }
 
     @Test

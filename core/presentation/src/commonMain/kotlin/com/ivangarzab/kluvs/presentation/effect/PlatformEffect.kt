@@ -21,4 +21,7 @@ sealed class PlatformEffect {
 
     /** Opens the system share sheet with [text]. */
     data class ShareText(val text: String) : PlatformEffect()
+
+    /** Opens this app's notification settings in the system settings. */
+    data object OpenNotificationSettings : PlatformEffect()
 }

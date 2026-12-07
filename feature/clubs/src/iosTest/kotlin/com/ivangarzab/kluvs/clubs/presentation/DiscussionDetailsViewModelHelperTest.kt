@@ -17,12 +17,17 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
+import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.data.repositories.NotificationPromptRepository
+import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
 import com.ivangarzab.kluvs.model.AttendanceRoster
 import com.ivangarzab.kluvs.model.BoardFeedPage
 import com.ivangarzab.kluvs.model.BookSummary
@@ -31,11 +36,13 @@ import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
+import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
+import dev.mokkery.verify
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,14 +61,16 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.LocalDateTime
+import kotlin.time.ExperimentalTime
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class DiscussionDetailsViewModelHelperTest {
 
     private lateinit var discussionRepository: DiscussionRepository
+    private lateinit var notificationPromptRepository: NotificationPromptRepository
     private lateinit var viewModel: DiscussionDetailsViewModel
     private lateinit var testScope: CoroutineScope
     private lateinit var helper: DiscussionDetailsViewModelHelper
@@ -87,6 +96,7 @@ class DiscussionDetailsViewModelHelperTest {
         val noteRepository = mock<DiscussionNoteRepository>()
         val authRepository = mock<AuthRepository>()
         val boardRepository = mock<BoardRepository>()
+        notificationPromptRepository = mock<NotificationPromptRepository>(MockMode.autoUnit)
         everySuspend { boardRepository.getFeedPage(any(), any(), any()) } returns
             Result.success(BoardFeedPage(posts = emptyList(), nextCursor = null, myReady = false))
         everySuspend { discussionRepository.getCachedDiscussionDetail(any()) } returns null
@@ -113,6 +123,14 @@ class DiscussionDetailsViewModelHelperTest {
             clearReady = ClearReadyUseCase(boardRepository),
             getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
             formatDateTime = FormatDateTimeUseCase(),
+            shouldPromptForNotifications = ShouldPromptForNotificationsUseCase(
+                authRepository,
+                mock<MemberRepository>(),
+                clubRepository,
+                notificationPromptRepository,
+                mock<PushTokenRepository>()
+            ),
+            recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
             appScope = testScope,
         )
 
@@ -133,6 +151,16 @@ class DiscussionDetailsViewModelHelperTest {
         stopKoin()
         testScope.cancel()
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `onDeclineNotificationPrompt records Not now and closes the prompt`() {
+        helper.onOpenModal(DiscussionDetailsDialog.NotificationPrompt)
+
+        helper.onDeclineNotificationPrompt()
+
+        assertNull(viewModel.activeModal.value)
+        verify { notificationPromptRepository.setSnoozedAt(any()) }
     }
 
     @Test

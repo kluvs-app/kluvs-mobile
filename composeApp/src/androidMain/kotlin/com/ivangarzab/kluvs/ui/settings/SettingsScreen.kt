@@ -22,8 +22,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.settings.presentation.EditableProfile
+import com.ivangarzab.kluvs.settings.presentation.NotificationToggle
 import com.ivangarzab.kluvs.settings.presentation.SettingsDialog
 import com.ivangarzab.kluvs.settings.presentation.SettingsModal
 import com.ivangarzab.kluvs.settings.presentation.SettingsSheet
@@ -61,6 +64,12 @@ fun SettingsScreen(
 
     LaunchedEffect(userId) {
         viewModel.loadProfile(userId)
+        viewModel.loadNotificationPreferences()
+    }
+
+    // Coming back from the system notification settings
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refreshNotificationPermission()
     }
 
     ScreenEffectHost(viewModel.screenEffects)
@@ -77,6 +86,8 @@ fun SettingsScreen(
             )
         },
         onOpenModal = viewModel::onOpenModal,
+        onNotificationToggleChanged = viewModel::onNotificationToggleChanged,
+        onOpenNotificationSettings = viewModel::onOpenNotificationSettings,
     )
 
     SettingsModalHost(modal = activeModal, state = state, viewModel = viewModel)
@@ -92,6 +103,8 @@ fun SettingsScreenContent(
     onSaveProfile: () -> Unit = {},
     onAvatarClick: () -> Unit = {},
     onOpenModal: (SettingsModal) -> Unit = {},
+    onNotificationToggleChanged: (NotificationToggle, Boolean) -> Unit = { _, _ -> },
+    onOpenNotificationSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
 
@@ -132,6 +145,14 @@ fun SettingsScreenContent(
                 onNameChanged = onNameChanged,
                 onHandleChanged = onHandleChanged,
                 onSaveProfile = onSaveProfile,
+            )
+
+            NotificationsSection(
+                preferences = state.notificationPreferences,
+                error = state.notificationPreferencesError,
+                isPermissionDenied = state.isNotificationPermissionDenied,
+                onToggleChanged = onNotificationToggleChanged,
+                onOpenSystemSettings = onOpenNotificationSettings,
             )
 
             AccountSection(
