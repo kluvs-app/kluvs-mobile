@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.data.di
 
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPermissionAnswerUseCase
 import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterPushTokenUseCase
@@ -350,6 +351,9 @@ val coreDataModule = module {
             notificationPromptRepository = get<NotificationPromptRepository>(),
             pushTokenRepository = get<PushTokenRepository>()
         )
+    }
+    factory<RecordNotificationPermissionAnswerUseCase> {
+        RecordNotificationPermissionAnswerUseCase(get<PushTokenRepository>(), get<RegisterPushTokenUseCase>())
     }
     factory<RecordNotificationPromptAnswerUseCase> {
         RecordNotificationPromptAnswerUseCase(get<NotificationPromptRepository>())

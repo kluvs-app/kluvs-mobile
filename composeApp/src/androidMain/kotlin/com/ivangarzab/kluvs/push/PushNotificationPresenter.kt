@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -17,24 +16,20 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.ui.MainActivity
 
 /**
- * The app's push notifications on Android: its one channel, showing a notification that arrives
+ * Shows the app's push notifications on Android: its one channel, a notification that arrives
  * while the app is in the foreground, and reading a tapped notification's data back from the
- * intent that opens [MainActivity].
+ * intent that opens [MainActivity]. What a notification does is the shared
+ * `PushNotificationManager`'s job; this only deals with Android's notification APIs.
  *
  * A notification that arrives in the background is shown by FCM itself, on [CHANNEL_ID] (set as
  * the default channel in the manifest), and its data keys come back as extras on the launcher
  * intent. A foreground one is shown by [show] with the same keys as extras, so [MainActivity]
  * reads both the same way, through [payloadFrom].
  */
-internal object PushNotifications {
-
-    const val CHANNEL_ID = "kluvs_default"
-
-    /** The data keys a notification carries for its tap: all string values. */
-    private val PAYLOAD_KEYS = listOf("type", "club_id", "session_id", "discussion_id")
+class PushNotificationPresenter(private val context: Context) {
 
     /** Creates the notification channel. Safe to call on every app start. */
-    fun createChannel(context: Context) {
+    fun createChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
@@ -45,7 +40,7 @@ internal object PushNotifications {
     }
 
     /** Shows a notification that arrived while the app is in the foreground. Tapping it opens [MainActivity] with [data]. */
-    fun show(context: Context, title: String?, body: String?, data: Map<String, String>) {
+    fun show(title: String?, body: String?, data: Map<String, String>) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -79,10 +74,26 @@ internal object PushNotifications {
         }
     }
 
-    /** A tapped notification's data from the intent's extras, or null when the intent isn't from one. */
-    fun payloadFrom(extras: Bundle?): Map<String, String>? {
-        if (extras == null) return null
+    /**
+     * A tapped notification's data, from the extras of the intent that opened [MainActivity]: the
+     * launcher intent when FCM showed it (app in the background), or [show]'s own intent (app in
+     * the foreground). Null when the intent isn't from a tap, including a launcher intent replayed
+     * from Recents.
+     */
+    fun payloadFrom(intent: Intent?): Map<String, String>? {
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val extras = intent.extras ?: return null
         val payload = PAYLOAD_KEYS.mapNotNull { key -> extras.getString(key)?.let { key to it } }.toMap()
-        return payload.takeIf { it.containsKey("type") }
+        if (!payload.containsKey("type")) return null
+        Bark.i("Opened from a push notification (type: ${payload["type"]}, club ID: ${payload["club_id"]})")
+        return payload
+    }
+
+    private companion object {
+        /** Must match the default channel in the manifest, which FCM shows background notifications on. */
+        const val CHANNEL_ID = "kluvs_default"
+
+        /** The data keys a notification carries for its tap: all string values. */
+        val PAYLOAD_KEYS = listOf("type", "club_id", "session_id", "discussion_id")
     }
 }

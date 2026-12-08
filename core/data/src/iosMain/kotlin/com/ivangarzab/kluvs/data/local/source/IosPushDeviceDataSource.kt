@@ -8,7 +8,7 @@ import kotlin.coroutines.resume
 /**
  * The iOS push device as Swift reads it. Firebase Messaging and `UNUserNotificationCenter` are
  * Swift/Objective-C APIs that Kotlin doesn't link against, so Swift implements this
- * (`PushNotificationManager`) and hands it to `initKoin(pushDeviceDataSource:)` at launch.
+ * (`PushNotificationDelegate`) and hands it to `initKoin(pushDeviceDataSource:)` at launch.
  *
  * Callback-based, because Swift can't implement Kotlin `suspend` functions. Each callback must be
  * called exactly once, on any thread, and never throw: null when there's no token,

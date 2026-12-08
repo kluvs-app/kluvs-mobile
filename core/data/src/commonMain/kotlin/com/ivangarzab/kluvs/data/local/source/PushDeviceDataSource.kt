@@ -23,6 +23,12 @@ interface PushDeviceDataSource {
 
     /** The system notification permission for this app. */
     suspend fun getPermission(): NotificationPermission
+
+    /**
+     * The system permission prompt was shown and answered. Only Android needs this: it can't tell
+     * a permission never asked for from a denied one, so it keeps a flag. Does nothing by default.
+     */
+    fun onPermissionAnswered() = Unit
 }
 
 /**

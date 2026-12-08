@@ -20,6 +20,7 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPermissionAnswerUseCase
 import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
 import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
@@ -94,6 +95,7 @@ class DiscussionDetailsViewModel(
     private val formatDateTime: FormatDateTimeUseCase,
     private val shouldPromptForNotifications: ShouldPromptForNotificationsUseCase,
     private val recordNotificationPromptAnswer: RecordNotificationPromptAnswerUseCase,
+    private val recordNotificationPermissionAnswer: RecordNotificationPermissionAnswerUseCase,
     private val appScope: CoroutineScope,
 ) : BaseViewModel<DiscussionDetailsState, DiscussionDetailsModal>(DiscussionDetailsState()) {
 
@@ -526,6 +528,14 @@ class DiscussionDetailsViewModel(
     fun onDeclineNotificationPrompt() {
         onDismissModal()
         recordNotificationPromptAnswer(NotificationPromptAnswer.NOT_NOW)
+    }
+
+    /**
+     * The member answered the system notification prompt that "Yes" led to. Runs in [appScope],
+     * so a grant still registers the device's push token if the screen closes meanwhile.
+     */
+    fun onNotificationPermissionAnswered(granted: Boolean) {
+        appScope.launch { recordNotificationPermissionAnswer(granted) }
     }
 
     /** Sets `my_status` and adds, updates or removes the member's own entry in the responses. */

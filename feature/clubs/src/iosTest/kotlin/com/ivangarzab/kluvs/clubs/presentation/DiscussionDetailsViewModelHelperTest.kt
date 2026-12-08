@@ -17,7 +17,9 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPermissionAnswerUseCase
 import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.data.domain.RegisterPushTokenUseCase
 import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
@@ -34,6 +36,7 @@ import com.ivangarzab.kluvs.model.BookSummary
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
+import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.MockMode
@@ -71,6 +74,7 @@ class DiscussionDetailsViewModelHelperTest {
 
     private lateinit var discussionRepository: DiscussionRepository
     private lateinit var notificationPromptRepository: NotificationPromptRepository
+    private lateinit var pushTokenRepository: PushTokenRepository
     private lateinit var viewModel: DiscussionDetailsViewModel
     private lateinit var testScope: CoroutineScope
     private lateinit var helper: DiscussionDetailsViewModelHelper
@@ -97,6 +101,7 @@ class DiscussionDetailsViewModelHelperTest {
         val authRepository = mock<AuthRepository>()
         val boardRepository = mock<BoardRepository>()
         notificationPromptRepository = mock<NotificationPromptRepository>(MockMode.autoUnit)
+        pushTokenRepository = mock<PushTokenRepository>(MockMode.autoUnit)
         everySuspend { boardRepository.getFeedPage(any(), any(), any()) } returns
             Result.success(BoardFeedPage(posts = emptyList(), nextCursor = null, myReady = false))
         everySuspend { discussionRepository.getCachedDiscussionDetail(any()) } returns null
@@ -128,9 +133,13 @@ class DiscussionDetailsViewModelHelperTest {
                 mock<MemberRepository>(),
                 clubRepository,
                 notificationPromptRepository,
-                mock<PushTokenRepository>()
+                pushTokenRepository
             ),
             recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
+            recordNotificationPermissionAnswer = RecordNotificationPermissionAnswerUseCase(
+                pushTokenRepository,
+                RegisterPushTokenUseCase(pushTokenRepository)
+            ),
             appScope = testScope,
         )
 
@@ -161,6 +170,15 @@ class DiscussionDetailsViewModelHelperTest {
 
         assertNull(viewModel.activeModal.value)
         verify { notificationPromptRepository.setSnoozedAt(any()) }
+    }
+
+    @Test
+    fun `onNotificationPermissionAnswered records the answer`() {
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
+
+        helper.onNotificationPermissionAnswered(false)
+
+        verify { pushTokenRepository.onNotificationPermissionAnswered() }
     }
 
     @Test

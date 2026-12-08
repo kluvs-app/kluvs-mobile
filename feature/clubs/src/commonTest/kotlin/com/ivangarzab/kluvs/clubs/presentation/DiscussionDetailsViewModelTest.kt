@@ -21,7 +21,9 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.data.domain.RecordNotificationPermissionAnswerUseCase
 import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.data.domain.RegisterPushTokenUseCase
 import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
@@ -50,6 +52,7 @@ import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.DiscussionNote
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.model.NotificationPermission
+import com.ivangarzab.kluvs.model.PushPlatform
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.User
@@ -228,6 +231,10 @@ class DiscussionDetailsViewModelTest {
             pushTokenRepository
         ),
         recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
+        recordNotificationPermissionAnswer = RecordNotificationPermissionAnswerUseCase(
+            pushTokenRepository,
+            RegisterPushTokenUseCase(pushTokenRepository)
+        ),
         appScope = appScope,
     )
 
@@ -570,6 +577,34 @@ class DiscussionDetailsViewModelTest {
         assertNull(viewModel.activeModal.value)
         verify { notificationPromptRepository.setSnoozedAt(any()) }
         verify(VerifyMode.not) { notificationPromptRepository.setAccepted() }
+    }
+
+    @Test
+    fun `allowing notifications records the answer and registers the device token`() = runTest {
+        givenPermissionAnswerRecordable()
+
+        viewModel.onNotificationPermissionAnswered(granted = true)
+
+        verify { pushTokenRepository.onNotificationPermissionAnswered() }
+        verifySuspend { pushTokenRepository.register("device-token", PushPlatform.ANDROID) }
+    }
+
+    @Test
+    fun `denying notifications records the answer and registers nothing`() = runTest {
+        givenPermissionAnswerRecordable()
+        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
+
+        viewModel.onNotificationPermissionAnswered(granted = false)
+
+        verify { pushTokenRepository.onNotificationPermissionAnswered() }
+        verifySuspend(VerifyMode.not) { pushTokenRepository.register(any(), any()) }
+    }
+
+    private fun givenPermissionAnswerRecordable() {
+        every { pushTokenRepository.onNotificationPermissionAnswered() } returns Unit
+        every { pushTokenRepository.devicePlatform } returns PushPlatform.ANDROID
+        everySuspend { pushTokenRepository.getDeviceToken() } returns "device-token"
+        everySuspend { pushTokenRepository.register(any(), any()) } returns Result.success(Unit)
     }
 
     // -------------------------------------------------------------------------

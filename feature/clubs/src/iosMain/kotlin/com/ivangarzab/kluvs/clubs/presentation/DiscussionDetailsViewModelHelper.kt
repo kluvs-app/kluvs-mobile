@@ -25,6 +25,7 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
 
     fun onAcceptNotificationPrompt() = viewModel.onAcceptNotificationPrompt()
     fun onDeclineNotificationPrompt() = viewModel.onDeclineNotificationPrompt()
+    fun onNotificationPermissionAnswered(granted: Boolean) = viewModel.onNotificationPermissionAnswered(granted)
 
     // ── Board ─────────────────────────────────────────────────────────────────
 

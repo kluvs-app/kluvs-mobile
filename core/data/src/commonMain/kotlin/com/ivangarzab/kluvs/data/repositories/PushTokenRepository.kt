@@ -32,6 +32,9 @@ interface PushTokenRepository {
      */
     suspend fun getNotificationPermission(): NotificationPermission
 
+    /** Records that the system permission prompt was shown and answered. */
+    fun onNotificationPermissionAnswered()
+
     /**
      * Registers [token] for the signed-in member, so the backend sends their push notifications
      * to this device.
@@ -71,6 +74,8 @@ internal class PushTokenRepositoryImpl(
             Bark.e("Failed to read the notification permission. Treating it as not determined.", e)
             NotificationPermission.NOT_DETERMINED
         }
+
+    override fun onNotificationPermissionAnswered() = pushDeviceDataSource.onPermissionAnswered()
 
     override suspend fun register(token: String, platform: PushPlatform): Result<Unit> {
         Bark.d("Registering push token (Platform: $platform)")

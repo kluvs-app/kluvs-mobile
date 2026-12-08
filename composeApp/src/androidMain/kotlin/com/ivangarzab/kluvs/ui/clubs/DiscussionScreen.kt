@@ -121,7 +121,7 @@ fun DiscussionScreen(
     val state by viewModel.state.collectAsState()
     val activeModal by viewModel.activeModal.collectAsState()
     // Here, not in the pre-prompt dialog: the dialog closes before the system prompt answers
-    val requestNotificationPermission = rememberNotificationPermissionRequest()
+    val requestNotificationPermission = rememberNotificationPermissionRequest(viewModel::onNotificationPermissionAnswered)
 
     LaunchedEffect(discussionId) {
         viewModel.load(discussionId)

@@ -17,13 +17,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         FirebaseApp.configure()
         // Before launch finishes, so a notification tap that launched the app is delivered
-        PushNotificationManager.shared.configure(application: application)
+        PushNotificationDelegate.shared.configure(application: application)
         return true
     }
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Bark.d("Registered with APNs")
-        PushNotificationManager.shared.setAPNsToken(deviceToken)
+        PushNotificationDelegate.shared.setAPNsToken(deviceToken)
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {

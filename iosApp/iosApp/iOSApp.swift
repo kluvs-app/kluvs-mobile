@@ -3,14 +3,14 @@ import Shared
 
 @main
 struct iOSApp: App {
-    // Firebase, APNs and notification taps (see AppDelegate and PushNotificationManager)
+    // Firebase, APNs and notification taps (see AppDelegate and PushNotificationDelegate)
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     init() {
         SentrySetupKt.initializeSentry()
         startLogging()
         // Swift supplies the push token and notification permission to the shared code
-        KoinHelper_iosKt.doInitKoin(pushDeviceDataSource: PushNotificationManager.shared)
+        KoinHelper_iosKt.doInitKoin(pushDeviceDataSource: PushNotificationDelegate.shared)
     }
 
     var body: some Scene {

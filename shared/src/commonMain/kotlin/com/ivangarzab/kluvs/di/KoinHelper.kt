@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.di
 import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.app.ConnectivityCoordinator
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
+import com.ivangarzab.kluvs.app.PushNotificationManager
 import com.ivangarzab.kluvs.app.ResolveNotificationDestinationUseCase
 import com.ivangarzab.kluvs.auth.di.authFeatureModule
 import com.ivangarzab.kluvs.auth.di.coreAuthModule
@@ -55,7 +56,9 @@ private val appModule = module {
     // Cross-platform navigation ViewModel
     // Singleton - survives navigation
     singleOf(::AppCoordinator)
-    // Maps a tapped push notification to the screen it opens, for AppCoordinator
+    // Singleton - registers the push token and opens tapped notifications for the app's lifetime
+    singleOf(::PushNotificationManager)
+    // Maps a tapped push notification to the screen it opens, for PushNotificationManager
     factoryOf(::ResolveNotificationDestinationUseCase)
     // Singleton - survives navigation, needed to resume a join after sign-in
     singleOf(::PendingJoinCoordinator)

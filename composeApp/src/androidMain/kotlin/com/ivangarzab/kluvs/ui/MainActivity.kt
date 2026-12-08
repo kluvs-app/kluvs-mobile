@@ -10,11 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
+import com.ivangarzab.kluvs.app.PushNotificationManager
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.push.PushNotifications
+import com.ivangarzab.kluvs.push.PushNotificationPresenter
 import com.ivangarzab.kluvs.ui.navigation.MainNavHost
+import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -22,7 +23,10 @@ class MainActivity : ComponentActivity() {
     // Same singleton the root observes — injected here because intents arrive at the
     // Activity, potentially before any composition exists to receive them.
     private val pendingJoinCoordinator: PendingJoinCoordinator by inject()
-    private val appCoordinator: AppCoordinator by inject()
+    // Resolved with the Activity, not on first use: from launch on, it registers this device's
+    // push token on every sign-in
+    private val pushNotificationManager: PushNotificationManager = get()
+    private val pushNotificationPresenter: PushNotificationPresenter by inject()
 
     /**
      * Whether this Activity already opened a tapped notification. Kept across recreation, which
@@ -64,17 +68,11 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
     }
 
-    /**
-     * A tapped push notification opens the app with its data as extras: on the launcher intent
-     * when FCM showed it (app in the background), or on our own intent when the app showed it
-     * (app in the foreground). The coordinator opens its screen once Home shows.
-     */
+    /** Hands a tapped push notification to the manager, which opens its screen once Home shows. */
     private fun handleNotificationIntent(intent: Intent?) {
-        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val payload = PushNotifications.payloadFrom(intent.extras) ?: return
-        Bark.i("Opened from a push notification (type: ${payload["type"]}, club ID: ${payload["club_id"]})")
+        val payload = pushNotificationPresenter.payloadFrom(intent) ?: return
         notificationOpened = true
-        appCoordinator.onNotificationOpened(payload)
+        pushNotificationManager.onNotificationOpened(payload)
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {

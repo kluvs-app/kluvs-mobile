@@ -19,7 +19,7 @@ import kotlin.coroutines.resume
  * permission from `POST_NOTIFICATIONS` (Android 13+) and whether the app's notifications are on.
  *
  * Android has no "never asked" state of its own: a permission not granted reads the same before
- * the runtime request and after a denial. So this keeps a flag, set by [onPermissionRequested],
+ * the runtime request and after a denial. So this keeps a flag, set by [onPermissionAnswered],
  * to tell [NotificationPermission.NOT_DETERMINED] apart from [NotificationPermission.DENIED].
  */
 class AndroidPushDeviceDataSource(private val context: Context) : PushDeviceDataSource {
@@ -66,7 +66,7 @@ class AndroidPushDeviceDataSource(private val context: Context) : PushDeviceData
      * The `POST_NOTIFICATIONS` runtime request was shown and answered: from now on, a permission
      * that isn't granted reads as [NotificationPermission.DENIED].
      */
-    fun onPermissionRequested() {
+    override fun onPermissionAnswered() {
         Bark.d("Notification permission was requested")
         preferences.edit { putBoolean(KEY_PERMISSION_REQUESTED, true) }
     }

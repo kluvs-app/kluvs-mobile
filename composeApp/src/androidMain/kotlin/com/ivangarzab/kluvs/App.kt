@@ -4,10 +4,12 @@ import android.app.Application
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.bark.Level
 import com.ivangarzab.bark.trainers.AndroidLogTrainer
-import com.ivangarzab.kluvs.push.PushNotifications
+import com.ivangarzab.kluvs.push.PushNotificationPresenter
+import com.ivangarzab.kluvs.push.pushModule
 import com.ivangarzab.kluvs.util.initializeSentry
 import com.ivangarzab.kluvs.di.initKoin
 import com.ivangarzab.kluvs.util.SentryTrainer
+import org.koin.android.ext.android.get
 import org.koin.android.ext.koin.androidContext
 
 class App : Application() {
@@ -17,7 +19,7 @@ class App : Application() {
         initializeSentry()
         initLogging()
         initDependencyInjection()
-        PushNotifications.createChannel(this)
+        get<PushNotificationPresenter>().createChannel()
     }
 
     private fun initLogging() = Bark.apply {
@@ -32,6 +34,7 @@ class App : Application() {
     private fun initDependencyInjection() {
         initKoin {
             androidContext(this@App)
+            modules(pushModule)
         }
     }
 }

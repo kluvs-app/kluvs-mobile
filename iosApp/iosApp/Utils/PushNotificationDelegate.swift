@@ -1,5 +1,5 @@
 //
-//  PushNotificationManager.swift
+//  PushNotificationDelegate.swift
 //  iosApp
 //
 //  The iOS side of push notifications: Firebase Messaging (FCM over APNs) and
@@ -11,28 +11,31 @@ import UserNotifications
 import FirebaseMessaging
 import Shared
 
-/// Owns everything about push notifications that only Swift can reach, and hands it to the shared
-/// code:
+/// The delegate for Firebase Messaging and `UNUserNotificationCenter`. It handles what only Swift
+/// can reach and hands every push event to the shared `PushNotificationManager`:
 /// - It's the shared `PushDeviceCallbackDataSource` (registered with Koin at launch), so shared
 ///   code reads the FCM token and the system permission through it.
-/// - It reports new FCM tokens, a newly granted permission and tapped notifications to
-///   `AppCoordinator`, which registers the token and opens the notification's screen.
+/// - It passes new FCM tokens and tapped notifications to `PushNotificationManager`, which
+///   registers the token and opens the notification's screen.
 ///
 /// `AppDelegate` calls `configure(application:)` at launch, so a tap that launches the app is
 /// delivered too.
-final class PushNotificationManager: NSObject, PushDeviceCallbackDataSource {
-    static let shared = PushNotificationManager()
+final class PushNotificationDelegate: NSObject, PushDeviceCallbackDataSource {
+    static let shared = PushNotificationDelegate()
 
-    /// Created on first use, after Koin has started.
-    private lazy var appCoordinator = AppCoordinatorHelper()
+    /// Created in `configure(application:)`, after Koin has started: from then on, the shared
+    /// manager registers the push token on every sign-in.
+    private var manager: PushNotificationManagerHelper?
 
     private override init() {
         super.init()
     }
 
-    /// Sets the Firebase Messaging and notification center delegates, and registers with APNs.
-    /// Call once from `application(_:didFinishLaunchingWithOptions:)`.
+    /// Starts the shared push notification manager, sets the Firebase Messaging and notification
+    /// center delegates, and registers with APNs. Call once from
+    /// `application(_:didFinishLaunchingWithOptions:)`.
     func configure(application: UIApplication) {
+        manager = PushNotificationManagerHelper()
         Messaging.messaging().delegate = self
         UNUserNotificationCenter.current().delegate = self
         // Registering for an APNs token needs no permission; showing notifications does
@@ -46,21 +49,16 @@ final class PushNotificationManager: NSObject, PushDeviceCallbackDataSource {
     }
 
     /// Shows the system notification permission prompt. Call only after the member said "Yes" to
-    /// the app's own pre-prompt.
-    func requestAuthorization() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, error in
+    /// the app's own pre-prompt. `onAnswered` gets whether notifications were allowed, on the main
+    /// thread; pass it to the screen's ViewModel.
+    func requestAuthorization(onAnswered: @escaping (Bool) -> Void) {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, error in
             if let error {
                 Bark.e("Failed to request notification permission.", throwable: error)
-                return
+            } else {
+                Bark.i("User answered the notification permission prompt (granted: \(granted))")
             }
-            guard granted else {
-                Bark.i("Notification permission declined")
-                return
-            }
-            Bark.i("Notification permission granted")
-            DispatchQueue.main.async {
-                self?.appCoordinator.onNotificationPermissionGranted()
-            }
+            DispatchQueue.main.async { onAnswered(granted) }
         }
     }
 
@@ -108,20 +106,20 @@ final class PushNotificationManager: NSObject, PushDeviceCallbackDataSource {
 
 // MARK: - MessagingDelegate
 
-extension PushNotificationManager: MessagingDelegate {
+extension PushNotificationDelegate: MessagingDelegate {
     /// Called at every launch with the current FCM token, and again whenever it changes.
     func messaging(_ messaging: Messaging, didReceiveRegistrationToken fcmToken: String?) {
         guard let fcmToken else { return }
         Bark.d("FCM token received")
         DispatchQueue.main.async { [weak self] in
-            self?.appCoordinator.onPushTokenChanged(token: fcmToken)
+            self?.manager?.onPushTokenChanged(token: fcmToken)
         }
     }
 }
 
 // MARK: - UNUserNotificationCenterDelegate
 
-extension PushNotificationManager: UNUserNotificationCenterDelegate {
+extension PushNotificationDelegate: UNUserNotificationCenterDelegate {
     /// A notification arriving while the app is in the foreground still shows as a banner.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -131,7 +129,7 @@ extension PushNotificationManager: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound])
     }
 
-    /// The member tapped a notification, with the app running or not: `AppCoordinator` opens its
+    /// The member tapped a notification, with the app running or not: the manager opens its
     /// screen once Home shows.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
@@ -145,7 +143,7 @@ extension PushNotificationManager: UNUserNotificationCenterDelegate {
         let payload = Self.payload(from: response.notification.request.content.userInfo)
         Bark.i("Notification opened (type: \(payload["type"] ?? "none"))")
         DispatchQueue.main.async { [weak self] in
-            self?.appCoordinator.onNotificationOpened(payload: payload)
+            self?.manager?.onNotificationOpened(payload: payload)
             completionHandler()
         }
     }
