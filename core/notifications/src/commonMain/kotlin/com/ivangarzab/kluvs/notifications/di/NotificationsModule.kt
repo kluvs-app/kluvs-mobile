@@ -5,7 +5,7 @@ import com.ivangarzab.kluvs.auth.persistence.SecureStorage
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
-import com.ivangarzab.kluvs.navigation.NavigationReadiness
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import com.ivangarzab.kluvs.notifications.PushNotificationManagerImpl
@@ -15,7 +15,7 @@ import com.ivangarzab.kluvs.notifications.data.NotificationPromptRepository
 import com.ivangarzab.kluvs.notifications.data.NotificationPromptRepositoryImpl
 import com.ivangarzab.kluvs.notifications.data.PushTokenRepository
 import com.ivangarzab.kluvs.notifications.data.PushTokenRepositoryImpl
-import com.ivangarzab.kluvs.notifications.data.device.PushDeviceDataSource
+import com.ivangarzab.kluvs.notifications.provider.PushProvider
 import com.ivangarzab.kluvs.notifications.data.remote.DeviceTokenRemoteDataSource
 import com.ivangarzab.kluvs.notifications.data.remote.DeviceTokenRemoteDataSourceImpl
 import com.ivangarzab.kluvs.notifications.data.remote.DeviceTokenService
@@ -40,7 +40,7 @@ import kotlin.time.ExperimentalTime
 
 /**
  * Push notifications: the [PushNotificationManager] and everything behind it, plus the UseCases
- * features call. Needs a [NavigationReadiness] and the app-wide [CoroutineScope] from the app.
+ * features call. Needs a [HomeNavigation] and the app-wide [CoroutineScope] from the app.
  */
 @OptIn(ExperimentalTime::class)
 val coreNotificationsModule = module {
@@ -57,7 +57,7 @@ val coreNotificationsModule = module {
 
     // Repositories
     single<PushTokenRepository> {
-        PushTokenRepositoryImpl(get<DeviceTokenRemoteDataSource>(), get<PushDeviceDataSource>())
+        PushTokenRepositoryImpl(get<DeviceTokenRemoteDataSource>(), get<PushProvider>())
     }
     single<NotificationPreferencesRepository> {
         NotificationPreferencesRepositoryImpl(
@@ -72,7 +72,7 @@ val coreNotificationsModule = module {
     single<PushNotificationManager>(createdAtStart = true) {
         PushNotificationManagerImpl(
             authRepository = get<AuthRepository>(),
-            navigationReadiness = get<NavigationReadiness>(),
+            homeNavigation = get<HomeNavigation>(),
             navigator = get<Navigator>(),
             pushTokenRepository = get<PushTokenRepository>(),
             resolveNotificationDestination = ResolveNotificationDestinationUseCase(),
@@ -98,5 +98,5 @@ val coreNotificationsModule = module {
     }
 }
 
-/** Binds the platform's [PushDeviceDataSource], and on Android the notification presenter. */
+/** Binds the platform's [PushProvider], and on Android the notification presenter. */
 expect val notificationsPlatformModule: Module

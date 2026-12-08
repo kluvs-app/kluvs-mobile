@@ -1,7 +1,7 @@
 package com.ivangarzab.kluvs.notifications.data
 
 import com.ivangarzab.kluvs.api.models.DeviceTokenRequestDto
-import com.ivangarzab.kluvs.notifications.data.device.PushDeviceDataSource
+import com.ivangarzab.kluvs.notifications.provider.PushProvider
 import com.ivangarzab.kluvs.notifications.data.remote.DeviceTokenRemoteDataSource
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.NotificationPermission
@@ -23,15 +23,15 @@ import kotlin.test.assertTrue
 class PushTokenRepositoryTest {
 
     private lateinit var remoteDataSource: DeviceTokenRemoteDataSource
-    private lateinit var pushDeviceDataSource: PushDeviceDataSource
+    private lateinit var pushProvider: PushProvider
     private lateinit var repository: PushTokenRepository
 
     @BeforeTest
     fun setup() {
         remoteDataSource = mock<DeviceTokenRemoteDataSource>()
-        pushDeviceDataSource = mock<PushDeviceDataSource>()
-        every { pushDeviceDataSource.platform } returns PushPlatform.IOS
-        repository = PushTokenRepositoryImpl(remoteDataSource, pushDeviceDataSource)
+        pushProvider = mock<PushProvider>()
+        every { pushProvider.platform } returns PushPlatform.IOS
+        repository = PushTokenRepositoryImpl(remoteDataSource, pushProvider)
     }
 
     @Test
@@ -94,28 +94,28 @@ class PushTokenRepositoryTest {
 
     @Test
     fun `getDeviceToken returns the platform token`() = runTest {
-        everySuspend { pushDeviceDataSource.getToken() } returns "token-1"
+        everySuspend { pushProvider.getToken() } returns "token-1"
 
         assertEquals("token-1", repository.getDeviceToken())
     }
 
     @Test
     fun `getDeviceToken returns null when the platform throws`() = runTest {
-        everySuspend { pushDeviceDataSource.getToken() } throws IllegalStateException("no Firebase")
+        everySuspend { pushProvider.getToken() } throws IllegalStateException("no Firebase")
 
         assertNull(repository.getDeviceToken())
     }
 
     @Test
     fun `getNotificationPermission returns the platform permission`() = runTest {
-        everySuspend { pushDeviceDataSource.getPermission() } returns NotificationPermission.DENIED
+        everySuspend { pushProvider.getPermission() } returns NotificationPermission.DENIED
 
         assertEquals(NotificationPermission.DENIED, repository.getNotificationPermission())
     }
 
     @Test
     fun `getNotificationPermission is not determined when the platform throws`() = runTest {
-        everySuspend { pushDeviceDataSource.getPermission() } throws IllegalStateException("boom")
+        everySuspend { pushProvider.getPermission() } throws IllegalStateException("boom")
 
         assertEquals(NotificationPermission.NOT_DETERMINED, repository.getNotificationPermission())
     }

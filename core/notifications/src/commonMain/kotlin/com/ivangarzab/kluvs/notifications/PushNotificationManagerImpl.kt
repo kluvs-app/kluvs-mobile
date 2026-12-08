@@ -4,7 +4,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.navigation.Destination
-import com.ivangarzab.kluvs.navigation.NavigationReadiness
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.notifications.data.PushTokenRepository
 import com.ivangarzab.kluvs.notifications.domain.ResolveNotificationDestinationUseCase
@@ -24,13 +24,13 @@ import kotlin.time.Duration.Companion.seconds
  *
  * Registration never blocks or undoes a sign-in: it runs on its own in [scope], and a failure is
  * only logged, so the next sign-in or app start tries again. A tapped notification's destination
- * waits for [navigationReadiness], so a tap that launches the app waits out the splash.
+ * waits for [homeNavigation], so a tap that launches the app waits out the splash.
  *
  * @param unregisterTimeout How long sign-out may wait for the backend in [unregisterDevice]
  */
 internal class PushNotificationManagerImpl(
     private val authRepository: AuthRepository,
-    navigationReadiness: NavigationReadiness,
+    homeNavigation: HomeNavigation,
     private val navigator: Navigator,
     private val pushTokenRepository: PushTokenRepository,
     private val resolveNotificationDestination: ResolveNotificationDestinationUseCase,
@@ -50,7 +50,7 @@ internal class PushNotificationManagerImpl(
         }
         scope.launch {
             combine(
-                navigationReadiness.isReady,
+                homeNavigation.isHomeShown,
                 pendingDestination,
                 ::Pair
             ).collect { (ready, destination) ->

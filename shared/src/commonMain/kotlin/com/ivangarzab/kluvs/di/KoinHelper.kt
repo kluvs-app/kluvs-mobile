@@ -12,7 +12,7 @@ import com.ivangarzab.kluvs.join.di.joinFeatureModule
 import com.ivangarzab.kluvs.member.di.memberFeatureModule
 import com.ivangarzab.kluvs.settings.di.settingsFeatureModule
 import com.ivangarzab.kluvs.network.di.coreNetworkModule
-import com.ivangarzab.kluvs.navigation.NavigationReadiness
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.di.coreNavigationModule
 import com.ivangarzab.kluvs.notifications.di.coreNotificationsModule
 import com.ivangarzab.kluvs.presentation.di.corePresentationModule
@@ -57,7 +57,7 @@ private val appModule = module {
     // Cross-platform navigation ViewModel
     // Singleton - survives navigation
     // Also tells push notifications when a tapped one's screen can open (Home shows)
-    singleOf(::AppCoordinator) { bind<NavigationReadiness>() }
+    singleOf(::AppCoordinator) { bind<HomeNavigation>() }
     // Singleton - survives navigation, needed to resume a join after sign-in
     singleOf(::PendingJoinCoordinator)
     // Singleton - forwards connectivity state to the shell (offline banner)

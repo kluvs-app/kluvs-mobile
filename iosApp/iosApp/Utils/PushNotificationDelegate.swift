@@ -13,14 +13,14 @@ import Shared
 
 /// The delegate for Firebase Messaging and `UNUserNotificationCenter`. It handles what only Swift
 /// can reach and hands every push event to the shared `PushNotificationManager`:
-/// - It's the shared `PushDeviceCallbackDataSource` (registered with Koin at launch), so shared
+/// - It's the shared `PushProviderCallbacks` (registered with Koin at launch), so shared
 ///   code reads the FCM token and the system permission through it.
 /// - It passes new FCM tokens and tapped notifications to `PushNotificationManager`, which
 ///   registers the token and opens the notification's screen.
 ///
 /// `AppDelegate` calls `configure(application:)` at launch, so a tap that launches the app is
 /// delivered too.
-final class PushNotificationDelegate: NSObject, PushDeviceCallbackDataSource {
+final class PushNotificationDelegate: NSObject, PushProviderCallbacks {
     static let shared = PushNotificationDelegate()
 
     /// Created in `configure(application:)`, after Koin has started.
@@ -61,7 +61,7 @@ final class PushNotificationDelegate: NSObject, PushDeviceCallbackDataSource {
         }
     }
 
-    // MARK: - PushDeviceCallbackDataSource
+    // MARK: - PushProviderCallbacks
 
     func getToken(onResult: @escaping (String?) -> Void) {
         Messaging.messaging().token { token, error in

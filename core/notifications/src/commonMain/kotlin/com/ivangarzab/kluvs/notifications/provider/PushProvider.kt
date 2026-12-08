@@ -1,4 +1,4 @@
-package com.ivangarzab.kluvs.notifications.data.device
+package com.ivangarzab.kluvs.notifications.provider
 
 import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.model.PushPlatform
@@ -10,10 +10,13 @@ import com.ivangarzab.kluvs.model.PushPlatform
  * FCM over APNs and `UNUserNotificationCenter`). It is the provider-specific end of the module:
  * switching push providers means new implementations of this, and of the platforms' entry points.
  *
+ * The permission comes from the OS, not the provider. It lives here because both are read from
+ * the same platform APIs; if the app ever centralizes permissions, it should move out.
+ *
  * Implementations must not throw: return null or [NotificationPermission.NOT_DETERMINED] when
  * the answer isn't available.
  */
-internal interface PushDeviceDataSource {
+internal interface PushProvider {
 
     /** The push service this device's tokens belong to. */
     val platform: PushPlatform

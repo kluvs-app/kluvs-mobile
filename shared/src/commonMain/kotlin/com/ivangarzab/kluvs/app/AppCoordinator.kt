@@ -6,7 +6,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.navigation.Destination
-import com.ivangarzab.kluvs.navigation.NavigationReadiness
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.EffectChannel
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
@@ -36,7 +36,7 @@ class AppCoordinator(
     private val checkUpdateRequired: CheckUpdateRequiredUseCase,
     private val navigator: Navigator,
     platformEffectHandler: PlatformEffectHandler
-) : ViewModel(), NavigationReadiness {
+) : ViewModel(), HomeNavigation {
 
     private val platformEffects = EffectChannel<PlatformEffect>().apply { handleWith(viewModelScope, platformEffectHandler::handle) }
 
@@ -56,7 +56,7 @@ class AppCoordinator(
      */
     val currentRoot: StateFlow<Destination> = _currentRoot.asStateFlow()
 
-    override val isReady: Flow<Boolean> = currentRoot.map { it == Destination.Home }
+    override val isHomeShown: Flow<Boolean> = currentRoot.map { it == Destination.Home }
 
     init {
         Bark.d("Initializing app coordinator")

@@ -10,7 +10,7 @@ struct iOSApp: App {
         SentrySetupKt.initializeSentry()
         startLogging()
         // Swift supplies the push token and notification permission to the shared code
-        KoinHelper_iosKt.doInitKoin(pushDeviceDataSource: PushNotificationDelegate.shared)
+        KoinHelper_iosKt.doInitKoin(pushProviderCallbacks: PushNotificationDelegate.shared)
     }
 
     var body: some Scene {

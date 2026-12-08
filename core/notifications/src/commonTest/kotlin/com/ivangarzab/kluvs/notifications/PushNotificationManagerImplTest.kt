@@ -8,7 +8,7 @@ import com.ivangarzab.kluvs.model.PushPlatform
 import com.ivangarzab.kluvs.model.User
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
-import com.ivangarzab.kluvs.navigation.NavigationReadiness
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.notifications.data.PushTokenRepository
 import com.ivangarzab.kluvs.notifications.domain.ResolveNotificationDestinationUseCase
@@ -328,8 +328,8 @@ class PushNotificationManagerImplTest {
     private fun TestScope.createManager() {
         manager = PushNotificationManagerImpl(
             authRepository = authRepository,
-            navigationReadiness = object : NavigationReadiness {
-                override val isReady = homeShows
+            homeNavigation = object : HomeNavigation {
+                override val isHomeShown = homeShows
             },
             navigator = navigator,
             pushTokenRepository = pushTokenRepository,

@@ -8,14 +8,14 @@ the app's pre-prompt, and opening the screen of a tapped notification.
 Keeps everything push in one place, behind one door. `PushNotificationManager` is the only class
 that touches the push provider (FCM today). Features reach it through UseCases. Each platform's
 entry points hand it what the OS reports. Switching providers means replacing the provider's end
-(`PushDeviceDataSource` implementations, `KluvsMessagingService`, the Swift
+(`PushProvider` implementations, `KluvsMessagingService`, the Swift
 `PushNotificationDelegate`), not its callers.
 
 ## Key Components
 
 - **`PushNotificationManager`** (interface, created at app start): registers the token after
   every sign-in and on token changes, records the permission answer, unregisters before
-  sign-out, and opens a tapped notification's screen once `NavigationReadiness` says Home shows.
+  sign-out, and opens a tapped notification's screen once `HomeNavigation` says Home shows.
 - **UseCases** for features: `ShouldPromptForNotificationsUseCase`,
   `RecordNotificationPromptAnswerUseCase`, `RecordNotificationPermissionAnswerUseCase`,
   `GetNotificationPermissionUseCase`, `UnregisterPushTokenUseCase`,
@@ -23,13 +23,13 @@ entry points hand it what the OS reports. Switching providers means replacing th
 - **Repositories**: `NotificationPreferencesRepository` (backend, cached in memory),
   `NotificationPromptRepository` (pre-prompt answers, `SecureStorage`), and the internal
   `PushTokenRepository` (device token and permission, backend registration).
-- **`PushDeviceDataSource`** (internal, one per platform): Android reads Firebase Messaging and
-  `NotificationManagerCompat`; iOS reads Swift's `PushDeviceCallbackDataSource`.
+- **`PushProvider`** (internal, one per platform): Android reads Firebase Messaging and
+  `NotificationManagerCompat`; iOS reads Swift's `PushProviderCallbacks`.
 - **Android only**: `KluvsMessagingService` (FCM entry point, declared in this module's
   manifest) and `PushNotificationPresenter` (the channel, and notifications that arrive in the
   foreground).
 - **iOS only**: `PushNotificationManagerHelper`, which the Swift `PushNotificationDelegate` calls.
-- `coreNotificationsModule`: Koin wiring. It needs a `NavigationReadiness` and the app-wide
+- `coreNotificationsModule`: Koin wiring. It needs a `HomeNavigation` and the app-wide
   `CoroutineScope`, both bound in `:shared`.
 
 ## Dependencies

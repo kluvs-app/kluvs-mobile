@@ -2,7 +2,7 @@ package com.ivangarzab.kluvs.notifications.data
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.api.models.DeviceTokenRequestDto
-import com.ivangarzab.kluvs.notifications.data.device.PushDeviceDataSource
+import com.ivangarzab.kluvs.notifications.provider.PushProvider
 import com.ivangarzab.kluvs.notifications.data.remote.DeviceTokenRemoteDataSource
 import com.ivangarzab.kluvs.notifications.data.remote.toDto
 import com.ivangarzab.kluvs.model.NotificationPermission
@@ -11,7 +11,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Repository for this device's push notification token: what the platform reports about it
- * ([PushDeviceDataSource]) and its registration with the backend.
+ * ([PushProvider]) and its registration with the backend.
  *
  * [register] and [unregister] are member-scoped: the backend resolves the member from the
  * caller's auth token, so a signed-in user session is required.
@@ -50,14 +50,14 @@ internal interface PushTokenRepository {
 
 internal class PushTokenRepositoryImpl(
     private val deviceTokenRemoteDataSource: DeviceTokenRemoteDataSource,
-    private val pushDeviceDataSource: PushDeviceDataSource
+    private val pushProvider: PushProvider
 ) : PushTokenRepository {
 
-    override val devicePlatform: PushPlatform get() = pushDeviceDataSource.platform
+    override val devicePlatform: PushPlatform get() = pushProvider.platform
 
     override suspend fun getDeviceToken(): String? =
         try {
-            pushDeviceDataSource.getToken()
+            pushProvider.getToken()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -67,7 +67,7 @@ internal class PushTokenRepositoryImpl(
 
     override suspend fun getNotificationPermission(): NotificationPermission =
         try {
-            pushDeviceDataSource.getPermission()
+            pushProvider.getPermission()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -75,7 +75,7 @@ internal class PushTokenRepositoryImpl(
             NotificationPermission.NOT_DETERMINED
         }
 
-    override fun onNotificationPermissionAnswered() = pushDeviceDataSource.onPermissionAnswered()
+    override fun onNotificationPermissionAnswered() = pushProvider.onPermissionAnswered()
 
     override suspend fun register(token: String, platform: PushPlatform): Result<Unit> {
         Bark.d("Registering push token (Platform: $platform)")

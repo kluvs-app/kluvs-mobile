@@ -1,4 +1,4 @@
-package com.ivangarzab.kluvs.notifications.data.device
+package com.ivangarzab.kluvs.notifications.provider
 
 import android.Manifest
 import android.content.Context
@@ -15,14 +15,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /**
- * Android's [PushDeviceDataSource]: the FCM token from [FirebaseMessaging], and the notification
+ * Android's [PushProvider]: the FCM token from [FirebaseMessaging], and the notification
  * permission from `POST_NOTIFICATIONS` (Android 13+) and whether the app's notifications are on.
  *
  * Android has no "never asked" state of its own: a permission not granted reads the same before
  * the runtime request and after a denial. So this keeps a flag, set by [onPermissionAnswered],
  * to tell [NotificationPermission.NOT_DETERMINED] apart from [NotificationPermission.DENIED].
  */
-internal class AndroidPushDeviceDataSource(private val context: Context) : PushDeviceDataSource {
+internal class AndroidPushProvider(private val context: Context) : PushProvider {
 
     private val preferences by lazy { context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE) }
 

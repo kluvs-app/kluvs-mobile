@@ -1,14 +1,14 @@
 package com.ivangarzab.kluvs.notifications.di
 
-import com.ivangarzab.kluvs.notifications.data.device.IosPushDeviceDataSource
-import com.ivangarzab.kluvs.notifications.data.device.PushDeviceCallbackDataSource
-import com.ivangarzab.kluvs.notifications.data.device.PushDeviceDataSource
+import com.ivangarzab.kluvs.notifications.provider.IosPushProvider
+import com.ivangarzab.kluvs.notifications.provider.PushProviderCallbacks
+import com.ivangarzab.kluvs.notifications.provider.PushProvider
 import org.koin.dsl.module
 
 /**
- * Binds the iOS [PushDeviceDataSource]. Its [PushDeviceCallbackDataSource] comes from Swift: the
- * app registers it when it starts Koin (`initKoin(pushDeviceDataSource:)` in `:shared`).
+ * Binds the iOS [PushProvider]. Its [PushProviderCallbacks] comes from Swift: the
+ * app registers it when it starts Koin (`initKoin(pushProviderCallbacks:)` in `:shared`).
  */
 actual val notificationsPlatformModule = module {
-    single<PushDeviceDataSource> { IosPushDeviceDataSource(get<PushDeviceCallbackDataSource>()) }
+    single<PushProvider> { IosPushProvider(get<PushProviderCallbacks>()) }
 }
