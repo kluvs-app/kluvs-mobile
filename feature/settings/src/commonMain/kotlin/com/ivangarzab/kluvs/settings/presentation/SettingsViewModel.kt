@@ -14,10 +14,10 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
-import com.ivangarzab.kluvs.settings.domain.GetNotificationPermissionUseCase
-import com.ivangarzab.kluvs.settings.domain.GetNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.notifications.domain.GetNotificationPermissionUseCase
+import com.ivangarzab.kluvs.notifications.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateAvatarUseCase
-import com.ivangarzab.kluvs.settings.domain.UpdateNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.notifications.domain.UpdateNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateUserProfileUseCase
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch

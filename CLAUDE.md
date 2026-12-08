@@ -42,6 +42,7 @@ core/
   database/     Room DB + DAOs (backs cache-first repositories)
   auth/         auth logic and repository
   data/         services, remote data sources, mappers, repositories
+  notifications/ push: token, permission, preferences, tapped notifications (PushNotificationManager)
   presentation/ shared UI utilities, error → display message
 feature/
   auth/ clubs/ books/ member/ settings/ join/   ViewModels + UseCases per area

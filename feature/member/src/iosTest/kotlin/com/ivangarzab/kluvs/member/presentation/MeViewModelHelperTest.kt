@@ -18,8 +18,8 @@ import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
-import com.ivangarzab.kluvs.data.domain.UnregisterPushTokenUseCase
-import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
+import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
+import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
@@ -98,7 +98,7 @@ class MeViewModelHelperTest {
             getReadingLog,
             saveProgress,
             signOut,
-            UnregisterPushTokenUseCase(mock<PushTokenRepository>(MockMode.autofill))
+            UnregisterPushTokenUseCase(mock<PushNotificationManager>(MockMode.autoUnit))
         )
 
         // Start Koin with test module

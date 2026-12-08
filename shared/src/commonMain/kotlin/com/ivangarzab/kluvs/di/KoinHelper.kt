@@ -3,8 +3,6 @@ package com.ivangarzab.kluvs.di
 import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.app.ConnectivityCoordinator
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
-import com.ivangarzab.kluvs.app.PushNotificationManager
-import com.ivangarzab.kluvs.app.ResolveNotificationDestinationUseCase
 import com.ivangarzab.kluvs.auth.di.authFeatureModule
 import com.ivangarzab.kluvs.auth.di.coreAuthModule
 import com.ivangarzab.kluvs.books.di.booksFeatureModule
@@ -14,12 +12,14 @@ import com.ivangarzab.kluvs.join.di.joinFeatureModule
 import com.ivangarzab.kluvs.member.di.memberFeatureModule
 import com.ivangarzab.kluvs.settings.di.settingsFeatureModule
 import com.ivangarzab.kluvs.network.di.coreNetworkModule
+import com.ivangarzab.kluvs.navigation.NavigationReadiness
 import com.ivangarzab.kluvs.navigation.di.coreNavigationModule
+import com.ivangarzab.kluvs.notifications.di.coreNotificationsModule
 import com.ivangarzab.kluvs.presentation.di.corePresentationModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
-import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
@@ -34,6 +34,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) = startKoin {
         // core modules
         coreNetworkModule,
         coreDataModule,
+        coreNotificationsModule,
         coreNavigationModule,
         corePresentationModule,
         coreAuthModule,
@@ -55,11 +56,8 @@ private val appModule = module {
     }
     // Cross-platform navigation ViewModel
     // Singleton - survives navigation
-    singleOf(::AppCoordinator)
-    // Singleton - registers the push token and opens tapped notifications for the app's lifetime
-    singleOf(::PushNotificationManager)
-    // Maps a tapped push notification to the screen it opens, for PushNotificationManager
-    factoryOf(::ResolveNotificationDestinationUseCase)
+    // Also tells push notifications when a tapped one's screen can open (Home shows)
+    singleOf(::AppCoordinator) { bind<NavigationReadiness>() }
     // Singleton - survives navigation, needed to resume a join after sign-in
     singleOf(::PendingJoinCoordinator)
     // Singleton - forwards connectivity state to the shell (offline banner)

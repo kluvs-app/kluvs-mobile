@@ -8,7 +8,7 @@ import kotlin.time.measureTimedValue
  * latency versus app work (KT-338). A failure is timed too: an offline read that waits out the
  * request timeout shows up here as a long failed fetch.
  */
-internal inline fun <T> timedRemote(what: String, fetch: () -> Result<T>): Result<T> {
+inline fun <T> timedRemote(what: String, fetch: () -> Result<T>): Result<T> {
     val (result, elapsed) = measureTimedValue(fetch)
     val outcome = if (result.isSuccess) "Fetched" else "Failed to fetch"
     Bark.d("$outcome $what from remote in ${elapsed.inWholeMilliseconds} ms")

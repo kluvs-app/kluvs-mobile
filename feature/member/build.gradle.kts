@@ -10,6 +10,7 @@ kotlin {
             implementation(project(":core:presentation"))
             implementation(project(":core:auth"))
             implementation(project(":core:data"))
+            implementation(project(":core:notifications"))
 
             api(libs.androidx.lifecycle.viewmodel)
             implementation(libs.kotlinx.coroutines.core)

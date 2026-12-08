@@ -21,10 +21,9 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
-import com.ivangarzab.kluvs.data.domain.RecordNotificationPermissionAnswerUseCase
-import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
-import com.ivangarzab.kluvs.data.domain.RegisterPushTokenUseCase
-import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
+import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -32,8 +31,8 @@ import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionNoteRepository
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
-import com.ivangarzab.kluvs.data.repositories.NotificationPromptRepository
-import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
+import com.ivangarzab.kluvs.notifications.data.NotificationPromptRepository
+import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse
 import com.ivangarzab.kluvs.model.AttendanceRoster
@@ -52,7 +51,6 @@ import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.DiscussionNote
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.model.NotificationPermission
-import com.ivangarzab.kluvs.model.PushPlatform
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.User
@@ -120,7 +118,7 @@ class DiscussionDetailsViewModelTest {
     private lateinit var authRepository: AuthRepository
     private lateinit var memberRepository: MemberRepository
     private lateinit var notificationPromptRepository: NotificationPromptRepository
-    private lateinit var pushTokenRepository: PushTokenRepository
+    private lateinit var pushNotificationManager: PushNotificationManager
     private lateinit var appScope: CoroutineScope
     private lateinit var viewModel: DiscussionDetailsViewModel
 
@@ -177,7 +175,7 @@ class DiscussionDetailsViewModelTest {
         authRepository = mock<AuthRepository>()
         memberRepository = mock<MemberRepository>()
         notificationPromptRepository = mock<NotificationPromptRepository>(MockMode.autoUnit)
-        pushTokenRepository = mock<PushTokenRepository>()
+        pushNotificationManager = mock<PushNotificationManager>(MockMode.autoUnit)
         appScope = CoroutineScope(SupervisorJob() + testDispatcher)
 
         everySuspend { discussionRepository.getCachedDiscussionDetail(DISCUSSION_ID) } returns null
@@ -193,7 +191,7 @@ class DiscussionDetailsViewModelTest {
         )
 
         // Notifications already granted: no pre-prompt unless a test sets it up
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.GRANTED
 
         viewModel = createViewModel()
     }
@@ -228,13 +226,10 @@ class DiscussionDetailsViewModelTest {
             memberRepository,
             clubRepository,
             notificationPromptRepository,
-            pushTokenRepository
+            pushNotificationManager
         ),
         recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
-        recordNotificationPermissionAnswer = RecordNotificationPermissionAnswerUseCase(
-            pushTokenRepository,
-            RegisterPushTokenUseCase(pushTokenRepository)
-        ),
+        recordNotificationPermissionAnswer = RecordNotificationPermissionAnswerUseCase(pushNotificationManager),
         appScope = appScope,
     )
 
@@ -474,7 +469,7 @@ class DiscussionDetailsViewModelTest {
 
     /** The pre-prompt is due: permission never asked, never answered, and a discussion is coming up. */
     private fun givenNotificationPromptDue() {
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.NOT_DETERMINED
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.NOT_DETERMINED
         every { notificationPromptRepository.hasAccepted() } returns false
         every { notificationPromptRepository.getSnoozedAt() } returns null
         everySuspend { memberRepository.getMemberByUserId(USER_ID, any()) } returns
@@ -580,31 +575,17 @@ class DiscussionDetailsViewModelTest {
     }
 
     @Test
-    fun `allowing notifications records the answer and registers the device token`() = runTest {
-        givenPermissionAnswerRecordable()
-
+    fun `allowing notifications records the grant`() = runTest {
         viewModel.onNotificationPermissionAnswered(granted = true)
 
-        verify { pushTokenRepository.onNotificationPermissionAnswered() }
-        verifySuspend { pushTokenRepository.register("device-token", PushPlatform.ANDROID) }
+        verifySuspend { pushNotificationManager.onPermissionAnswered(true) }
     }
 
     @Test
-    fun `denying notifications records the answer and registers nothing`() = runTest {
-        givenPermissionAnswerRecordable()
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
-
+    fun `denying notifications records the denial`() = runTest {
         viewModel.onNotificationPermissionAnswered(granted = false)
 
-        verify { pushTokenRepository.onNotificationPermissionAnswered() }
-        verifySuspend(VerifyMode.not) { pushTokenRepository.register(any(), any()) }
-    }
-
-    private fun givenPermissionAnswerRecordable() {
-        every { pushTokenRepository.onNotificationPermissionAnswered() } returns Unit
-        every { pushTokenRepository.devicePlatform } returns PushPlatform.ANDROID
-        everySuspend { pushTokenRepository.getDeviceToken() } returns "device-token"
-        everySuspend { pushTokenRepository.register(any(), any()) } returns Result.success(Unit)
+        verifySuspend { pushNotificationManager.onPermissionAnswered(false) }
     }
 
     // -------------------------------------------------------------------------

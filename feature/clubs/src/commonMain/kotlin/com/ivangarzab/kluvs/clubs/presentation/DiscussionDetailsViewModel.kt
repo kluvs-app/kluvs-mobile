@@ -20,9 +20,9 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
-import com.ivangarzab.kluvs.data.domain.RecordNotificationPermissionAnswerUseCase
-import com.ivangarzab.kluvs.data.domain.RecordNotificationPromptAnswerUseCase
-import com.ivangarzab.kluvs.data.domain.ShouldPromptForNotificationsUseCase
+import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse

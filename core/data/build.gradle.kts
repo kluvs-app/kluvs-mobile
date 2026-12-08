@@ -10,7 +10,6 @@ kotlin {
             api(project(":core:model"))
             implementation(project(":core:network"))
             implementation(project(":core:database"))
-            implementation(project(":core:auth"))
             implementation(project(":core:api"))
 
             implementation(libs.ktor.client.core)
@@ -34,10 +33,7 @@ kotlin {
             implementation(libs.supabase.auth)
         }
         androidMain.dependencies {
-            // AndroidPushDeviceDataSource: the FCM token and the notification permission
-            implementation(project.dependencies.platform(libs.firebase.bom))
-            implementation(libs.firebase.messaging)
-            implementation(libs.androidx.core)
+
         }
         iosMain.dependencies {
 

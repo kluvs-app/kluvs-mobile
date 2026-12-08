@@ -11,22 +11,6 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.KLuvs.Starting">
-        <!-- Push notifications FCM shows itself (app in the background) -->
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="kluvs_default" />
-        <meta-data
-            android:name="com.google.firebase.messaging.default_notification_icon"
-            android:resource="@drawable/ic_kluvs_mark_white" />
-
-        <service
-            android:name=".push.KluvsMessagingService"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.google.firebase.MESSAGING_EVENT" />
-            </intent-filter>
-        </service>
-
         <activity
             android:exported="true"
             android:launchMode="singleTask"

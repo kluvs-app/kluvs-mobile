@@ -5,8 +5,8 @@ import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
-import com.ivangarzab.kluvs.data.repositories.NotificationPreferencesRepository
-import com.ivangarzab.kluvs.data.repositories.PushTokenRepository
+import com.ivangarzab.kluvs.notifications.data.NotificationPreferencesRepository
+import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.database.dao.BookDao
 import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
@@ -34,10 +34,10 @@ import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
-import com.ivangarzab.kluvs.settings.domain.GetNotificationPermissionUseCase
-import com.ivangarzab.kluvs.settings.domain.GetNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.notifications.domain.GetNotificationPermissionUseCase
+import com.ivangarzab.kluvs.notifications.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateAvatarUseCase
-import com.ivangarzab.kluvs.settings.domain.UpdateNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.notifications.domain.UpdateNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateUserProfileUseCase
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -81,7 +81,7 @@ class SettingsViewModelTest {
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var authRepository: AuthRepository
     private lateinit var notificationPreferencesRepository: NotificationPreferencesRepository
-    private lateinit var pushTokenRepository: PushTokenRepository
+    private lateinit var pushNotificationManager: PushNotificationManager
     private lateinit var database: KluvsDatabase
     private lateinit var getEditableProfile: GetEditableProfileUseCase
     private lateinit var updateUserProfile: UpdateUserProfileUseCase
@@ -125,8 +125,8 @@ class SettingsViewModelTest {
         avatarRepository = mock<AvatarRepository>()
         authRepository = mock<AuthRepository>()
         notificationPreferencesRepository = mock<NotificationPreferencesRepository>()
-        pushTokenRepository = mock<PushTokenRepository>()
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
+        pushNotificationManager = mock<PushNotificationManager>()
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.GRANTED
 
         // SignOutUseCase clears every DAO on sign-out (see SignOutUseCaseTest for the same setup).
         val clubDao = mock<ClubDao>()
@@ -190,7 +190,7 @@ class SettingsViewModelTest {
             signOutUseCase,
             GetNotificationPreferencesUseCase(notificationPreferencesRepository),
             UpdateNotificationPreferencesUseCase(notificationPreferencesRepository),
-            GetNotificationPermissionUseCase(pushTokenRepository)
+            GetNotificationPermissionUseCase(pushNotificationManager)
         )
         every { avatarRepository.getAvatarUrl(null) } returns null
     }
@@ -803,7 +803,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a denied system permission is exposed`() = runTest {
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.DENIED
         everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(allOn)
 
         viewModel.loadNotificationPreferences()
@@ -813,7 +813,7 @@ class SettingsViewModelTest {
 
     @Test
     fun `a permission never asked for is not shown as denied`() = runTest {
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.NOT_DETERMINED
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.NOT_DETERMINED
 
         viewModel.refreshNotificationPermission()
 
@@ -822,11 +822,11 @@ class SettingsViewModelTest {
 
     @Test
     fun `refreshNotificationPermission picks up a permission granted in system settings`() = runTest {
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.DENIED
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.DENIED
         viewModel.refreshNotificationPermission()
         assertTrue(viewModel.state.value.isNotificationPermissionDenied)
 
-        everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.GRANTED
         viewModel.refreshNotificationPermission()
 
         assertFalse(viewModel.state.value.isNotificationPermissionDenied)

@@ -192,7 +192,6 @@
     <string name="force_update_button">Update</string>
 
     <!-- Push notifications -->
-    <string name="notification_channel_name">Book club activity</string>
     <string name="notification_prompt_title">Stay in the Loop</string>
     <string name="notification_prompt_message">Get a reminder before your discussions, and hear when your club has something new.</string>
     <string name="notification_prompt_accept">Yes</string>

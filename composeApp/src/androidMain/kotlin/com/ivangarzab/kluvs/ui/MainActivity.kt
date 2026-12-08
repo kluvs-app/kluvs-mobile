@@ -11,11 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
-import com.ivangarzab.kluvs.app.PushNotificationManager
+import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.push.PushNotificationPresenter
 import com.ivangarzab.kluvs.ui.navigation.MainNavHost
-import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -23,10 +21,7 @@ class MainActivity : ComponentActivity() {
     // Same singleton the root observes — injected here because intents arrive at the
     // Activity, potentially before any composition exists to receive them.
     private val pendingJoinCoordinator: PendingJoinCoordinator by inject()
-    // Resolved with the Activity, not on first use: from launch on, it registers this device's
-    // push token on every sign-in
-    private val pushNotificationManager: PushNotificationManager = get()
-    private val pushNotificationPresenter: PushNotificationPresenter by inject()
+    private val pushNotificationManager: PushNotificationManager by inject()
 
     /**
      * Whether this Activity already opened a tapped notification. Kept across recreation, which
@@ -68,11 +63,21 @@ class MainActivity : ComponentActivity() {
         handleNotificationIntent(intent)
     }
 
-    /** Hands a tapped push notification to the manager, which opens its screen once Home shows. */
+    /**
+     * Hands a tapped push notification's data to the manager, which opens its screen once Home
+     * shows. A tap opens this Activity with the notification's data as string extras: on the
+     * launcher intent when FCM showed it (app in the background), or the presenter's own intent
+     * (app in the foreground). The manager ignores extras that aren't a notification's.
+     */
     private fun handleNotificationIntent(intent: Intent?) {
-        val payload = pushNotificationPresenter.payloadFrom(intent) ?: return
+        // A launcher intent replayed from Recents still carries the old tap's extras
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        val extras = intent.extras ?: return
+        @Suppress("DEPRECATION") // Bundle.get: the typed getters log a warning for every non-String extra
+        val data = extras.keySet().mapNotNull { key -> (extras.get(key) as? String)?.let { key to it } }.toMap()
+        if (data.isEmpty()) return
         notificationOpened = true
-        pushNotificationManager.onNotificationOpened(payload)
+        pushNotificationManager.onNotificationOpened(data)
     }
 
     private fun handleDeepLinkIntent(intent: Intent?) {

@@ -6,6 +6,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.NavigationReadiness
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.EffectChannel
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
@@ -15,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -33,7 +36,7 @@ class AppCoordinator(
     private val checkUpdateRequired: CheckUpdateRequiredUseCase,
     private val navigator: Navigator,
     platformEffectHandler: PlatformEffectHandler
-) : ViewModel() {
+) : ViewModel(), NavigationReadiness {
 
     private val platformEffects = EffectChannel<PlatformEffect>().apply { handleWith(viewModelScope, platformEffectHandler::handle) }
 
@@ -52,6 +55,8 @@ class AppCoordinator(
      * switch.
      */
     val currentRoot: StateFlow<Destination> = _currentRoot.asStateFlow()
+
+    override val isReady: Flow<Boolean> = currentRoot.map { it == Destination.Home }
 
     init {
         Bark.d("Initializing app coordinator")

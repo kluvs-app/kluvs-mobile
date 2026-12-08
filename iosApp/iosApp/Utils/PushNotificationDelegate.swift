@@ -23,16 +23,15 @@ import Shared
 final class PushNotificationDelegate: NSObject, PushDeviceCallbackDataSource {
     static let shared = PushNotificationDelegate()
 
-    /// Created in `configure(application:)`, after Koin has started: from then on, the shared
-    /// manager registers the push token on every sign-in.
+    /// Created in `configure(application:)`, after Koin has started.
     private var manager: PushNotificationManagerHelper?
 
     private override init() {
         super.init()
     }
 
-    /// Starts the shared push notification manager, sets the Firebase Messaging and notification
-    /// center delegates, and registers with APNs. Call once from
+    /// Connects to the shared push notification manager, sets the Firebase Messaging and
+    /// notification center delegates, and registers with APNs. Call once from
     /// `application(_:didFinishLaunchingWithOptions:)`.
     func configure(application: UIApplication) {
         manager = PushNotificationManagerHelper()
@@ -90,17 +89,14 @@ final class PushNotificationDelegate: NSObject, PushDeviceCallbackDataSource {
         }
     }
 
-    /// The notification's data payload as strings: `type`, `club_id`, and `session_id` /
-    /// `discussion_id` when present. FCM puts the data keys at the top level of `userInfo`.
-    private static func payload(from userInfo: [AnyHashable: Any]) -> [String: String] {
-        let keys = ["type", "club_id", "session_id", "discussion_id"]
-        var payload: [String: String] = [:]
-        for key in keys {
-            if let value = userInfo[key] as? String {
-                payload[key] = value
-            }
+    /// The string entries of a notification's `userInfo`, where FCM puts its data keys. Which keys
+    /// matter is the shared manager's business.
+    private static func data(from userInfo: [AnyHashable: Any]) -> [String: String] {
+        var data: [String: String] = [:]
+        for case let (key as String, value as String) in userInfo {
+            data[key] = value
         }
-        return payload
+        return data
     }
 }
 
@@ -140,10 +136,10 @@ extension PushNotificationDelegate: UNUserNotificationCenterDelegate {
             completionHandler()
             return
         }
-        let payload = Self.payload(from: response.notification.request.content.userInfo)
-        Bark.i("Notification opened (type: \(payload["type"] ?? "none"))")
+        let data = Self.data(from: response.notification.request.content.userInfo)
+        Bark.i("Notification opened (type: \(data["type"] ?? "none"))")
         DispatchQueue.main.async { [weak self] in
-            self?.manager?.onNotificationOpened(payload: payload)
+            self?.manager?.onNotificationOpened(data: data)
             completionHandler()
         }
     }
