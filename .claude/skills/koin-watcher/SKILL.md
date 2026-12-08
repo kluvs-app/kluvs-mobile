@@ -23,6 +23,8 @@ When any new injectable class is created, it MUST be registered in the correct K
 | New auth-related class | `core/auth/src/commonMain/.../di/CoreAuthModule.kt` | `coreAuthModule` |
 | New shared presentation utility | `core/presentation/src/commonMain/.../di/CorePresentationModule.kt` | `corePresentationModule` |
 | Navigation (`Navigator`, later Journeys or a shared back stack) | `core/navigation/src/commonMain/.../di/CoreNavigationModule.kt` | `coreNavigationModule` |
+| Push notifications (Manager, repositories, UseCases) | `core/notifications/src/commonMain/.../di/NotificationsModule.kt` | `coreNotificationsModule` |
+| Push provider (`PushProvider` per platform) | `actual val` in `core/notifications/src/{androidMain,iosMain}/.../di/NotificationsModule.{android,ios}.kt` (included by `coreNotificationsModule`) | `notificationsPlatformModule` |
 | New feature ViewModel or UseCase | `feature/{name}/src/commonMain/.../di/{Name}FeatureModule.kt` | `{name}FeatureModule` |
 | Platform-specific (Android/iOS only) | `actual val` in the appropriate `androidMain` or `iosMain` DI file | — |
 
@@ -50,7 +52,7 @@ When a dependency has Android/iOS variants, use the `expect`/`actual` pattern:
 - Implement `actual val myModule` in both `androidMain` and `iosMain`
 - Include the `expect` val in the parent module via `includes(myModule)`
 
-Existing examples: `databaseModule` in `CoreDataModule`, `secureStorageModule` in `CoreAuthModule`.
+Existing examples: `databaseModule` in `CoreDataModule`, `secureStorageModule` in `CoreAuthModule`, `notificationsPlatformModule` in `coreNotificationsModule`.
 
 ## Interface Registration
 

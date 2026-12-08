@@ -24,7 +24,8 @@ discussion, the reading log, and sign-out.
 - `memberFeatureModule`: Koin wiring.
 
 Progress saving and sign-out reuse `SaveProgressUseCase` (`:core:presentation`) and
-`SignOutUseCase` (`:core:auth`).
+`SignOutUseCase` (`:core:auth`); sign-out first unregisters the device's push token
+(`UnregisterPushTokenUseCase`, `:core:notifications`).
 
 ## Dependencies
 
@@ -32,6 +33,7 @@ Progress saving and sign-out reuse `SaveProgressUseCase` (`:core:presentation`) 
 - `:core:presentation`
 - `:core:auth`
 - `:core:data`
+- `:core:notifications`
 - `:core:database` (`commonTest` only)
 
 ## Usage

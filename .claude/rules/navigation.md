@@ -18,7 +18,7 @@ paths:
 - The **Navigator** is the only navigation channel. `AppCoordinator` picks the app root's child (Update, then auth state) and switches to it through the Navigator like any other move. Only app-wide conditions (auth, force update, later onboarding) pick the root's child, never feature screens.
 
 ## Moves
-`BaseViewModel` has a protected helper for each `NavCommand`; `AppCoordinator` and `PendingJoinCoordinator` use the `Navigator` directly.
+`BaseViewModel` has a protected helper for each `NavCommand`; `AppCoordinator`, `PendingJoinCoordinator` and `PushNotificationManager` use the `Navigator` directly.
 - `navigate(destination)`: push on the stack the user is in (the presented flow's when one shows, otherwise the root child's: the showing tab's on Home). If it's already on that stack, go back to it instead, so no destination shows twice. A screen reached from several sections (Discussion from Me's Up Next and from a club) is pushed on whichever tab is showing.
 - `back()`: close the screen on top. On a presented flow's first screen, close the flow.
 - `exit()`: close the presented flow.
@@ -61,3 +61,6 @@ paths:
 - The platform hands the URL to `PendingJoinCoordinator.onInviteLinkOpened`, which holds the token until the app shows Login or Home (a link can arrive during the splash or the update screen), then presents the Join flow.
 - Joining signed out: `JoinViewModel` keeps the invite (`JoinAfterSignInUseCase` → `JoinRepository.setPendingInvite`) and pushes Login on the Join flow. Signing in switches the app root to Home, which closes the flow; `PendingJoinCoordinator` then joins the club and `open`s it in the Clubs tab.
 - Invite URLs are built **only** by `InviteLink` in `:shared` and parsed **only** by `ParseInviteLinkUseCase` in `:feature:join` (`PendingJoinCoordinator` injects it; the Join screen's `ParseInviteCodeUseCase` wraps it for pasted links). Never hardcode the web origin at a call site. `https://kluvs.com/join/{token}` is **not** a valid invite URL: `kluvs.com` is the marketing domain and has no such route.
+
+## Tapped notifications (`core/notifications`)
+- Each platform hands the tap's data to `PushNotificationManager`, which maps it to a `Destination` and holds it until `HomeNavigation.isHomeShown` (implemented by `AppCoordinator`), then `open`s it. A tap during the splash or signed out waits for Home the same way an invite link does.

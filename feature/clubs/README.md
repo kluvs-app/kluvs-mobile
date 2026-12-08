@@ -25,6 +25,8 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
   `MemberListItemInfo`, `DiscussionTimelineItemInfo`.
 - **`ClubDetailsViewModelHelper`** (iosMain): iOS bridge, consumed by
   `iosApp/iosApp/Helpers/ClubDetailsViewModelWrapper.swift`.
+- **Notification pre-prompt**: `DiscussionDetailsViewModel` asks after an RSVP, through
+  `ShouldPromptForNotificationsUseCase` and the `Record*AnswerUseCase`s from `:core:notifications`.
 - `clubsFeatureModule`: Koin wiring.
 
 ## Dependencies
@@ -32,6 +34,7 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
 - `:core:model`
 - `:core:data`
 - `:core:auth`
+- `:core:notifications`
 - `:core:presentation`
 
 ## Usage

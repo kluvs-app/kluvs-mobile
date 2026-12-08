@@ -25,7 +25,7 @@ Repository → RemoteDataSource → Service → Edge Function   (DTOs from :core
 
 ## Dependencies
 
-- `:core:model` (api), `:core:network`, `:core:database`, `:core:auth`, `:core:api`
+- `:core:model` (api), `:core:network`, `:core:database`, `:core:api`
 
 ## Usage
 
