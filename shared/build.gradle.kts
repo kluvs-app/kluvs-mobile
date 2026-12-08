@@ -54,6 +54,7 @@ kotlin {
             api(project(":core:notifications"))
             api(project(":core:presentation"))
             implementation(project(":core:network"))
+            implementation(project(":core:storage"))
 
             api(project(":feature:auth"))
             api(project(":feature:clubs"))

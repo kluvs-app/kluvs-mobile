@@ -22,7 +22,7 @@ import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
-import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
 import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
@@ -228,7 +228,7 @@ class DiscussionDetailsViewModelTest {
             notificationPromptRepository,
             pushNotificationManager
         ),
-        recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
+        snoozeNotificationPrompt = SnoozeNotificationPromptUseCase(notificationPromptRepository),
         recordNotificationPermissionAnswer = RecordNotificationPermissionAnswerUseCase(pushNotificationManager),
         appScope = appScope,
     )
@@ -470,8 +470,7 @@ class DiscussionDetailsViewModelTest {
     /** The pre-prompt is due: permission never asked, never answered, and a discussion is coming up. */
     private fun givenNotificationPromptDue() {
         everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.NOT_DETERMINED
-        every { notificationPromptRepository.hasAccepted() } returns false
-        every { notificationPromptRepository.getSnoozedAt() } returns null
+        everySuspend { notificationPromptRepository.getSnoozedAt() } returns null
         everySuspend { memberRepository.getMemberByUserId(USER_ID, any()) } returns
             Result.success(Member(id = "m1", name = "Me", userId = USER_ID, clubs = listOf(Club(id = "club-2", name = "Upcoming"))))
         everySuspend { clubRepository.getClub("club-2", any(), any()) } returns Result.success(
@@ -553,14 +552,13 @@ class DiscussionDetailsViewModelTest {
     }
 
     @Test
-    fun `accepting the pre-prompt records it and closes it`() = runTest {
+    fun `accepting the pre-prompt closes it without snoozing`() = runTest {
         viewModel.onOpenModal(DiscussionDetailsDialog.NotificationPrompt)
 
         viewModel.onAcceptNotificationPrompt()
 
         assertNull(viewModel.activeModal.value)
-        verify { notificationPromptRepository.setAccepted() }
-        verify(VerifyMode.not) { notificationPromptRepository.setSnoozedAt(any()) }
+        verifySuspend(VerifyMode.not) { notificationPromptRepository.setSnoozedAt(any()) }
     }
 
     @Test
@@ -570,8 +568,7 @@ class DiscussionDetailsViewModelTest {
         viewModel.onDeclineNotificationPrompt()
 
         assertNull(viewModel.activeModal.value)
-        verify { notificationPromptRepository.setSnoozedAt(any()) }
-        verify(VerifyMode.not) { notificationPromptRepository.setAccepted() }
+        verifySuspend { notificationPromptRepository.setSnoozedAt(any()) }
     }
 
     @Test

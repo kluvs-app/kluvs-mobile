@@ -7,8 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
  * Repository for managing user authentication state.
  *
  * This is the single source of truth for authentication in the app.
- * It coordinates between AuthService (Supabase Auth) and SecureStorage
- * (persistent token storage).
+ * It wraps AuthService (Supabase Auth); Supabase persists the session itself.
  */
 interface AuthRepository {
 

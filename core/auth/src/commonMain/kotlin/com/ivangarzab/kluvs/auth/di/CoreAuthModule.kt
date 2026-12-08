@@ -3,12 +3,11 @@ package com.ivangarzab.kluvs.auth.di
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.auth.domain.AuthRepositoryImpl
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
-import com.ivangarzab.kluvs.auth.persistence.SecureStorage
 import com.ivangarzab.kluvs.auth.remote.AuthService
 import com.ivangarzab.kluvs.auth.remote.AuthServiceImpl
 import com.ivangarzab.kluvs.database.KluvsDatabase
+import com.ivangarzab.kluvs.storage.SecureStorage
 import io.github.jan.supabase.SupabaseClient
-import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
@@ -18,8 +17,7 @@ import org.koin.dsl.module
  * - AuthService (Supabase Auth wrapper)
  * - AuthRepository (Auth state management)
  *
- * Note: SecureStorage is provided by platform-specific modules
- * (androidMain/iosMain) since it has platform-specific implementations.
+ * Needs [SecureStorage] from `coreStorageModule`.
  */
 val coreAuthModule = module {
 
@@ -32,7 +30,7 @@ val coreAuthModule = module {
     single<AuthRepository> {
         AuthRepositoryImpl(
             authService = get<AuthService>(),
-            secureStorage = get<SecureStorage>() // Provided by platform module
+            secureStorage = get<SecureStorage>()
         )
     }
 
@@ -43,9 +41,4 @@ val coreAuthModule = module {
             database = get<KluvsDatabase>()
         )
     }
-
-    // Secure Storage - platform-specific module
-    includes(secureStorageModule)
 }
-
-expect val secureStorageModule: Module

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ backup and device-transfer rules. Keeps :core:storage's LocalStorage file out, so
+    its local flags start over on a new install like the notification permission does. Keep the
+    path in sync with storagePlatformModule (core/storage, androidMain) and backup_rules.xml.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/kluvs.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/kluvs.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

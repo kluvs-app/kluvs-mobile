@@ -59,7 +59,7 @@ class PushNotificationManagerImplTest {
         // Notifications allowed and a token on the device by default
         pushTokenRepository = mock<PushTokenRepository>()
         every { pushTokenRepository.devicePlatform } returns PushPlatform.ANDROID
-        every { pushTokenRepository.onNotificationPermissionAnswered() } returns Unit
+        everySuspend { pushTokenRepository.onNotificationPermissionAnswered() } returns Unit
         everySuspend { pushTokenRepository.getNotificationPermission() } returns NotificationPermission.GRANTED
         everySuspend { pushTokenRepository.getDeviceToken() } returns DEVICE_TOKEN
         everySuspend { pushTokenRepository.register(any(), any()) } returns Result.success(Unit)
@@ -204,7 +204,7 @@ class PushNotificationManagerImplTest {
 
         manager.onPermissionAnswered(granted = true)
 
-        verify { pushTokenRepository.onNotificationPermissionAnswered() }
+        verifySuspend { pushTokenRepository.onNotificationPermissionAnswered() }
         verifySuspend { pushTokenRepository.register(DEVICE_TOKEN, PushPlatform.ANDROID) }
     }
 
@@ -215,7 +215,7 @@ class PushNotificationManagerImplTest {
 
         manager.onPermissionAnswered(granted = false)
 
-        verify { pushTokenRepository.onNotificationPermissionAnswered() }
+        verifySuspend { pushTokenRepository.onNotificationPermissionAnswered() }
         verifySuspend(VerifyMode.not) { pushTokenRepository.register(any(), any()) }
     }
 

@@ -31,6 +31,6 @@ internal interface PushProvider {
      * The system permission prompt was shown and answered. Only Android needs this: it can't tell
      * a permission never asked for from a denied one, so it keeps a flag. Does nothing by default.
      */
-    fun onPermissionAnswered() = Unit
+    suspend fun onPermissionAnswered() = Unit
 }
 

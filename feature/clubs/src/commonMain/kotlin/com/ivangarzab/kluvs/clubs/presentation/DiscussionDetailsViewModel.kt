@@ -21,7 +21,7 @@ import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
-import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
 import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.model.AppError
@@ -34,7 +34,6 @@ import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.DiscussionDetail
 import com.ivangarzab.kluvs.model.DiscussionNote
-import com.ivangarzab.kluvs.model.NotificationPromptAnswer
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
@@ -94,7 +93,7 @@ class DiscussionDetailsViewModel(
     private val getAvatarUrl: GetAvatarUrlUseCase,
     private val formatDateTime: FormatDateTimeUseCase,
     private val shouldPromptForNotifications: ShouldPromptForNotificationsUseCase,
-    private val recordNotificationPromptAnswer: RecordNotificationPromptAnswerUseCase,
+    private val snoozeNotificationPrompt: SnoozeNotificationPromptUseCase,
     private val recordNotificationPermissionAnswer: RecordNotificationPermissionAnswerUseCase,
     private val appScope: CoroutineScope,
 ) : BaseViewModel<DiscussionDetailsState, DiscussionDetailsModal>(DiscussionDetailsState()) {
@@ -516,18 +515,20 @@ class DiscussionDetailsViewModel(
     }
 
     /**
-     * "Yes" on the notification pre-prompt: it won't show again, and the platform goes on to the
-     * system permission prompt.
+     * "Yes" on the notification pre-prompt: the platform goes on to the system permission prompt,
+     * whose answer keeps the pre-prompt from showing again.
      */
     fun onAcceptNotificationPrompt() {
         onDismissModal()
-        recordNotificationPromptAnswer(NotificationPromptAnswer.ACCEPTED)
     }
 
-    /** "Not now" on the notification pre-prompt, or closing it: it holds off for a while. */
+    /**
+     * "Not now" on the notification pre-prompt, or closing it: it holds off for a while. Saved in
+     * [appScope], so it holds even if the screen closes meanwhile.
+     */
     fun onDeclineNotificationPrompt() {
         onDismissModal()
-        recordNotificationPromptAnswer(NotificationPromptAnswer.NOT_NOW)
+        appScope.launch { snoozeNotificationPrompt() }
     }
 
     /**

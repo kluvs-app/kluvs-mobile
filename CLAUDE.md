@@ -40,6 +40,7 @@ core/
   api/          100% generated OpenAPI DTOs (never hand-edit)
   network/      Supabase client, BuildKonfig, connectivity
   database/     Room DB + DAOs (backs cache-first repositories)
+  storage/      on-device key-value storage: LocalStorage (DataStore) and SecureStorage (Keychain / EncryptedSharedPreferences)
   auth/         auth logic and repository
   data/         services, remote data sources, mappers, repositories
   notifications/ push: token, permission, preferences, tapped notifications (PushNotificationManager)
