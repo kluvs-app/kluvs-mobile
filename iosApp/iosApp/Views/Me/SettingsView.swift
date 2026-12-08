@@ -7,6 +7,7 @@ import DesignSystem
 struct SettingsView: View {
     let userId: String
     @StateObject private var viewModel = SettingsViewModelWrapper()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(spacing: 0) {
@@ -40,6 +41,17 @@ struct SettingsView: View {
                         onSaveProfile: { viewModel.onSaveProfile() }
                     )
 
+                    NotificationsSection(
+                        preferences: viewModel.notificationPreferences,
+                        isLoading: viewModel.isLoadingNotificationPreferences,
+                        error: viewModel.notificationPreferencesError,
+                        isPermissionDenied: viewModel.isNotificationPermissionDenied,
+                        onToggleChanged: { toggle, enabled in
+                            viewModel.onNotificationToggleChanged(toggle, enabled: enabled)
+                        },
+                        onOpenSystemSettings: { viewModel.onOpenNotificationSettings() }
+                    )
+
                     AccountSection(
                         onChangePasswordClick: { viewModel.onOpenModal(SettingsSheet.ChangePassword.shared) },
                         onDeleteAccountClick: { viewModel.onOpenModal(SettingsDialog.DeleteAccount.shared) }
@@ -67,6 +79,11 @@ struct SettingsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             viewModel.loadProfile(userId: userId)
+            viewModel.loadNotificationPreferences()
+        }
+        // Back from system settings: the notification permission may have changed
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { viewModel.refreshNotificationPermission() }
         }
         .screenEffects(viewModel.screenEffectSource)
         .kluvsConfirmationDialog(
@@ -185,6 +202,57 @@ struct EditProfileSection: View {
             .padding(.top, 4)
         }
         .padding(.vertical, 12)
+    }
+}
+
+// MARK: - Notifications Section
+
+struct NotificationsSection: View {
+    let preferences: Shared.NotificationPreferences?
+    let isLoading: Bool
+    let error: String?
+    let isPermissionDenied: Bool
+    let onToggleChanged: (Shared.NotificationToggle, Bool) -> Void
+    let onOpenSystemSettings: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(String(localized: "notifications_title").uppercased())
+                .kluvsStyle(KluvsTheme.typography.eyebrow)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
+                .padding(.bottom, 8)
+
+            if isPermissionDenied {
+                Text(String(localized: "notifications_permission_denied"))
+                    .kluvsStyle(KluvsTheme.typography.body.medium)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
+                AccountRow(label: String(localized: "notifications_open_system_settings"), action: onOpenSystemSettings)
+                Divider().overlay(KluvsTheme.colors.divider)
+            }
+
+            if let preferences {
+                toggleRow(.discussionReminders, label: String(localized: "notification_discussion_reminders"), isOn: preferences.discussionReminders)
+                toggleRow(.theNewDiscussions, label: String(localized: "notification_new_discussions"), isOn: preferences.newDiscussion)
+                toggleRow(.sessionStarted, label: String(localized: "notification_session_started"), isOn: preferences.sessionStarted)
+                toggleRow(.theNewMembers, label: String(localized: "notification_new_members"), isOn: preferences.memberJoined)
+            } else if isLoading {
+                LoadingSpinner()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            } else if let error {
+                Text(error)
+                    .kluvsStyle(KluvsTheme.typography.body.medium)
+                    .foregroundColor(KluvsTheme.colors.danger)
+            }
+        }
+        .padding(.vertical, 12)
+    }
+
+    private func toggleRow(_ toggle: Shared.NotificationToggle, label: String, isOn: Bool) -> some View {
+        SwitchRow(
+            label: label,
+            checked: Binding(get: { isOn }, set: { onToggleChanged(toggle, $0) })
+        )
     }
 }
 

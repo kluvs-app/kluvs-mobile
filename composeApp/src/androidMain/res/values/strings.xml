@@ -190,4 +190,17 @@
     <string name="force_update_heading">Time for an update.</string>
     <string name="force_update_body">This version of Kluvs is no longer supported. Update the app to keep reading with your clubs.</string>
     <string name="force_update_button">Update</string>
+
+    <!-- Push notifications -->
+    <string name="notification_prompt_title">Stay in the Loop</string>
+    <string name="notification_prompt_message">Get a reminder before your discussions, and hear when your club has something new.</string>
+    <string name="notification_prompt_accept">Yes</string>
+    <string name="notification_prompt_decline">Not now</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_discussion_reminders">Discussion reminders</string>
+    <string name="notifications_new_discussions">New discussions</string>
+    <string name="notifications_session_started">Session started</string>
+    <string name="notifications_new_members">New members</string>
+    <string name="notifications_turned_off">Notifications are off for Kluvs on this device.</string>
+    <string name="notifications_open_system_settings">Turn them on in system settings</string>
 </resources>

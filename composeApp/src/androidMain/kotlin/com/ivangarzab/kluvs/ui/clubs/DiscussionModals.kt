@@ -1,6 +1,8 @@
 package com.ivangarzab.kluvs.ui.clubs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsDialog
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsModal
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsSheet
@@ -15,10 +17,11 @@ internal fun DiscussionModalHost(
     modal: DiscussionDetailsModal?,
     state: DiscussionDetailsState,
     viewModel: DiscussionDetailsViewModel,
+    onRequestNotificationPermission: () -> Unit,
 ) {
     when (modal) {
         is DiscussionDetailsSheet -> DiscussionSheetHost(modal, state, viewModel)
-        is DiscussionDetailsDialog -> DiscussionDialogHost(modal, viewModel)
+        is DiscussionDetailsDialog -> DiscussionDialogHost(modal, viewModel, onRequestNotificationPermission)
         null -> Unit
     }
 }
@@ -72,6 +75,7 @@ private fun DiscussionSheetHost(
 private fun DiscussionDialogHost(
     dialog: DiscussionDetailsDialog,
     viewModel: DiscussionDetailsViewModel,
+    onRequestNotificationPermission: () -> Unit,
 ) {
     when (dialog) {
         DiscussionDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
@@ -89,6 +93,18 @@ private fun DiscussionDialogHost(
             isDestructive = true,
             onConfirm = viewModel::onDeletePost,
             onDismiss = viewModel::onDismissModal
+        )
+        // "Yes" goes on to the system prompt; closing it any other way counts as "Not now"
+        DiscussionDetailsDialog.NotificationPrompt -> ConfirmationDialog(
+            title = stringResource(R.string.notification_prompt_title),
+            message = stringResource(R.string.notification_prompt_message),
+            confirmLabel = stringResource(R.string.notification_prompt_accept),
+            dismissLabel = stringResource(R.string.notification_prompt_decline),
+            onConfirm = {
+                viewModel.onAcceptNotificationPrompt()
+                onRequestNotificationPermission()
+            },
+            onDismiss = viewModel::onDeclineNotificationPrompt
         )
     }
 }

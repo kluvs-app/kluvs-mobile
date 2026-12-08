@@ -22,13 +22,16 @@ avatar, changing the password, signing out, and deleting the account.
   `iosApp/iosApp/Helpers/SettingsViewModelWrapper.swift`.
 - `settingsFeatureModule`: Koin wiring.
 
-Sign-out reuses `SignOutUseCase` from `:core:auth`.
+Sign-out reuses `SignOutUseCase` from `:core:auth`. Notification settings use
+`GetNotificationPermissionUseCase` and `Get/UpdateNotificationPreferencesUseCase` from
+`:core:notifications`.
 
 ## Dependencies
 
 - `:core:model`
 - `:core:data`
 - `:core:auth`
+- `:core:notifications`
 - `:core:presentation`
 - `:core:database` (`commonTest` only)
 

@@ -33,6 +33,7 @@ kotlin {
             export(project(":core:navigation"))
             export(project(":core:auth"))
             export(project(":core:data"))
+            export(project(":core:notifications"))
             export(project(":core:presentation"))
             export(project(":feature:auth"))
             export(project(":feature:clubs"))
@@ -50,6 +51,7 @@ kotlin {
             api(project(":core:navigation"))
             api(project(":core:auth"))
             api(project(":core:data"))
+            api(project(":core:notifications"))
             api(project(":core:presentation"))
             implementation(project(":core:network"))
 

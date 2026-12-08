@@ -73,6 +73,7 @@ include(":core:network")
 include(":core:database")
 include(":core:auth")
 include(":core:data")
+include(":core:notifications")
 include(":core:presentation")
 // features
 include(":feature:auth")

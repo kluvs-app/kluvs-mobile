@@ -26,6 +26,11 @@ class SettingsViewModelWrapper: ObservableObject {
     // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
     @Published var activeModal: Shared.SettingsModal? = nil
     @Published var isDeletingAccount: Bool = false
+    // Push notification toggles; nil until loaded
+    @Published var notificationPreferences: Shared.NotificationPreferences? = nil
+    @Published var isLoadingNotificationPreferences: Bool = false
+    @Published var notificationPreferencesError: String? = nil
+    @Published var isNotificationPermissionDenied: Bool = false
 
     private let helper: SettingsViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -58,6 +63,10 @@ class SettingsViewModelWrapper: ObservableObject {
                 self.isChangingPassword = state.isChangingPassword
                 self.changePasswordGeneralError = state.changePasswordGeneralError
                 self.isDeletingAccount = state.isDeletingAccount
+                self.notificationPreferences = state.notificationPreferences
+                self.isLoadingNotificationPreferences = state.isLoadingNotificationPreferences
+                self.notificationPreferencesError = state.notificationPreferencesError
+                self.isNotificationPermissionDenied = state.isNotificationPermissionDenied
             }
         }
         cancellables.append(stateCancellable)
@@ -121,6 +130,14 @@ class SettingsViewModelWrapper: ObservableObject {
 
     func onDeleteAccountConfirmed() {
         helper.onDeleteAccountConfirmed()
+    }
+
+    // Notifications
+    func loadNotificationPreferences() { helper.loadNotificationPreferences() }
+    func refreshNotificationPermission() { helper.refreshNotificationPermission() }
+    func onOpenNotificationSettings() { helper.onOpenNotificationSettings() }
+    func onNotificationToggleChanged(_ toggle: Shared.NotificationToggle, enabled: Bool) {
+        helper.onNotificationToggleChanged(toggle: toggle, enabled: enabled)
     }
 
     deinit {

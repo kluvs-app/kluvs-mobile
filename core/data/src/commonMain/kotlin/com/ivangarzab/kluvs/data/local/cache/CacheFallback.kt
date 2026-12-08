@@ -11,7 +11,7 @@ import com.ivangarzab.bark.Bark
  * lookup, unless the caller already read it up front (as the club, member, session and progress
  * reads do, to decide on [CachePolicy.fetchRemote]'s fallback timeout).
  */
-internal suspend inline fun <T> Result<T>.recoverWithCache(
+suspend inline fun <T> Result<T>.recoverWithCache(
     what: String,
     cached: () -> T?
 ): Result<T> {

@@ -6,6 +6,7 @@ import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
+import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
@@ -13,10 +14,10 @@ import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
-import com.ivangarzab.kluvs.settings.domain.GetNotificationPermissionUseCase
-import com.ivangarzab.kluvs.settings.domain.GetNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.notifications.domain.GetNotificationPermissionUseCase
+import com.ivangarzab.kluvs.notifications.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateAvatarUseCase
-import com.ivangarzab.kluvs.settings.domain.UpdateNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.notifications.domain.UpdateNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.settings.domain.UpdateUserProfileUseCase
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -276,6 +277,12 @@ class SettingsViewModel(
                     }
                 }
         }
+    }
+
+    /** The user tapped the link to turn notifications on in the system settings. */
+    fun onOpenNotificationSettings() {
+        Bark.i("User opened the system notification settings from Settings")
+        send(PlatformEffect.OpenNotificationSettings)
     }
 
     /**

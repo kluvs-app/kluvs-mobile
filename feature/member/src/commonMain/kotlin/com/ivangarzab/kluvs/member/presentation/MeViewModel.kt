@@ -3,7 +3,7 @@ package com.ivangarzab.kluvs.member.presentation
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
-import com.ivangarzab.kluvs.data.domain.UnregisterPushTokenUseCase
+import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
