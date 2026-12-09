@@ -49,7 +49,11 @@ internal class DataStoreLocalStorage(
     }
 }
 
-/** File name of the app's [LocalStorage], inside the directory each platform picks. */
+/**
+ * File name of the app's [LocalStorage]. `.preferences_pb` is DataStore's usual extension: the
+ * file holds Preferences encoded as a protocol buffer. It lives in `files/datastore/` on Android
+ * and `Library/Application Support/datastore/` on iOS (see `storagePlatformModule`).
+ */
 internal const val LOCAL_STORAGE_FILE_NAME = "kluvs.preferences_pb"
 
 /** Creates the DataStore behind [LocalStorage] at [path], an absolute file path. */

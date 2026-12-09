@@ -89,5 +89,10 @@ class DataStoreLocalStorageTest {
     }
 }
 
-/** The platform's temporary directory, for test files. */
+/**
+ * A writable folder for [DataStoreLocalStorageTest]'s DataStore files. The tests run against a
+ * real file, and each platform's tests run somewhere different (Android unit tests on the JVM,
+ * iOS tests in the simulator), so each one returns its own system temp folder. The files are
+ * throwaway: each test uses a new random file name, and the OS clears the folder.
+ */
 expect fun temporaryDirectory(): String

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-    Backup rules up to Android 11 (data_extraction_rules.xml covers Android 12+). Keeps
-    :core:storage's LocalStorage file out. Keep the path in sync with storagePlatformModule
-    (core/storage, androidMain).
--->
-<full-backup-content>
-    <exclude domain="file" path="datastore/kluvs.preferences_pb" />
-</full-backup-content>
