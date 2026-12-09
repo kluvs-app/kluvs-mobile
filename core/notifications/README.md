@@ -17,14 +17,15 @@ entry points hand it what the OS reports. Switching providers means replacing th
   every sign-in and on token changes, records the permission answer, unregisters before
   sign-out, and opens a tapped notification's screen once `HomeNavigation` says Home shows.
 - **UseCases** for features: `ShouldPromptForNotificationsUseCase`,
-  `RecordNotificationPromptAnswerUseCase`, `RecordNotificationPermissionAnswerUseCase`,
+  `SnoozeNotificationPromptUseCase`, `RecordNotificationPermissionAnswerUseCase`,
   `GetNotificationPermissionUseCase`, `UnregisterPushTokenUseCase`,
   `Get/UpdateNotificationPreferencesUseCase`.
 - **Repositories**: `NotificationPreferencesRepository` (backend, cached in memory),
-  `NotificationPromptRepository` (pre-prompt answers, `SecureStorage`), and the internal
+  `NotificationPromptRepository` (the pre-prompt's "Not now" time, `LocalStorage`), and the internal
   `PushTokenRepository` (device token and permission, backend registration).
 - **`PushProvider`** (internal, one per platform): Android reads Firebase Messaging and
-  `NotificationManagerCompat`; iOS reads Swift's `PushProviderCallbacks`.
+  `NotificationManagerCompat`, and keeps whether it asked for the permission in `LocalStorage`;
+  iOS reads Swift's `PushProviderCallbacks`.
 - **Android only**: `KluvsMessagingService` (FCM entry point, declared in this module's
   manifest) and `PushNotificationPresenter` (the channel, and notifications that arrive in the
   foreground).
@@ -35,7 +36,7 @@ entry points hand it what the OS reports. Switching providers means replacing th
 ## Dependencies
 
 - `:core:model` (api)
-- `:core:navigation`, `:core:auth`, `:core:data`, `:core:network`, `:core:api`
+- `:core:navigation`, `:core:auth`, `:core:data`, `:core:network`, `:core:api`, `:core:storage`
 - Android: Firebase Messaging
 
 ## Usage

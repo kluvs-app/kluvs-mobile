@@ -20,7 +20,6 @@ import kotlin.time.ExperimentalTime
  * system permission prompt. True only when all of these hold:
  * - the system permission hasn't been answered yet ([NotificationPermission.NOT_DETERMINED]); when it
  *   is already granted or denied, the system prompt can't appear, so the pre-prompt would lead nowhere
- * - the user hasn't gone on to the system prompt before ([NotificationPromptRepository.hasAccepted])
  * - their last "Not now" was at least [cooldown] ago, or never happened
  * - they're in at least one club whose active session has a discussion scheduled in the future
  *
@@ -48,10 +47,6 @@ class ShouldPromptForNotificationsUseCase(
         val permission = pushNotificationManager.getPermission()
         if (permission != NotificationPermission.NOT_DETERMINED) {
             Bark.d("Not prompting for notifications: permission already $permission")
-            return false
-        }
-        if (notificationPromptRepository.hasAccepted()) {
-            Bark.d("Not prompting for notifications: already prompted")
             return false
         }
         val now = clock.now()

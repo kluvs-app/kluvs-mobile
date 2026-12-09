@@ -70,8 +70,7 @@ class ShouldPromptForNotificationsUseCaseTest {
 
         // Defaults: system permission not asked yet, never answered, in one club with a discussion tomorrow
         everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.NOT_DETERMINED
-        every { notificationPromptRepository.hasAccepted() } returns false
-        every { notificationPromptRepository.getSnoozedAt() } returns null
+        everySuspend { notificationPromptRepository.getSnoozedAt() } returns null
         givenClubs(clubWithDiscussionAt("club-1", now + 1.days))
 
         shouldPrompt = ShouldPromptForNotificationsUseCase(
@@ -104,29 +103,22 @@ class ShouldPromptForNotificationsUseCaseTest {
     }
 
     @Test
-    fun `does not prompt once accepted`() = runTest {
-        every { notificationPromptRepository.hasAccepted() } returns true
-
-        assertFalse(shouldPrompt())
-    }
-
-    @Test
     fun `does not prompt within the not now cooldown`() = runTest {
-        every { notificationPromptRepository.getSnoozedAt() } returns now - 1.days
+        everySuspend { notificationPromptRepository.getSnoozedAt() } returns now - 1.days
 
         assertFalse(shouldPrompt())
     }
 
     @Test
     fun `does not prompt one millisecond before the cooldown ends`() = runTest {
-        every { notificationPromptRepository.getSnoozedAt() } returns now - cooldown + 1.milliseconds
+        everySuspend { notificationPromptRepository.getSnoozedAt() } returns now - cooldown + 1.milliseconds
 
         assertFalse(shouldPrompt())
     }
 
     @Test
     fun `prompts again exactly when the cooldown ends`() = runTest {
-        every { notificationPromptRepository.getSnoozedAt() } returns now - cooldown
+        everySuspend { notificationPromptRepository.getSnoozedAt() } returns now - cooldown
 
         assertTrue(shouldPrompt())
     }

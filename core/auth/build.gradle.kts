@@ -9,6 +9,7 @@ kotlin {
             api(project(":core:model"))
             implementation(project(":core:network"))
             implementation(project(":core:database"))
+            implementation(project(":core:storage"))
 
             implementation(libs.supabase.auth)
             implementation(libs.room.runtime)
@@ -21,8 +22,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
         }
         androidMain.dependencies {
-            implementation(libs.androidx.security.crypto)
-            implementation(libs.androidx.core)
+
         }
         iosMain.dependencies {
 

@@ -16,6 +16,7 @@ import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.di.coreNavigationModule
 import com.ivangarzab.kluvs.notifications.di.coreNotificationsModule
 import com.ivangarzab.kluvs.presentation.di.corePresentationModule
+import com.ivangarzab.kluvs.storage.di.coreStorageModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
@@ -33,6 +34,7 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) = startKoin {
         appModule,
         // core modules
         coreNetworkModule,
+        coreStorageModule,
         coreDataModule,
         coreNotificationsModule,
         coreNavigationModule,

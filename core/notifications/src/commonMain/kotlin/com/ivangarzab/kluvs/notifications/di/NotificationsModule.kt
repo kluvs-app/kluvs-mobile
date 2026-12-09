@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.notifications.di
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
-import com.ivangarzab.kluvs.auth.persistence.SecureStorage
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
@@ -27,11 +26,12 @@ import com.ivangarzab.kluvs.notifications.data.remote.NotificationPreferencesSer
 import com.ivangarzab.kluvs.notifications.domain.GetNotificationPermissionUseCase
 import com.ivangarzab.kluvs.notifications.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
-import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
 import com.ivangarzab.kluvs.notifications.domain.ResolveNotificationDestinationUseCase
 import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
 import com.ivangarzab.kluvs.notifications.domain.UpdateNotificationPreferencesUseCase
+import com.ivangarzab.kluvs.storage.LocalStorage
 import io.github.jan.supabase.SupabaseClient
 import kotlinx.coroutines.CoroutineScope
 import org.koin.core.module.Module
@@ -66,7 +66,7 @@ val coreNotificationsModule = module {
             get<CachePolicy>()
         )
     }
-    single<NotificationPromptRepository> { NotificationPromptRepositoryImpl(get<SecureStorage>()) }
+    single<NotificationPromptRepository> { NotificationPromptRepositoryImpl(get<LocalStorage>()) }
 
     // Created at start: registers the push token after every sign-in, from launch
     single<PushNotificationManager>(createdAtStart = true) {
@@ -84,7 +84,7 @@ val coreNotificationsModule = module {
     factory { GetNotificationPermissionUseCase(get<PushNotificationManager>()) }
     factory { RecordNotificationPermissionAnswerUseCase(get<PushNotificationManager>()) }
     factory { UnregisterPushTokenUseCase(get<PushNotificationManager>()) }
-    factory { RecordNotificationPromptAnswerUseCase(get<NotificationPromptRepository>()) }
+    factory { SnoozeNotificationPromptUseCase(get<NotificationPromptRepository>()) }
     factory { GetNotificationPreferencesUseCase(get<NotificationPreferencesRepository>()) }
     factory { UpdateNotificationPreferencesUseCase(get<NotificationPreferencesRepository>()) }
     factory {

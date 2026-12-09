@@ -4,8 +4,8 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.remote.AuthService
 import com.ivangarzab.kluvs.auth.mappers.toAuthError
 import com.ivangarzab.kluvs.auth.mappers.toDomain
-import com.ivangarzab.kluvs.auth.persistence.SecureStorage
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.storage.SecureStorage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *
  * Coordinates between:
  * - [AuthService] for Supabase authentication
- * - [SecureStorage] for the signed-in user ID (Supabase persists the session itself)
+ * - [SecureStorage], only to remove keys older app versions wrote there (Supabase persists the session itself)
  * - StateFlow for reactive auth state
  */
 class AuthRepositoryImpl(
@@ -42,7 +42,7 @@ class AuthRepositoryImpl(
             val user = (session.user ?: authService.retrieveCurrentUser()).toDomain()
             // Tokens written here by older app versions go stale as Supabase rotates them, and
             // were what signed users out on launch. Supabase's own storage is the source of truth.
-            removeLegacyTokens()
+            removeLegacyKeys()
             updateAuthState(user)
             Bark.i("Session restored and user authenticated")
             Result.success(user)
@@ -229,17 +229,21 @@ class AuthRepositoryImpl(
         }
     }
 
-    private fun removeLegacyTokens() {
+    /**
+     * Removes what older app versions kept in [SecureStorage]: the session tokens, and the user ID
+     * that nothing reads. Nothing writes these anymore.
+     */
+    private fun removeLegacyKeys() {
         secureStorage.remove(SecureStorage.KEY_ACCESS_TOKEN)
         secureStorage.remove(SecureStorage.KEY_REFRESH_TOKEN)
+        secureStorage.remove(SecureStorage.KEY_USER_ID)
     }
 
     /**
      * Clears stored session data.
      */
     private fun clearStoredSession() {
-        removeLegacyTokens()
-        secureStorage.remove(SecureStorage.KEY_USER_ID)
+        removeLegacyKeys()
         Bark.v("Stored credentials cleared")
     }
 
@@ -249,10 +253,5 @@ class AuthRepositoryImpl(
     private fun updateAuthState(user: User?) {
         _currentUser.value = user
         _isAuthenticated.value = user != null
-
-        // Optionally store user ID for quick access
-        if (user != null) {
-            secureStorage.save(SecureStorage.KEY_USER_ID, user.id)
-        }
     }
 }

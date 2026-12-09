@@ -18,7 +18,7 @@ import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
-import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPromptAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
 import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
@@ -135,7 +135,7 @@ class DiscussionDetailsViewModelHelperTest {
                 notificationPromptRepository,
                 pushNotificationManager
             ),
-            recordNotificationPromptAnswer = RecordNotificationPromptAnswerUseCase(notificationPromptRepository),
+            snoozeNotificationPrompt = SnoozeNotificationPromptUseCase(notificationPromptRepository),
             recordNotificationPermissionAnswer = RecordNotificationPermissionAnswerUseCase(pushNotificationManager),
             appScope = testScope,
         )
@@ -166,7 +166,7 @@ class DiscussionDetailsViewModelHelperTest {
         helper.onDeclineNotificationPrompt()
 
         assertNull(viewModel.activeModal.value)
-        verify { notificationPromptRepository.setSnoozedAt(any()) }
+        verifySuspend { notificationPromptRepository.setSnoozedAt(any()) }
     }
 
     @Test

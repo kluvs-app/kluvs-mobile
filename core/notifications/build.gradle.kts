@@ -9,6 +9,7 @@ kotlin {
             api(project(":core:model"))
             implementation(project(":core:navigation"))
             implementation(project(":core:auth"))
+            implementation(project(":core:storage"))
             implementation(project(":core:data"))
             implementation(project(":core:network"))
             implementation(project(":core:api"))

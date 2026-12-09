@@ -18,6 +18,7 @@ When any new injectable class is created, it MUST be registered in the correct K
 | App-wide coordinators / singletons (`AppCoordinator`, `PendingJoinCoordinator`, `ConnectivityCoordinator`, app `CoroutineScope`) | `shared/src/commonMain/.../di/KoinHelper.kt` | `appModule` (private) |
 | Network infrastructure (`SupabaseClient`, connectivity/offline status) | `core/network/src/commonMain/.../di/CoreNetworkModule.kt` | `coreNetworkModule` |
 | Room database instance | `actual val databaseModule` in `core/data/src/{androidMain,iosMain}/.../di/DatabaseModule.{android,ios}.kt` (included by `coreDataModule`) | `databaseModule` |
+| On-device storage (`LocalStorage`, `SecureStorage`) | `core/storage/src/commonMain/.../di/CoreStorageModule.kt`; platform parts in `actual val storagePlatformModule` (`core/storage/src/{androidMain,iosMain}/.../di/CoreStorageModule.{android,ios}.kt`) | `coreStorageModule` |
 | New Service, DataSource, Repository | `core/data/src/commonMain/.../di/CoreDataModule.kt` | `coreDataModule` |
 | UseCase shared by more than one feature (e.g. `SearchBooksUseCase`) | `core/data/src/commonMain/.../di/CoreDataModule.kt` (auth-related ones go in `coreAuthModule`) | `coreDataModule` |
 | New auth-related class | `core/auth/src/commonMain/.../di/CoreAuthModule.kt` | `coreAuthModule` |
@@ -52,7 +53,7 @@ When a dependency has Android/iOS variants, use the `expect`/`actual` pattern:
 - Implement `actual val myModule` in both `androidMain` and `iosMain`
 - Include the `expect` val in the parent module via `includes(myModule)`
 
-Existing examples: `databaseModule` in `CoreDataModule`, `secureStorageModule` in `CoreAuthModule`, `notificationsPlatformModule` in `coreNotificationsModule`.
+Existing examples: `databaseModule` in `CoreDataModule`, `storagePlatformModule` in `coreStorageModule`, `notificationsPlatformModule` in `coreNotificationsModule`.
 
 ## Interface Registration
 
