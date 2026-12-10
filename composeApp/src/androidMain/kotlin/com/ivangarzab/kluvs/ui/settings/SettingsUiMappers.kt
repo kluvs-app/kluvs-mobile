@@ -1,13 +1,18 @@
 package com.ivangarzab.kluvs.ui.settings
 
-import android.content.Context
 import androidx.annotation.StringRes
+import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
+import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.settings.presentation.NotificationSummary
@@ -18,11 +23,27 @@ internal const val PRIVACY_POLICY_URL = "https://kluvs.com/privacy"
 internal const val TERMS_OF_USE_URL = "https://kluvs.com/terms"
 internal const val DATA_DELETION_URL = "https://kluvs.com/delete-account"
 
-internal fun openCustomTab(context: Context, url: String) {
-    CustomTabsIntent.Builder()
-        .setShowTitle(true)
-        .build()
-        .launchUrl(context, url.toUri())
+/** Opens a link in a Custom Tab dressed in the app's theme. */
+@Composable
+internal fun rememberCustomTabLauncher(): (String) -> Unit {
+    val context = LocalContext.current
+    val colors = KluvsTheme.colors
+    return remember(colors, context) {
+        { url ->
+            val isDark = colors.background.luminance() < 0.5f
+            val scheme = CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(colors.background.toArgb())
+                .setNavigationBarColor(colors.background.toArgb())
+                .build()
+            val intent = CustomTabsIntent.Builder()
+                .setShowTitle(true)
+                .setColorScheme(if (isDark) CustomTabsIntent.COLOR_SCHEME_DARK else CustomTabsIntent.COLOR_SCHEME_LIGHT)
+                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, scheme)
+                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_LIGHT, scheme)
+                .build()
+            intent.launchUrl(context, url.toUri())
+        }
+    }
 }
 
 @StringRes

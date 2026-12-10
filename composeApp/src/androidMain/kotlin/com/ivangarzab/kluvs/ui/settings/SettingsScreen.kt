@@ -72,6 +72,7 @@ fun SettingsScreen(
     val activeModal by viewModel.activeModal.collectAsState()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val openLink = rememberCustomTabLauncher()
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -98,7 +99,7 @@ fun SettingsScreen(
         onNotificationsClick = viewModel::onNotificationsClicked,
         onThemeSelected = viewModel::onThemeSelected,
         onAccountClick = viewModel::onAccountClicked,
-        onOpenLink = { openCustomTab(context, it) },
+        onOpenLink = openLink,
     )
 
     SettingsModalHost(
