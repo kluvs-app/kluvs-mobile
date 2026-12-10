@@ -25,6 +25,7 @@ public enum IconType {
 
     // Content
     case link, location, schedule
+    case email, externalLink, info, signOut
 
     // Brand marks: carry their own colors, never template-tinted.
     case brandApple, brandDiscord, brandGoogle
@@ -60,6 +61,10 @@ public enum IconType {
         case .link: "ic_link"
         case .location: "ic_location"
         case .schedule: "ic_schedule"
+        case .email: "ic_email"
+        case .externalLink: "ic_external_link"
+        case .info: "ic_info"
+        case .signOut: "ic_sign_out"
         case .brandApple: "brand_apple"
         case .brandDiscord: "brand_discord"
         case .brandGoogle: "brand_google"

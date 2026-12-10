@@ -75,6 +75,7 @@ struct ContentView: View {
             }
         }
         .kluvsDismissKeyboardOnTap()
+        .preferredColorScheme(appCoordinator.colorScheme)
     }
 
     /// Dismissing the cover (it has no swipe-down, but the system can) closes the flow.

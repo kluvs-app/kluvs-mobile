@@ -25,7 +25,8 @@ struct DestinationView: View {
         case let discussion as Shared.DestinationDiscussion:
             DiscussionView(discussionId: discussion.discussionId)
         case is Shared.DestinationMe, is Shared.DestinationClubs, is Shared.DestinationClubDetails,
-             is Shared.DestinationSettings:
+             is Shared.DestinationSettings, is Shared.DestinationNotificationSettings,
+             is Shared.DestinationAccountSettings:
             if let userId {
                 signedInView(userId: userId)
             } else {
@@ -50,6 +51,10 @@ struct DestinationView: View {
             ClubDetailView(userId: userId, clubId: club.clubId)
         case is Shared.DestinationSettings:
             SettingsView(userId: userId)
+        case is Shared.DestinationNotificationSettings:
+            NotificationSettingsView(userId: userId)
+        case is Shared.DestinationAccountSettings:
+            AccountSettingsView(userId: userId)
         default:
             let _ = Bark.e("\(destination) isn't a signed-in screen")
             EmptyView()

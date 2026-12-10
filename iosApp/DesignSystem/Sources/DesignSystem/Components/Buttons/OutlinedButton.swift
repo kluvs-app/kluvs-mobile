@@ -8,24 +8,35 @@ public struct OutlinedButton: View {
     let text: String
     let action: () -> Void
     var enabled: Bool
+    var icon: IconType?
+    var fillWidth: Bool
 
-    public init(text: String, action: @escaping () -> Void, enabled: Bool = true) {
+    public init(text: String, action: @escaping () -> Void, enabled: Bool = true, icon: IconType? = nil, fillWidth: Bool = false) {
         self.text = text
         self.action = action
         self.enabled = enabled
+        self.icon = icon
+        self.fillWidth = fillWidth
     }
 
     public var body: some View {
         Button(action: action) {
-            Text(text)
-                .kluvsStyle(KluvsTheme.typography.label)
-                .foregroundColor(KluvsTheme.colors.contentMuted)
-                .padding(.vertical, 8)
-                .padding(.horizontal, 8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(KluvsTheme.colors.divider, lineWidth: 1)
-                )
+            HStack(spacing: 8) {
+                if let icon {
+                    Icon(type: icon, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                        .frame(width: 18, height: 18)
+                }
+                Text(text)
+                    .kluvsStyle(KluvsTheme.typography.label)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
+            }
+            .frame(maxWidth: fillWidth ? .infinity : nil)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 8)
+            .overlay(
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(KluvsTheme.colors.divider, lineWidth: 1)
+            )
         }
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.4)
@@ -36,6 +47,7 @@ public struct OutlinedButton: View {
     VStack(spacing: 12) {
         OutlinedButton(text: "Join this Read", action: {})
         OutlinedButton(text: "Join this Read", action: {}, enabled: false)
+        OutlinedButton(text: "Sign Out", action: {}, icon: .signOut, fillWidth: true)
     }
     .padding()
 }
