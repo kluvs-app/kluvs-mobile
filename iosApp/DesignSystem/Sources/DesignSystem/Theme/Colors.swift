@@ -25,6 +25,8 @@ extension Color {
     public static let warmDarkCard2 = Color(hex: 0x332B24)
     /// Tinted warm fill for the highlighted Next Discussion card.
     public static let warmDarkAccentFill = Color(hex: 0x382112)
+    /// primary-subtle: the accent at 8% over the light page
+    public static let lightAccentFill = Color.brandOrange.opacity(0.08)
 
     // MARK: - Foreground on warm-dark surfaces
     /// Cream — label/variant/accent text on dark (wordmark, avatar initials, role label, input labels). NOT primary body text.

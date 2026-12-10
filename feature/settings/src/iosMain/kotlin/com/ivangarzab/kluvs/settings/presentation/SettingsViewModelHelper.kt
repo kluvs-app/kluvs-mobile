@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.settings.presentation
 
+import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 
 /**
@@ -14,6 +15,14 @@ class SettingsViewModelHelper : BaseViewModelHelper<SettingsState, SettingsModal
 
     fun loadProfile(userId: String) = viewModel.loadProfile(userId)
 
+    fun refreshSummaries() = viewModel.refreshSummaries()
+
+    fun onThemeSelected(theme: ThemePreference) = viewModel.onThemeSelected(theme)
+
+    fun onNotificationsClicked() = viewModel.onNotificationsClicked()
+
+    fun onAccountClicked() = viewModel.onAccountClicked()
+
     fun onNameChanged(name: String) = viewModel.onNameChanged(name)
 
     fun onHandleChanged(handle: String) = viewModel.onHandleChanged(handle)
@@ -24,20 +33,5 @@ class SettingsViewModelHelper : BaseViewModelHelper<SettingsState, SettingsModal
 
     fun onAvatarPickFailed(reason: String?) = viewModel.onAvatarPickFailed(reason)
 
-    fun onNewPasswordFieldChanged(value: String) = viewModel.onNewPasswordFieldChanged(value)
-
-    fun onConfirmPasswordFieldChanged(value: String) = viewModel.onConfirmPasswordFieldChanged(value)
-
-    fun onSubmitChangePassword() = viewModel.onSubmitChangePassword()
-
-    fun onDeleteAccountConfirmed() = viewModel.onDeleteAccountConfirmed()
-
-    fun loadNotificationPreferences() = viewModel.loadNotificationPreferences()
-
-    fun refreshNotificationPermission() = viewModel.refreshNotificationPermission()
-
-    fun onOpenNotificationSettings() = viewModel.onOpenNotificationSettings()
-
-    fun onNotificationToggleChanged(toggle: NotificationToggle, enabled: Boolean) =
-        viewModel.onNotificationToggleChanged(toggle, enabled)
+    fun onSignOutConfirmed() = viewModel.onSignOutConfirmed()
 }

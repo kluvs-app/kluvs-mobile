@@ -1,5 +1,9 @@
 package com.ivangarzab.kluvs.app
 
+import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
+import com.ivangarzab.kluvs.data.repositories.ThemeRepository
+import com.ivangarzab.kluvs.model.ThemePreference
+import kotlinx.coroutines.flow.flowOf
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
@@ -102,6 +106,7 @@ class PendingJoinCoordinatorTest {
         appCoordinator = AppCoordinator(
             authRepository,
             CheckUpdateRequiredUseCase(configRepository, "1.0.0"),
+            ObserveThemePreferenceUseCase(systemTheme),
             navigator,
             mock<PlatformEffectHandler>(MockMode.autoUnit)
         )
@@ -256,5 +261,11 @@ class PendingJoinCoordinatorTest {
 
         assertEquals(listOf<Any?>(NavCommand.Present(Destination.Join("token-1"))), results)
         verifySuspend(mode = VerifyMode.not) { joinRepository.joinClub(any()) }
+    }
+
+    // The app root's theme isn't under test here
+    private val systemTheme = object : ThemeRepository {
+        override val themePreference = flowOf(ThemePreference.SYSTEM)
+        override suspend fun setThemePreference(preference: ThemePreference) = Unit
     }
 }

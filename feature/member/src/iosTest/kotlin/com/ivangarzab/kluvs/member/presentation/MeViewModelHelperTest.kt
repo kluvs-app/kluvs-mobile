@@ -1,13 +1,10 @@
 package com.ivangarzab.kluvs.member.presentation
 
-import com.ivangarzab.kluvs.auth.domain.AuthRepository
-import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.data.repositories.SessionRepository
-import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
@@ -16,10 +13,7 @@ import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
-import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
-import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
-import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
@@ -51,9 +45,7 @@ class MeViewModelHelperTest {
     private lateinit var clubRepository: ClubRepository
     private lateinit var sessionRepository: SessionRepository
     private lateinit var progressRepository: ProgressRepository
-    private lateinit var authRepository: AuthRepository
     private lateinit var avatarRepository: AvatarRepository
-    private lateinit var database: KluvsDatabase
     private lateinit var viewModel: MeViewModel
     private lateinit var testScope: CoroutineScope
     private lateinit var helper: MeViewModelHelper
@@ -68,9 +60,7 @@ class MeViewModelHelperTest {
         clubRepository = mock<ClubRepository>()
         sessionRepository = mock<SessionRepository>()
         progressRepository = mock<ProgressRepository>()
-        authRepository = mock<AuthRepository>()
         avatarRepository = mock<AvatarRepository>()
-        database = mock<KluvsDatabase>()
 
         // Setup default mock behaviors
         everySuspend { avatarRepository.getAvatarUrl(any()) } returns ""
@@ -88,7 +78,6 @@ class MeViewModelHelperTest {
             GetOnYourShelfUseCase(memberRepository, clubRepository, getSessionProgress, formatDateTime)
         val getReadingLog = GetReadingLogUseCase(sessionRepository)
         val saveProgress = SaveProgressUseCase(progressRepository)
-        val signOut = SignOutUseCase(authRepository, database)
 
         // Create real ViewModel with real use cases
         viewModel = MeViewModel(
@@ -96,9 +85,7 @@ class MeViewModelHelperTest {
             getUserStatistics,
             getOnYourShelf,
             getReadingLog,
-            saveProgress,
-            signOut,
-            UnregisterPushTokenUseCase(mock<PushNotificationManager>(MockMode.autoUnit))
+            saveProgress
         )
 
         // Start Koin with test module

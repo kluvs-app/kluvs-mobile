@@ -18,8 +18,6 @@ class MeViewModelHelper : BaseViewModelHelper<MeState, MeModal>() {
     fun onUpNextClicked() = viewModel.onUpNextClicked()
     fun onSettingsClicked() = viewModel.onSettingsClicked()
 
-    fun confirmLogout() = viewModel.onSignOutDialogConfirmed()
-
     /** [percentComplete] is a plain Int (0-100) — converted to Float internally, mirroring ClubDetailsViewModelHelper. */
     fun onSaveProgress(sessionId: String, type: ProgressType, currentPage: Int?, percentComplete: Int?, markFinished: Boolean) =
         viewModel.onSaveProgress(sessionId, type, currentPage, percentComplete?.toFloat(), markFinished)

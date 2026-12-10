@@ -9,9 +9,11 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Discord
 import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.Apple
+import io.github.jan.supabase.auth.providers.OAuthProvider
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.Identity
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 import io.ktor.http.Url
@@ -106,14 +108,7 @@ class AuthServiceImpl internal constructor(
         Bark.v("Generating OAuth URL for provider: $provider")
 
         return try {
-            val oAuthProvider = when (provider.lowercase()) {
-                "discord" -> Discord
-                "google" -> Google
-                "apple" -> Apple
-                else -> throw IllegalArgumentException("Unknown OAuth provider: $provider")
-            }
-
-            val url = auth.getOAuthUrl(oAuthProvider, redirectUrl = REDIRECT_URL)
+            val url = auth.getOAuthUrl(provider.toOAuthProvider(), redirectUrl = REDIRECT_URL)
 
             Bark.d("OAuth URL generated")
             url
@@ -299,6 +294,63 @@ class AuthServiceImpl internal constructor(
     private suspend fun awaitSettledStatus(timeoutMs: Long): SessionStatus? =
         withTimeoutOrNull(timeoutMs) { auth.sessionStatus.first { it !is SessionStatus.Initializing } }
 
+    override suspend fun getIdentities(refresh: Boolean): List<Identity> {
+        Bark.v("Retrieving linked identities (refresh: $refresh)")
+
+        return try {
+            val user = if (refresh) {
+                // updateSession: the local session's user keeps the same identities as the server
+                auth.retrieveUserForCurrentSession(updateSession = true)
+            } else {
+                auth.currentUserOrNull() ?: throw IllegalStateException("No signed-in user")
+            }
+            user.identities.orEmpty().also { Bark.d("Retrieved ${it.size} linked identities") }
+        } catch (e: Exception) {
+            Bark.e("Failed to retrieve linked identities. Account page can't show sign-in methods.", e)
+            throw e
+        }
+    }
+
+    override suspend fun getIdentityLinkUrl(provider: String): String {
+        Bark.v("Generating identity link URL for provider: $provider")
+
+        return try {
+            val url = auth.linkIdentity(provider.toOAuthProvider(), redirectUrl = REDIRECT_URL) {
+                // The app opens it as a platform effect, as for OAuth sign in
+                automaticallyOpenUrl = false
+            } ?: throw IllegalStateException("No identity link URL returned")
+            Bark.d("Identity link URL generated")
+            url
+        } catch (e: Exception) {
+            Bark.e("Failed to generate identity link URL ($provider). Linking will not be available.", e)
+            throw e
+        }
+    }
+
+    override suspend fun linkAppleIdToken(idToken: String) {
+        Bark.v("Apple identity link initiated")
+
+        try {
+            auth.linkIdentityWithIdToken(provider = Apple, idToken = idToken)
+            Bark.i("Apple identity linked")
+        } catch (e: Exception) {
+            Bark.e("Apple identity link failed. User may retry.", e)
+            throw e
+        }
+    }
+
+    override suspend fun unlinkIdentity(identityId: String) {
+        Bark.v("Identity unlink initiated")
+
+        try {
+            auth.unlinkIdentity(identityId)
+            Bark.i("Identity unlinked")
+        } catch (e: Exception) {
+            Bark.e("Identity unlink failed. User may retry.", e)
+            throw e
+        }
+    }
+
     override suspend fun retrieveCurrentUser(): UserInfo {
         Bark.v("Retrieving current user from server")
 
@@ -310,6 +362,13 @@ class AuthServiceImpl internal constructor(
             Bark.w("Current user retrieval failed.", e)
             throw e
         }
+    }
+
+    private fun String.toOAuthProvider(): OAuthProvider = when (lowercase()) {
+        "discord" -> Discord
+        "google" -> Google
+        "apple" -> Apple
+        else -> throw IllegalArgumentException("Unknown OAuth provider: $this")
     }
 
     companion object {

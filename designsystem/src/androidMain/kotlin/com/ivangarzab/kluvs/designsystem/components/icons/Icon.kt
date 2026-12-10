@@ -43,8 +43,11 @@ internal fun IconType.toDrawableRes(): Int = when (this) {
     IconType.Club -> R.drawable.ic_club
     IconType.ClubOutlined -> R.drawable.ic_club_outlined
     IconType.Edit -> R.drawable.ic_edit
+    IconType.Email -> R.drawable.ic_email
     IconType.Error -> R.drawable.ic_error
+    IconType.ExternalLink -> R.drawable.ic_external_link
     IconType.Help -> R.drawable.ic_help
+    IconType.Info -> R.drawable.ic_info
     IconType.Like -> R.drawable.ic_like
     IconType.LikeOutlined -> R.drawable.ic_like_outlined
     IconType.Link -> R.drawable.ic_link
@@ -58,6 +61,7 @@ internal fun IconType.toDrawableRes(): Int = when (this) {
     IconType.ReadingOff -> R.drawable.ic_reading_off
     IconType.Schedule -> R.drawable.ic_schedule
     IconType.Search -> R.drawable.ic_search
+    IconType.SignOut -> R.drawable.ic_sign_out
     IconType.Visibility -> R.drawable.ic_visibility
     IconType.VisibilityOff -> R.drawable.ic_visibility_off
     IconType.BrandDiscord -> R.drawable.brand_discord

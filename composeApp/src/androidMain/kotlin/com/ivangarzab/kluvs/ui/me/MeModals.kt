@@ -5,8 +5,6 @@ import androidx.compose.ui.res.stringResource
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.ProgressTrackingMode
 import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
-import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
-import com.ivangarzab.kluvs.member.presentation.MeDialog
 import com.ivangarzab.kluvs.member.presentation.MeModal
 import com.ivangarzab.kluvs.member.presentation.MeSheet
 import com.ivangarzab.kluvs.member.presentation.MeState
@@ -22,7 +20,6 @@ internal fun MeModalHost(
 ) {
     when (modal) {
         is MeSheet -> MeSheetHost(modal, state, viewModel)
-        is MeDialog -> MeDialogHost(modal, viewModel)
         null -> Unit
     }
 }
@@ -58,35 +55,6 @@ private fun MeSheetHost(
             onDismiss = viewModel::onDismissModal
         )
     }
-}
-
-/** Confirming calls the action, which closes the dialog. */
-@Composable
-private fun MeDialogHost(
-    dialog: MeDialog,
-    viewModel: MeViewModel,
-) {
-    when (dialog) {
-        MeDialog.SignOut -> LogoutConfirmationDialog(
-            onConfirm = viewModel::onSignOutDialogConfirmed,
-            onDismiss = viewModel::onDismissModal
-        )
-    }
-}
-
-@Composable
-fun LogoutConfirmationDialog(
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    ConfirmationDialog(
-        title = stringResource(R.string.logout_confirmation_title),
-        message = stringResource(R.string.logout_confirmation_message),
-        confirmLabel = stringResource(R.string.sign_out),
-        isDestructive = true,
-        onConfirm = onConfirm,
-        onDismiss = onDismiss
-    )
 }
 
 /** Translation at the boundary into the hollow [ReadingProgressBottomSheet]. */

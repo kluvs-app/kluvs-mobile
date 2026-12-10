@@ -122,7 +122,7 @@
     <string name="terms_of_use">Terms of Use</string>
     <string name="data_deletion">Data Deletion</string>
     <string name="about_title">About</string>
-    <string name="help_faq">Help / FAQ</string>
+    <string name="help_faq">Help &amp; FAQ</string>
     <string name="credits_title">Credits</string>
     <!-- Attribution strings are HTML (CDATA keeps the tags literal) — rendered via CreditText,
          which turns the <a> tags into tappable links. Wikipedia text is CC BY-SA, which requires
@@ -197,10 +197,51 @@
     <string name="notification_prompt_accept">Yes</string>
     <string name="notification_prompt_decline">Not now</string>
     <string name="notifications_title">Notifications</string>
-    <string name="notifications_discussion_reminders">Discussion reminders</string>
     <string name="notifications_new_discussions">New discussions</string>
-    <string name="notifications_session_started">Session started</string>
     <string name="notifications_new_members">New members</string>
-    <string name="notifications_turned_off">Notifications are off for Kluvs on this device.</string>
-    <string name="notifications_open_system_settings">Turn them on in system settings</string>
+
+    <!-- Settings redesign -->
+    <string name="settings_edit">Edit</string>
+    <string name="settings_push_notifications">Push notifications</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_data_deletion_caption">How we delete your data, and how to ask</string>
+    <string name="settings_summary_all_on">All on</string>
+    <string name="settings_summary_some_on">%d on</string>
+    <string name="settings_summary_off">Off</string>
+    <string name="settings_summary_blocked">Off in phone settings</string>
+    <string name="settings_and">%1$s and %2$s</string>
+    <string name="settings_change_photo">Change Photo</string>
+    <string name="settings_handle_helper">How people find and mention you.</string>
+    <string name="notifications_group_discussions">Discussions</string>
+    <string name="notifications_group_clubs">Clubs</string>
+    <string name="notifications_clubs_note">These apply to every club you\'re in.</string>
+    <string name="notifications_reminders">Reminders</string>
+    <string name="notifications_reminders_caption">A day and an hour before discussions you\'re going to</string>
+    <string name="notifications_new_discussions_caption">When one is scheduled in your clubs</string>
+    <string name="notifications_new_book">New book</string>
+    <string name="notifications_new_book_caption">When a club starts reading its next book</string>
+    <string name="notifications_new_members_caption">When someone joins a club you run</string>
+    <string name="notifications_blocked_title">Notifications are off for Kluvs</string>
+    <string name="notifications_blocked_body">Turn them on in your phone\'s settings to get any of these.</string>
+    <string name="notifications_blocked_action">Open Phone Settings</string>
+    <string name="notifications_not_asked_title">Notifications aren\'t on yet</string>
+    <string name="notifications_not_asked_body">Allow them to get any of these.</string>
+    <string name="notifications_not_asked_action">Turn On</string>
+    <string name="account_sign_in_methods">Sign-in methods</string>
+    <string name="account_sign_in_methods_note">Sign in with any of these. The last one can\'t be unlinked.</string>
+    <string name="account_method_email">Email</string>
+    <string name="account_method_google">Google</string>
+    <string name="account_method_discord">Discord</string>
+    <string name="account_method_apple">Apple</string>
+    <string name="account_discord_not_linked">Also connects you to the Kluvs bot</string>
+    <string name="account_not_linked">Not linked</string>
+    <string name="account_link">Link</string>
+    <string name="account_unlink">Unlink</string>
+    <string name="account_unlink_title">Unlink %s?</string>
+    <string name="account_unlink_message">You won\'t be able to sign in with %s any more.</string>
+    <string name="account_unlink_message_discord">You won\'t be able to sign in with Discord any more. The Kluvs bot won\'t know you either.</string>
 </resources>

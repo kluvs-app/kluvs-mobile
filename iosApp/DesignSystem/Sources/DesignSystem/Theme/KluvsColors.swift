@@ -22,6 +22,8 @@ public enum KluvsTheme {
         public static var background: Color { adaptive(dark: .warmDarkBase, light: .lightPage) }
         public static var bar: Color { adaptive(dark: .warmDarkBar, light: .lightBar) }
         public static var card: Color { adaptive(dark: .warmDarkCard, light: .lightCard) }
+        /// A card that calls for attention, e.g. a settings notice
+        public static var cardHighlight: Color { adaptive(dark: .warmDarkAccentFill, light: .lightAccentFill) }
         public static var cardAlt: Color { adaptive(dark: .warmDarkCard2, light: .lightDeep) }
         public static var divider: Color { adaptive(dark: .warmDarkCard2, light: .lightDivider) }
         public static var content: Color { adaptive(dark: .contentDarkPrimary, light: .foregroundLightPrimary) }

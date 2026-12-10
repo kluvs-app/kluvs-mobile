@@ -1,5 +1,9 @@
 package com.ivangarzab.kluvs.app
 
+import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
+import com.ivangarzab.kluvs.data.repositories.ThemeRepository
+import com.ivangarzab.kluvs.model.ThemePreference
+import kotlinx.coroutines.flow.flowOf
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
@@ -67,6 +71,7 @@ class AppCoordinatorHelperTest {
         appCoordinator = AppCoordinator(
             authRepository,
             CheckUpdateRequiredUseCase(configRepository, INSTALLED_VERSION),
+            ObserveThemePreferenceUseCase(systemTheme),
             Navigator(),
             platformEffectHandler
         )
@@ -134,5 +139,11 @@ class AppCoordinatorHelperTest {
 
     private companion object {
         const val INSTALLED_VERSION = "1.0.0"
+    }
+
+    // The app root's theme isn't under test here
+    private val systemTheme = object : ThemeRepository {
+        override val themePreference = flowOf(ThemePreference.SYSTEM)
+        override suspend fun setThemePreference(preference: ThemePreference) = Unit
     }
 }

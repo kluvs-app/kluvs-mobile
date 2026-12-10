@@ -57,7 +57,7 @@ fun <T> ToggleControl(
                     )
                     .background(if (isSelected) KluvsTheme.colors.accent else Color.Transparent)
                     .clickable { onSelect(option) }
-                    .padding(vertical = 8.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
                 Text(
