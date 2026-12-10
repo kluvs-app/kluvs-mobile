@@ -18,7 +18,7 @@ data class NotificationSettingsState(
     val notice: NotificationNotice? get() = notificationNotice(permission)
 
     /** The switches show, but can't be changed, while the system blocks notifications. */
-    val areTogglesEnabled: Boolean get() = permission != NotificationPermission.DENIED
+    val areTogglesEnabled: Boolean get() = notice == null
 }
 
 /** The toggle groups on the Notifications page, in order. */
@@ -76,6 +76,8 @@ fun notificationSummary(
     managesAnyClub: Boolean
 ): NotificationSummary {
     if (permission == NotificationPermission.DENIED) return NotificationSummary.BlockedBySystem
+    // Nothing arrives until the permission is granted
+    if (permission == NotificationPermission.NOT_DETERMINED) return NotificationSummary.Off
     val visible = visibleNotificationToggles(managesAnyClub)
     return when (val on = visible.count { preferences.isEnabled(it) }) {
         visible.size -> NotificationSummary.AllOn

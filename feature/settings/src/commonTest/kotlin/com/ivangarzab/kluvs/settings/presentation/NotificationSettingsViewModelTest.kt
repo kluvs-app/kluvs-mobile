@@ -171,13 +171,13 @@ class NotificationSettingsViewModelTest {
     }
 
     @Test
-    fun `a permission never asked for shows the not-asked notice and keeps the toggles on`() = runTest {
+    fun `a permission never asked for shows the not-asked notice and disables the toggles`() = runTest {
         everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.NOT_DETERMINED
 
         viewModel.refreshPermission()
 
         assertEquals(NotificationNotice.NOT_ASKED, viewModel.state.value.notice)
-        assertTrue(viewModel.state.value.areTogglesEnabled)
+        assertFalse(viewModel.state.value.areTogglesEnabled)
     }
 
     @Test

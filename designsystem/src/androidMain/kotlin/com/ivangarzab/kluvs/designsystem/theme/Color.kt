@@ -42,6 +42,8 @@ val lightBar = Color(0xFFF6F0E7)
 val lightCard = Color(0xFFFAF6EF)
 val lightDeep = Color(0xFFE8DECC)
 val lightDivider = Color(0xFFE5DCCB)
+/** Copper tinted fill (primary-subtle, 8% copper) — the highlighted card on light. */
+val lightAccentFill = Color(0x14D16D30)
 
 // --- Foreground on light surfaces ---
 val foregroundLightPrimary = Color(0xFF1A1A1A)

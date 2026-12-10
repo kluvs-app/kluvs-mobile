@@ -22,13 +22,18 @@ fun TextButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     emphasized: Boolean = false,
+    destructive: Boolean = false,
 ) {
     androidx.compose.material3.TextButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         colors = ButtonDefaults.textButtonColors(
-            contentColor = if (emphasized) KluvsTheme.colors.accent else KluvsTheme.colors.contentMuted
+            contentColor = when {
+                destructive -> KluvsTheme.colors.danger
+                emphasized -> KluvsTheme.colors.accent
+                else -> KluvsTheme.colors.contentMuted
+            }
         ),
     ) {
         Text(text = text, style = KluvsTheme.typography.label)

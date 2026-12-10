@@ -566,6 +566,16 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun `the notifications summary is off while the permission was never asked for`() = runTest {
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
+        everySuspend { pushNotificationManager.getPermission() } returns NotificationPermission.NOT_DETERMINED
+
+        viewModel.loadProfile(userId)
+
+        assertEquals(NotificationSummary.Off, viewModel.state.value.notificationSummary)
+    }
+
+    @Test
     fun `refreshSummaries picks up changes made on the sub-pages`() = runTest {
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)

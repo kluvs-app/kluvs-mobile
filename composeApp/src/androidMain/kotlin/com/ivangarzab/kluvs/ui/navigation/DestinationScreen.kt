@@ -15,6 +15,8 @@ import com.ivangarzab.kluvs.ui.clubs.ClubsScreen
 import com.ivangarzab.kluvs.ui.clubs.DiscussionScreen
 import com.ivangarzab.kluvs.ui.join.JoinScreen
 import com.ivangarzab.kluvs.ui.me.MeScreen
+import com.ivangarzab.kluvs.ui.settings.AccountSettingsScreen
+import com.ivangarzab.kluvs.ui.settings.NotificationSettingsScreen
 import com.ivangarzab.kluvs.ui.settings.SettingsScreen
 
 /**
@@ -32,7 +34,8 @@ fun DestinationScreen(key: ScreenKey, userId: String?) {
         Destination.Books -> BooksScreen(modifier = modifier)
         is Destination.BookDetails -> BookDetailScreen(modifier = modifier, bookId = destination.bookId)
         is Destination.Discussion -> DiscussionScreen(modifier = modifier, discussionId = destination.discussionId)
-        Destination.Me, Destination.Clubs, is Destination.ClubDetails, Destination.Settings -> when (userId) {
+        Destination.Me, Destination.Clubs, is Destination.ClubDetails, Destination.Settings,
+        Destination.NotificationSettings, Destination.AccountSettings -> when (userId) {
             null -> Bark.e("$destination needs a signed-in user")
             else -> SignedInScreen(destination, userId, modifier)
         }
@@ -48,6 +51,8 @@ private fun SignedInScreen(destination: Destination, userId: String, modifier: M
         Destination.Clubs -> ClubsScreen(modifier = modifier, userId = userId)
         is Destination.ClubDetails -> ClubDetailsScreen(modifier = modifier, clubId = destination.clubId, userId = userId)
         Destination.Settings -> SettingsScreen(userId = userId)
+        Destination.NotificationSettings -> NotificationSettingsScreen(userId = userId)
+        Destination.AccountSettings -> AccountSettingsScreen(userId = userId)
         else -> Bark.e("$destination isn't a signed-in screen")
     }
 }

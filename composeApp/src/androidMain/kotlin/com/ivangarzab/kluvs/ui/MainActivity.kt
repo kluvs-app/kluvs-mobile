@@ -4,6 +4,9 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +15,9 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
 import com.ivangarzab.kluvs.notifications.PushNotificationManager
+import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.ui.navigation.MainNavHost
 import org.koin.android.ext.android.inject
 
@@ -22,6 +27,7 @@ class MainActivity : ComponentActivity() {
     // Activity, potentially before any composition exists to receive them.
     private val pendingJoinCoordinator: PendingJoinCoordinator by inject()
     private val pushNotificationManager: PushNotificationManager by inject()
+    private val appCoordinator: AppCoordinator by inject()
 
     /**
      * Whether this Activity already opened a tapped notification. Kept across recreation, which
@@ -42,7 +48,13 @@ class MainActivity : ComponentActivity() {
         if (!notificationOpened) handleNotificationIntent(intent)
 
         setContent {
-            KluvsTheme {
+            val theme by appCoordinator.themePreference.collectAsState()
+            val darkTheme = when (theme) {
+                ThemePreference.SYSTEM -> isSystemInDarkTheme()
+                ThemePreference.DARK -> true
+                ThemePreference.LIGHT -> false
+            }
+            KluvsTheme(darkTheme = darkTheme) {
                 MainNavHost(
                     modifier = Modifier
                         .fillMaxSize()
