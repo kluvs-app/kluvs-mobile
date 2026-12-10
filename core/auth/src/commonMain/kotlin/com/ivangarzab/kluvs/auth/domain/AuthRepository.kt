@@ -1,5 +1,7 @@
 package com.ivangarzab.kluvs.auth.domain
 
+import com.ivangarzab.kluvs.model.AuthProvider
+import com.ivangarzab.kluvs.model.LinkedIdentity
 import com.ivangarzab.kluvs.model.User
 import kotlinx.coroutines.flow.StateFlow
 
@@ -107,6 +109,37 @@ interface AuthRepository {
      * @return Result with success or error
      */
     suspend fun changePassword(newPassword: String): Result<Unit>
+
+    /**
+     * Gets the signed-in user's linked sign-in methods. Linking and unlinking in the app keep the
+     * local session's copy current; [forceRefresh] also picks up changes made elsewhere (web).
+     *
+     * @param forceRefresh If true, reads them from the server instead of the local session
+     * @return Result with the [LinkedIdentity]s, in the order the server lists them, or error
+     */
+    suspend fun getLinkedIdentities(forceRefresh: Boolean = false): Result<List<LinkedIdentity>>
+
+    /**
+     * Generates the URL that links [provider] to the signed-in user. Opened in the browser, it
+     * ends at the OAuth callback, which [handleOAuthCallback] completes.
+     *
+     * @return Result with the URL, or error
+     */
+    suspend fun getIdentityLinkUrl(provider: AuthProvider): Result<String>
+
+    /**
+     * Links Apple to the signed-in user with an ID token from native Apple Sign In (iOS).
+     *
+     * @return Result with success or error
+     */
+    suspend fun linkAppleIdentity(idToken: String): Result<Unit>
+
+    /**
+     * Unlinks [identity] from the signed-in user.
+     *
+     * @return Result with success or error
+     */
+    suspend fun unlinkIdentity(identity: LinkedIdentity): Result<Unit>
 
     /**
      * Signs out the current user.

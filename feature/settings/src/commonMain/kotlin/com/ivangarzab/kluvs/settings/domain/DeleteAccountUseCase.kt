@@ -10,7 +10,7 @@ import com.ivangarzab.kluvs.data.repositories.MemberRepository
  * Delegates to [MemberRepository.deleteMember] — the backend handles cascading cleanup, club
  * ownership transfer/deletion, and Auth user removal. The caller is responsible for signing the
  * user out and navigating away on success (see
- * [com.ivangarzab.kluvs.settings.presentation.SettingsViewModel]).
+ * [com.ivangarzab.kluvs.settings.presentation.AccountSettingsViewModel]).
  *
  * A failed delete can be ambiguous: the backend may have deleted the account before the response
  * was lost (timeout, dropped connection). So on failure this asks the server whether the account
@@ -21,7 +21,12 @@ class DeleteAccountUseCase(
     private val memberRepository: MemberRepository,
     private val authRepository: AuthRepository
 ) {
-    suspend operator fun invoke(memberId: String): Result<Unit> {
+    /** @param userId The signed-in user's auth ID */
+    suspend operator fun invoke(userId: String): Result<Unit> {
+        val memberId = memberRepository.getMemberByUserId(userId).getOrElse { error ->
+            Bark.e("Failed to find the member to delete (User ID: $userId).", error)
+            return Result.failure(error)
+        }.id
         Bark.d("Deleting account (Member ID: $memberId)")
         val error = memberRepository.deleteMember(memberId).exceptionOrNull()
             ?: return Result.success(Unit)

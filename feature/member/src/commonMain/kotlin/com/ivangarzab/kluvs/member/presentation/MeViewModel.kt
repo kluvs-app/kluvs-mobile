@@ -2,8 +2,6 @@ package com.ivangarzab.kluvs.member.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
-import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
@@ -30,8 +28,6 @@ class MeViewModel(
     private val getOnYourShelf: GetOnYourShelfUseCase,
     private val getReadingLog: GetReadingLogUseCase,
     private val saveProgressUseCase: SaveProgressUseCase,
-    private val signOutUseCase: SignOutUseCase,
-    private val unregisterPushToken: UnregisterPushTokenUseCase,
 ) : BaseViewModel<MeState, MeModal>(MeState()) {
 
     private var currentUserId: String? = null
@@ -155,14 +151,6 @@ class MeViewModel(
     /** The reading log loads the first time its sheet opens. */
     override fun onModalOpened(modal: MeModal) {
         if (modal == MeSheet.ReadingLog) loadReadingLog()
-    }
-
-    fun onSignOutDialogConfirmed() = viewModelScope.launch {
-        Bark.i("Signing out user")
-        onDismissModal()
-        // Before signing out, while the session can still authorize it. Never fails or blocks for long.
-        unregisterPushToken()
-        signOutUseCase()
     }
 
     private fun loadReadingLog() {

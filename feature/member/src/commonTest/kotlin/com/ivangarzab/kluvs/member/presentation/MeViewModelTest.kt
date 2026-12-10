@@ -1,6 +1,5 @@
 package com.ivangarzab.kluvs.member.presentation
 
-import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import kotlinx.coroutines.CompletableDeferred
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -23,21 +22,6 @@ import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
-import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
-import com.ivangarzab.kluvs.database.KluvsDatabase
-import com.ivangarzab.kluvs.database.dao.BookDao
-import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
-import com.ivangarzab.kluvs.database.dao.ClubDao
-import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
-import com.ivangarzab.kluvs.database.dao.DiscussionDetailDao
-import com.ivangarzab.kluvs.database.dao.DiscussionDao
-import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
-import com.ivangarzab.kluvs.database.dao.LikeDao
-import com.ivangarzab.kluvs.database.dao.MemberDao
-import com.ivangarzab.kluvs.database.dao.ProgressDao
-import com.ivangarzab.kluvs.database.dao.ServerDao
-import com.ivangarzab.kluvs.database.dao.SessionDao
-import com.ivangarzab.kluvs.database.dao.ShelfDao
 import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
@@ -49,8 +33,6 @@ import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
-import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
-import com.ivangarzab.kluvs.notifications.PushNotificationManager
 import dev.mokkery.every
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -64,7 +46,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
-import dev.mokkery.MockMode
 import dev.mokkery.answering.calls
 import kotlinx.coroutines.delay
 import kotlin.test.assertNotNull
@@ -89,16 +70,12 @@ class MeViewModelTest {
     private lateinit var clubRepository: ClubRepository
     private lateinit var sessionRepository: SessionRepository
     private lateinit var progressRepository: ProgressRepository
-    private lateinit var authRepository: AuthRepository
     private lateinit var avatarRepository: AvatarRepository
-    private lateinit var database: KluvsDatabase
     private lateinit var getCurrentUserProfile: GetCurrentUserProfileUseCase
     private lateinit var getUserStatistics: GetUserStatisticsUseCase
     private lateinit var getOnYourShelf: GetOnYourShelfUseCase
     private lateinit var getReadingLog: GetReadingLogUseCase
     private lateinit var saveProgressUseCase: SaveProgressUseCase
-    private lateinit var signOut: SignOutUseCase
-    private lateinit var pushNotificationManager: PushNotificationManager
     private lateinit var viewModel: MeViewModel
 
     private val formatDateTime = FormatDateTimeUseCase()
@@ -114,56 +91,7 @@ class MeViewModelTest {
         clubRepository = mock<ClubRepository>()
         sessionRepository = mock<SessionRepository>()
         progressRepository = mock<ProgressRepository>()
-        authRepository = mock<AuthRepository>()
         avatarRepository = mock<AvatarRepository>()
-
-        // Set up mock DAOs that SignOutUseCase will call
-        val clubDao = mock<ClubDao>()
-        val serverDao = mock<ServerDao>()
-        val memberDao = mock<MemberDao>()
-        val sessionDao = mock<SessionDao>()
-        val bookDao = mock<BookDao>()
-        val bookEnrichmentDao = mock<BookEnrichmentDao>()
-        val discussionDao = mock<DiscussionDao>()
-        val shelfDao = mock<ShelfDao>()
-        val likeDao = mock<LikeDao>()
-        val progressDao = mock<ProgressDao>()
-        val discussionNoteDao = mock<DiscussionNoteDao>()
-        val discussionAttendanceDao = mock<DiscussionAttendanceDao>()
-        val discussionDetailDao = mock<DiscussionDetailDao>()
-
-        database = mock<KluvsDatabase>()
-        every { database.clubDao() } returns clubDao
-        every { database.serverDao() } returns serverDao
-        every { database.memberDao() } returns memberDao
-        every { database.sessionDao() } returns sessionDao
-        every { database.bookDao() } returns bookDao
-        every { database.bookEnrichmentDao() } returns bookEnrichmentDao
-        every { database.discussionDao() } returns discussionDao
-        every { database.shelfDao() } returns shelfDao
-        every { database.likeDao() } returns likeDao
-        every { database.progressDao() } returns progressDao
-        every { database.discussionNoteDao() } returns discussionNoteDao
-        every { database.discussionAttendanceDao() } returns discussionAttendanceDao
-        every { database.discussionDetailDao() } returns discussionDetailDao
-
-        // Mock the suspend delete methods to return Unit
-        everySuspend { clubDao.deleteAll() } returns Unit
-        everySuspend { serverDao.deleteAll() } returns Unit
-        everySuspend { memberDao.deleteAll() } returns Unit
-        everySuspend { memberDao.deleteAllCrossRefs() } returns Unit
-        everySuspend { sessionDao.deleteAll() } returns Unit
-        everySuspend { bookDao.deleteAll() } returns Unit
-        everySuspend { bookEnrichmentDao.deleteAll() } returns Unit
-        everySuspend { discussionDao.deleteAll() } returns Unit
-        everySuspend { shelfDao.deleteAll() } returns Unit
-        everySuspend { likeDao.deleteAll() } returns Unit
-        everySuspend { progressDao.deleteAll() } returns Unit
-        everySuspend { progressDao.deleteAllQueries() } returns Unit
-        everySuspend { discussionNoteDao.deleteAll() } returns Unit
-        everySuspend { discussionAttendanceDao.deleteAll() } returns Unit
-        everySuspend { discussionDetailDao.deleteAllDetails() } returns Unit
-        everySuspend { discussionDetailDao.deleteAllResponses() } returns Unit
 
         // Use REAL UseCases with mocked repositories
         getCurrentUserProfile = GetCurrentUserProfileUseCase(memberRepository, formatDateTime, avatarRepository)
@@ -172,17 +100,13 @@ class MeViewModelTest {
         getOnYourShelf = GetOnYourShelfUseCase(memberRepository, clubRepository, GetSessionProgressUseCase(progressRepository), formatDateTime)
         getReadingLog = GetReadingLogUseCase(sessionRepository)
         saveProgressUseCase = SaveProgressUseCase(progressRepository)
-        signOut = SignOutUseCase(authRepository, database)
-        pushNotificationManager = mock<PushNotificationManager>(MockMode.autoUnit)
 
         viewModel = MeViewModel(
             getCurrentUserProfile,
             getUserStatistics,
             getOnYourShelf,
             getReadingLog,
-            saveProgressUseCase,
-            signOut,
-            UnregisterPushTokenUseCase(pushNotificationManager)
+            saveProgressUseCase
         )
 
         every { avatarRepository.getAvatarUrl(null) } returns null
@@ -604,29 +528,6 @@ class MeViewModelTest {
 
         assertEquals(MeSheet.UpdateProgress("s1"), viewModel.activeModal.value)
         verifySuspend(VerifyMode.not) { sessionRepository.getReadingLog() }
-    }
-
-    @Test
-    fun `onOpenModal shows the sign-out confirmation and onDismissModal hides it`() = runTest {
-        viewModel.onOpenModal(MeDialog.SignOut)
-        assertEquals(MeDialog.SignOut, viewModel.activeModal.value)
-
-        viewModel.onDismissModal()
-        assertNull(viewModel.activeModal.value)
-    }
-
-    @Test
-    fun `signing out unregisters the push token before signing out`() = runTest {
-        val calls = mutableListOf<String>()
-        everySuspend { pushNotificationManager.unregisterDevice() } calls { calls.add("unregister") }
-        everySuspend { authRepository.signOut() } calls {
-            calls.add("signOut")
-            Result.success(Unit)
-        }
-
-        viewModel.onSignOutDialogConfirmed()
-
-        assertEquals(listOf("unregister", "signOut"), calls)
     }
 
     @Test

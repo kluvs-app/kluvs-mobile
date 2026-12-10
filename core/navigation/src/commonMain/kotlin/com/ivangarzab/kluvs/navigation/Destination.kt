@@ -92,6 +92,18 @@ sealed interface Destination {
         override val parent: Destination get() = Me
     }
 
+    /** `/me/settings/notifications` */
+    @Serializable
+    data object NotificationSettings : Destination {
+        override val parent: Destination get() = Settings
+    }
+
+    /** `/me/settings/account` */
+    @Serializable
+    data object AccountSettings : Destination {
+        override val parent: Destination get() = Settings
+    }
+
     /**
      * The first screen of the Join flow, presented over the app. An invite link, signed in or
      * not, carries its [token]; "Join with a code" on the Clubs list has none, so the code field

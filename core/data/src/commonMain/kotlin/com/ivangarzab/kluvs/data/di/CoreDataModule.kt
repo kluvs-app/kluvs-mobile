@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.data.di
 
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
@@ -106,6 +107,9 @@ import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
 import com.ivangarzab.kluvs.data.repositories.ConfigRepositoryImpl
+import com.ivangarzab.kluvs.data.repositories.ThemeRepository
+import com.ivangarzab.kluvs.data.repositories.ThemeRepositoryImpl
+import com.ivangarzab.kluvs.storage.LocalStorage
 import com.ivangarzab.kluvs.data.repositories.ConnectivityRepository
 import com.ivangarzab.kluvs.data.repositories.ConnectivityRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.DiscussionAttendanceRepository
@@ -290,10 +294,12 @@ val coreDataModule = module {
     single<BoardRepository> { BoardRepositoryImpl(get<BoardRemoteDataSource>()) }
     single<JoinRepository> { JoinRepositoryImpl(get<JoinRemoteDataSource>()) }
     single<ConfigRepository> { ConfigRepositoryImpl(get<ConfigRemoteDataSource>()) }
+    single<ThemeRepository> { ThemeRepositoryImpl(get<LocalStorage>()) }
 
     // Use Cases shared across features
     factory<SearchBooksUseCase> { SearchBooksUseCase(get<BookRepository>()) }
     factory<RegisterBookUseCase> { RegisterBookUseCase(get<BookRepository>()) }
+    factory<ObserveThemePreferenceUseCase> { ObserveThemePreferenceUseCase(get<ThemeRepository>()) }
 
     // Use Cases for the app shell
     factory<CheckUpdateRequiredUseCase> {

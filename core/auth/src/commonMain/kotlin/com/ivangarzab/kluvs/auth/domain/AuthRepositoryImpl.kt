@@ -4,6 +4,8 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.remote.AuthService
 import com.ivangarzab.kluvs.auth.mappers.toAuthError
 import com.ivangarzab.kluvs.auth.mappers.toDomain
+import com.ivangarzab.kluvs.model.AuthProvider
+import com.ivangarzab.kluvs.model.LinkedIdentity
 import com.ivangarzab.kluvs.model.User
 import com.ivangarzab.kluvs.storage.SecureStorage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -181,6 +183,56 @@ class AuthRepositoryImpl(
             Result.success(Unit)
         } catch (e: Exception) {
             Bark.e("Password change failed. User may need to retry.", e)
+            Result.failure(e.toAuthError())
+        }
+    }
+
+    override suspend fun getLinkedIdentities(forceRefresh: Boolean): Result<List<LinkedIdentity>> {
+        Bark.v("Linked identities requested (forceRefresh: $forceRefresh)")
+
+        return try {
+            val identities = authService.getIdentities(refresh = forceRefresh).mapNotNull { it.toDomain() }
+            Bark.d("Linked identities loaded (${identities.joinToString { it.provider.name }})")
+            Result.success(identities)
+        } catch (e: Exception) {
+            Bark.e("Failed to load linked identities. User may retry.", e)
+            Result.failure(e.toAuthError())
+        }
+    }
+
+    override suspend fun getIdentityLinkUrl(provider: AuthProvider): Result<String> {
+        Bark.v("Identity link URL requested (${provider.name})")
+
+        return try {
+            Result.success(authService.getIdentityLinkUrl(provider.name.lowercase()))
+        } catch (e: Exception) {
+            Bark.e("Identity link URL generation failed (${provider.name}). Linking unavailable.", e)
+            Result.failure(e.toAuthError())
+        }
+    }
+
+    override suspend fun linkAppleIdentity(idToken: String): Result<Unit> {
+        Bark.v("Apple identity link requested")
+
+        return try {
+            authService.linkAppleIdToken(idToken)
+            Bark.i("Apple identity linked")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Bark.e("Apple identity link failed. User may retry.", e)
+            Result.failure(e.toAuthError())
+        }
+    }
+
+    override suspend fun unlinkIdentity(identity: LinkedIdentity): Result<Unit> {
+        Bark.v("Identity unlink requested (${identity.provider.name})")
+
+        return try {
+            authService.unlinkIdentity(identity.identityId)
+            Bark.i("Identity unlinked (${identity.provider.name})")
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Bark.e("Identity unlink failed (${identity.provider.name}). User may retry.", e)
             Result.failure(e.toAuthError())
         }
     }
