@@ -33,6 +33,7 @@ import com.ivangarzab.kluvs.designsystem.components.settings.SettingsGroup
 import com.ivangarzab.kluvs.designsystem.components.settings.SettingsLeadingIcon
 import com.ivangarzab.kluvs.designsystem.components.settings.SettingsRow
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.designsystem.theme.providerDiscordBg
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.LinkedIdentity
 import com.ivangarzab.kluvs.settings.presentation.AccountSettingsDialog
@@ -170,7 +171,13 @@ private fun SignInMethodRow(
     SettingsControlRow(
         label = stringResource(provider.labelRes()),
         caption = caption,
-        leading = { SettingsLeadingIcon(provider.icon(), tint = provider == AuthProvider.EMAIL) },
+        leading = {
+            when (provider) {
+                AuthProvider.DISCORD -> SettingsLeadingIcon(provider.icon(), tint = providerDiscordBg)
+                AuthProvider.GOOGLE -> SettingsLeadingIcon(provider.icon(), tint = null)
+                else -> SettingsLeadingIcon(provider.icon())
+            }
+        },
     ) {
         when {
             state.busyProvider == provider -> CircularProgressIndicator(

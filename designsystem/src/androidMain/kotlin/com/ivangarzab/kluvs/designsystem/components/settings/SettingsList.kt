@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -44,6 +45,7 @@ import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.toDrawableRes
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.designsystem.theme.providerDiscordBg
 
 // Tokens: component.settings-list (design-system/tokens.json, docs/settings-list.md)
 private val HeadingGap = 8.dp
@@ -237,12 +239,12 @@ fun SettingsControlRow(
     }
 }
 
-/** A 20 box for a row's leading icon or brand mark. */
+/** A 20 box for a row's leading icon or brand mark. A null [tint] draws a multicolour mark as is. */
 @Composable
-fun SettingsLeadingIcon(type: IconType, tint: Boolean = true) {
+fun SettingsLeadingIcon(type: IconType, tint: Color? = KluvsTheme.colors.contentMuted) {
     Box(modifier = Modifier.size(LeadingSize), contentAlignment = Alignment.Center) {
-        if (tint) {
-            Icon(type = type, contentDescription = null, tint = KluvsTheme.colors.contentMuted, modifier = Modifier.size(18.dp))
+        if (tint != null) {
+            Icon(type = type, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
         } else {
             Image(
                 painter = painterResource(type.toDrawableRes()),
@@ -380,7 +382,7 @@ private fun Preview_SettingsList() = KluvsTheme {
             SettingsControlRow(
                 label = "Discord",
                 caption = if (linked) "reader#1234" else "Also connects you to the Kluvs bot",
-                leading = { SettingsLeadingIcon(IconType.BrandDiscord, tint = false) },
+                leading = { SettingsLeadingIcon(IconType.BrandDiscord, tint = providerDiscordBg) },
             ) {
                 if (linked) {
                     TextButton(text = "Unlink", onClick = { linked = false })
