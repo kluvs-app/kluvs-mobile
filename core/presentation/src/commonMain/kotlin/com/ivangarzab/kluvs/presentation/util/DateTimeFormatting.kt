@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.presentation.util
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.Month
 
 /**
  * Formats this date/time as display text, consistently across the app.
@@ -16,8 +17,8 @@ import kotlinx.datetime.LocalTime
  * @see DateTimeFormat for the available formats
  */
 fun LocalDateTime.toDisplayText(format: DateTimeFormat): String = when (format) {
-    DateTimeFormat.FULL -> "${monthName(date.monthNumber)} ${date.dayOfMonth}, ${date.year} at ${time.toDisplayTime()}"
-    DateTimeFormat.DATE_ONLY -> "${monthName(date.monthNumber)} ${date.dayOfMonth}, ${date.year}"
+    DateTimeFormat.FULL -> "${monthName(date.month)} ${date.day}, ${date.year} at ${time.toDisplayTime()}"
+    DateTimeFormat.DATE_ONLY -> "${monthName(date.month)} ${date.day}, ${date.year}"
     DateTimeFormat.TIME_ONLY -> time.toDisplayTime()
     DateTimeFormat.YEAR_ONLY -> date.year.toString()
 }
@@ -30,19 +31,18 @@ private fun LocalTime.toDisplayTime(): String {
     return "$displayHour:$displayMinute $amPm"
 }
 
-/** Full month name for a month number (1 = January, 12 = December). */
-private fun monthName(monthNumber: Int): String = when (monthNumber) {
-    1 -> "January"
-    2 -> "February"
-    3 -> "March"
-    4 -> "April"
-    5 -> "May"
-    6 -> "June"
-    7 -> "July"
-    8 -> "August"
-    9 -> "September"
-    10 -> "October"
-    11 -> "November"
-    12 -> "December"
-    else -> "Unknown"
+/** Full month name, e.g. "January". */
+private fun monthName(month: Month): String = when (month) {
+    Month.JANUARY -> "January"
+    Month.FEBRUARY -> "February"
+    Month.MARCH -> "March"
+    Month.APRIL -> "April"
+    Month.MAY -> "May"
+    Month.JUNE -> "June"
+    Month.JULY -> "July"
+    Month.AUGUST -> "August"
+    Month.SEPTEMBER -> "September"
+    Month.OCTOBER -> "October"
+    Month.NOVEMBER -> "November"
+    Month.DECEMBER -> "December"
 }
