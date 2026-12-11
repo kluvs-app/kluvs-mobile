@@ -4,6 +4,10 @@ import kotlinx.coroutines.CompletableDeferred
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.data.repositories.SessionRepository
 import com.ivangarzab.kluvs.model.AppError
@@ -22,15 +26,10 @@ import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
-import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
-import com.ivangarzab.kluvs.member.domain.GetUserStatisticsUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
-import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
-import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.every
@@ -71,14 +70,12 @@ class MeViewModelTest {
     private lateinit var sessionRepository: SessionRepository
     private lateinit var progressRepository: ProgressRepository
     private lateinit var avatarRepository: AvatarRepository
-    private lateinit var getCurrentUserProfile: GetCurrentUserProfileUseCase
-    private lateinit var getUserStatistics: GetUserStatisticsUseCase
+    private lateinit var getMemberProfile: GetMemberProfileUseCase
     private lateinit var getOnYourShelf: GetOnYourShelfUseCase
     private lateinit var getReadingLog: GetReadingLogUseCase
     private lateinit var saveProgressUseCase: SaveProgressUseCase
     private lateinit var viewModel: MeViewModel
 
-    private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
     private val navigator = Navigator()
 
@@ -94,19 +91,18 @@ class MeViewModelTest {
         avatarRepository = mock<AvatarRepository>()
 
         // Use REAL UseCases with mocked repositories
-        getCurrentUserProfile = GetCurrentUserProfileUseCase(memberRepository, formatDateTime, avatarRepository)
-        getUserStatistics = GetUserStatisticsUseCase(memberRepository)
+        getMemberProfile = GetMemberProfileUseCase(memberRepository)
         everySuspend { progressRepository.getProgress(any(), any(), any()) } returns Result.success(emptyList())
-        getOnYourShelf = GetOnYourShelfUseCase(memberRepository, clubRepository, GetSessionProgressUseCase(progressRepository), formatDateTime)
+        getOnYourShelf = GetOnYourShelfUseCase(memberRepository, clubRepository, GetSessionProgressUseCase(progressRepository))
         getReadingLog = GetReadingLogUseCase(sessionRepository)
         saveProgressUseCase = SaveProgressUseCase(progressRepository)
 
         viewModel = MeViewModel(
-            getCurrentUserProfile,
-            getUserStatistics,
+            getMemberProfile,
             getOnYourShelf,
             getReadingLog,
-            saveProgressUseCase
+            saveProgressUseCase,
+            GetAvatarUrlUseCase(avatarRepository)
         )
 
         every { avatarRepository.getAvatarUrl(null) } returns null

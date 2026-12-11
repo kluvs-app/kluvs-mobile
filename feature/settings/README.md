@@ -14,7 +14,6 @@ avatar, changing the password, signing out, and deleting the account.
   `onDeleteAccountConfirmed()`. Its sheets and dialogs are `SettingsModal` cases, opened and
   closed through the base's `activeModal`.
 - **UseCases** (`domain/`):
-  - `GetEditableProfileUseCase`: loads the editable profile (`EditableProfile`)
   - `UpdateUserProfileUseCase`: validates and saves name/handle
   - `UpdateAvatarUseCase`: uploads the avatar and updates the member
   - `ChangePasswordUseCase`, `DeleteAccountUseCase`
@@ -22,6 +21,8 @@ avatar, changing the password, signing out, and deleting the account.
   `iosApp/iosApp/Helpers/SettingsViewModelWrapper.swift`.
 - `settingsFeatureModule`: Koin wiring.
 
+The profile loads through `GetMemberProfileUseCase` (`:core:data`), and
+`Member.toEditableProfile()` (`SettingsModels.kt`) builds the `EditableProfile` from it.
 Sign-out reuses `SignOutUseCase` from `:core:auth`. Notification settings use
 `GetNotificationPermissionUseCase` and `Get/UpdateNotificationPreferencesUseCase` from
 `:core:notifications`.

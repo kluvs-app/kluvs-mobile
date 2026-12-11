@@ -1,4 +1,4 @@
-package com.ivangarzab.kluvs.presentation.progress
+package com.ivangarzab.kluvs.data.domain
 
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.model.ProgressStatus
@@ -41,7 +41,6 @@ class SaveProgressUseCaseTest {
         progressId = progressId,
         bookId = "book-1",
         sessionId = "session-1",
-        pageCount = 200,
         type = ProgressType.PAGE,
         currentPage = 50,
         percentComplete = null,
@@ -57,8 +56,7 @@ class SaveProgressUseCaseTest {
         val result = useCase(params(progressId = "progress-1"))
 
         assertTrue(result.isSuccess)
-        assertEquals("progress-1", result.getOrNull()?.progressId)
-        assertEquals("50 of 200 pages", result.getOrNull()?.label)
+        assertEquals("progress-1", result.getOrNull()?.id)
         verifySuspend {
             progressRepository.updateProgress(
                 progressId = "progress-1",
@@ -108,8 +106,7 @@ class SaveProgressUseCaseTest {
         val result = useCase(params(progressId = null, markFinished = true))
 
         assertTrue(result.isSuccess)
-        assertEquals("Finished", result.getOrNull()?.label)
-        assertTrue(result.getOrNull()?.isCompleted == true)
+        assertEquals(ProgressStatus.COMPLETED, result.getOrNull()?.status)
         verifySuspend {
             progressRepository.updateProgress(
                 progressId = "progress-1",

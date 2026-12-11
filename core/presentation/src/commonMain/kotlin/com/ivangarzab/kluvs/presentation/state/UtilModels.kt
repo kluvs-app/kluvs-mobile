@@ -3,7 +3,7 @@ package com.ivangarzab.kluvs.presentation.state
 /**
  * Date/time formatting options for UI display.
  *
- * Used by FormatDateTimeUseCase to produce consistent formatting.
+ * Used by [com.ivangarzab.kluvs.presentation.util.toDisplayText] to produce consistent formatting.
  */
 enum class DateTimeFormat {
     /**

@@ -6,21 +6,20 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import dev.mokkery.every
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
-import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
-import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
@@ -36,7 +35,6 @@ import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.data.repositories.SessionRepository
 import com.ivangarzab.kluvs.model.Club
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.mock
@@ -92,10 +90,7 @@ class ClubDetailsViewModelHelperTest {
         testScope = CoroutineScope(testDispatcher + Job())
 
         // Create real use cases with mocked repositories
-        val formatDateTime = FormatDateTimeUseCase()
-        val getClubDetails = GetClubDetailsUseCase(clubRepository, formatDateTime)
-        val getActiveSession = GetActiveSessionUseCase(clubRepository, formatDateTime)
-        val getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository)
+        val getClubDetails = GetClubDetailsUseCase(clubRepository)
         val getCurrentMember = GetCurrentMemberUseCase(memberRepository)
         // Nobody signed in, so loads skip the member lookup
         val authRepository = mock<AuthRepository>()
@@ -104,7 +99,9 @@ class ClubDetailsViewModelHelperTest {
 
         // Create real ViewModel with real use cases
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers, getCurrentMember, getSignedInUserId,
+            getClubDetails,
+            getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
+            getCurrentMember = getCurrentMember, getSignedInUserId = getSignedInUserId,
             searchBooksUseCase = SearchBooksUseCase(bookRepository),
             registerBookUseCase = RegisterBookUseCase(bookRepository),
             updateClubUseCase = UpdateClubUseCase(clubRepository),

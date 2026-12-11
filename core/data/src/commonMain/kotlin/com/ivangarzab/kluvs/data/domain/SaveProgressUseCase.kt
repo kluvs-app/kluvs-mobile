@@ -1,9 +1,10 @@
-package com.ivangarzab.kluvs.presentation.progress
+package com.ivangarzab.kluvs.data.domain
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.model.ProgressStatus
 import com.ivangarzab.kluvs.model.ProgressType
+import com.ivangarzab.kluvs.model.ReadingProgress
 
 /**
  * UseCase for saving the signed-in member's reading progress — an upsert:
@@ -25,8 +26,6 @@ class SaveProgressUseCase(
         val bookId: String,
         /** Session to tie a newly created entry to. */
         val sessionId: String,
-        /** The session book's page count, used to derive display values. */
-        val pageCount: Int?,
         val type: ProgressType,
         val currentPage: Int?,
         val percentComplete: Float?,
@@ -34,11 +33,11 @@ class SaveProgressUseCase(
     )
 
     /**
-     * Saves the progress entry and returns the refreshed display model.
+     * Saves the progress entry.
      *
-     * @return Result containing the updated [OwnProgressInfo] if successful
+     * @return Result containing the saved [ReadingProgress] if successful
      */
-    suspend operator fun invoke(params: Params): Result<OwnProgressInfo> {
+    suspend operator fun invoke(params: Params): Result<ReadingProgress> {
         val status = if (params.markFinished) ProgressStatus.COMPLETED else ProgressStatus.IN_PROGRESS
 
         val result = if (params.progressId != null) {
@@ -77,8 +76,8 @@ class SaveProgressUseCase(
             }
         }
 
-        return result.map { it.toOwnProgressInfo(params.pageCount) }
-            .onSuccess { Bark.i("Progress saved (ID: ${it.progressId}, ${it.label})") }
+        return result
+            .onSuccess { Bark.i("Progress saved (ID: ${it.id}, Status: ${it.status})") }
             .onFailure { Bark.e("Failed to save progress (Session ID: ${params.sessionId}). Retry.", it) }
     }
 }

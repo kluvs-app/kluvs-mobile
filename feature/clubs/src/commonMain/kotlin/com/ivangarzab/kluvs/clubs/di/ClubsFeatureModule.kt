@@ -11,8 +11,6 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
@@ -43,7 +41,6 @@ import org.koin.dsl.module
 
 val clubsFeatureModule = module {
     // Use Cases — read
-    factoryOf(::GetActiveSessionUseCase)
     factoryOf(::GetClubDetailsUseCase)
     factoryOf(::GetClubMembersUseCase)
     factoryOf(::GetCurrentMemberUseCase)
@@ -52,7 +49,6 @@ val clubsFeatureModule = module {
     factoryOf(::GetCachedDiscussionDetailUseCase)
     factoryOf(::GetSignedInUserIdUseCase)
     factoryOf(::GetBoardPageUseCase)
-    factoryOf(::GetAvatarUrlUseCase)
 
     // Use Cases — write (self-serve)
     factoryOf(::SetAttendanceUseCase)
@@ -91,8 +87,7 @@ val clubsFeatureModule = module {
     factory {
         ClubDetailsViewModel(
             getClubDetails = get(),
-            getActiveSession = get(),
-            getClubMembers = get(),
+            getAvatarUrl = get(),
             getCurrentMember = get(),
             getSignedInUserId = get(),
             searchBooksUseCase = get(),

@@ -3,6 +3,8 @@ package com.ivangarzab.kluvs.settings.presentation
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
 import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.navigation.Destination
@@ -15,7 +17,6 @@ import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.GetAccountEmailUseCase
-import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
 import com.ivangarzab.kluvs.settings.domain.GetSignInMethodsUseCase
 import com.ivangarzab.kluvs.settings.domain.ManagesAnyClubUseCase
 import com.ivangarzab.kluvs.settings.domain.SetThemePreferenceUseCase
@@ -31,7 +32,8 @@ import kotlinx.coroutines.launch
  * showing both costs no extra request.
  */
 class SettingsViewModel(
-    private val getEditableProfile: GetEditableProfileUseCase,
+    private val getMemberProfile: GetMemberProfileUseCase,
+    private val getAvatarUrl: GetAvatarUrlUseCase,
     private val updateUserProfile: UpdateUserProfileUseCase,
     private val updateAvatarUseCase: UpdateAvatarUseCase,
     private val observeThemePreference: ObserveThemePreferenceUseCase,
@@ -59,7 +61,8 @@ class SettingsViewModel(
         viewModelScope.launch {
             updateState { it.copy(isLoading = true, error = null) }
 
-            getEditableProfile(userId)
+            getMemberProfile(userId)
+                .map { member -> member.toEditableProfile(getAvatarUrl::invoke) }
                 .onSuccess { profile ->
                     Bark.i("Settings profile loaded (Member ID: ${profile.memberId})")
                     updateState { it.copy(isLoading = false, profile = profile) }

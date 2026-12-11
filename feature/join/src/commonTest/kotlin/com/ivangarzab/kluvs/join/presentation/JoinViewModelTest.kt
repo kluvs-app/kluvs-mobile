@@ -18,7 +18,7 @@ import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
+import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.calls
 import dev.mokkery.every
@@ -70,7 +70,6 @@ class JoinViewModelTest {
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private val navigator = Navigator()
-    private val formatDateTime = FormatDateTimeUseCase()
 
     private val code = "9f8c1e2a-0000-4444-8888-aabbccddeeff"
     private val otherCode = "11111111-2222-3333-4444-555555555555"
@@ -107,8 +106,7 @@ class JoinViewModelTest {
         ParseInviteCodeUseCase(ParseInviteLinkUseCase()),
         JoinClubUseCase(joinRepository),
         JoinAfterSignInUseCase(joinRepository),
-        ObserveIsAuthenticatedUseCase(authRepository),
-        formatDateTime
+        ObserveIsAuthenticatedUseCase(authRepository)
     )
 
     /** Types [typed] and waits out the pause, so its preview loads. */
@@ -149,7 +147,7 @@ class JoinViewModelTest {
         val at = daysFromToday(0, 23, 59)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        val expected = "Today at ${formatDateTime(at, DateTimeFormat.TIME_ONLY)}"
+        val expected = "Today at ${at.toDisplayText(DateTimeFormat.TIME_ONLY)}"
         assertEquals(NextDiscussionText(expected, "Next discussion"), loaded.nextDiscussion)
     }
 
@@ -158,7 +156,7 @@ class JoinViewModelTest {
         val at = daysFromToday(1, 9, 30)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        val expected = "Tomorrow at ${formatDateTime(at, DateTimeFormat.TIME_ONLY)}"
+        val expected = "Tomorrow at ${at.toDisplayText(DateTimeFormat.TIME_ONLY)}"
         assertEquals(NextDiscussionText(expected, "Next discussion"), loaded.nextDiscussion)
     }
 
@@ -167,7 +165,7 @@ class JoinViewModelTest {
         val at = daysFromToday(5)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        val expected = formatDateTime(at, DateTimeFormat.FULL)
+        val expected = at.toDisplayText(DateTimeFormat.FULL)
         assertEquals(NextDiscussionText(expected, "Next discussion · in 5 days"), loaded.nextDiscussion)
     }
 

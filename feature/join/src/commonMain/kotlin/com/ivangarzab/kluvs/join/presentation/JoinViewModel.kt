@@ -14,7 +14,7 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
+import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -47,8 +47,7 @@ class JoinViewModel(
     private val parseInviteCode: ParseInviteCodeUseCase,
     private val joinClub: JoinClubUseCase,
     private val joinAfterSignIn: JoinAfterSignInUseCase,
-    private val observeIsAuthenticated: ObserveIsAuthenticatedUseCase,
-    private val formatDateTime: FormatDateTimeUseCase
+    private val observeIsAuthenticated: ObserveIsAuthenticatedUseCase
 ) : BaseViewModel<JoinState, Nothing>(JoinState()) {
 
     /** The running code check or preview request; replaced (cancelled) by a newer one. */
@@ -210,11 +209,11 @@ class JoinViewModel(
     private fun nextDiscussionText(at: LocalDateTime): NextDiscussionText {
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         val days = today.daysUntil(at.date)
-        val time = formatDateTime(at, DateTimeFormat.TIME_ONLY)
+        val time = at.toDisplayText(DateTimeFormat.TIME_ONLY)
         return when {
             days <= 0 -> NextDiscussionText("Today at $time", NEXT_DISCUSSION)
             days == 1 -> NextDiscussionText("Tomorrow at $time", NEXT_DISCUSSION)
-            else -> NextDiscussionText(formatDateTime(at, DateTimeFormat.FULL), "$NEXT_DISCUSSION · in $days days")
+            else -> NextDiscussionText(at.toDisplayText(DateTimeFormat.FULL), "$NEXT_DISCUSSION · in $days days")
         }
     }
 
