@@ -26,7 +26,7 @@ class GetClubMembersUseCase(
     suspend operator fun invoke(clubId: String, forceRefresh: Boolean = false): Result<List<ClubMember>> {
         Bark.d("Fetching club members (Club ID: $clubId)")
         return clubRepository.getClub(clubId, forceRefresh = forceRefresh).map { club: Club ->
-            val members = club.sortedMembers()
+            val members = club.membersByRole()
             Bark.i("Loaded club members (Count: ${members.size})")
             members
         }.onFailure { error ->
@@ -39,8 +39,8 @@ class GetClubMembersUseCase(
      * cache doesn't wait on a club refetch. Null when the club isn't cached.
      */
     suspend fun cached(clubId: String): List<ClubMember>? =
-        clubRepository.getCachedClub(clubId)?.sortedMembers()
-
-    // Sort by role: OWNER (0), ADMIN (1), MEMBER (2)
-    private fun Club.sortedMembers(): List<ClubMember> = members?.sortedBy { it.role.ordinal }.orEmpty()
+        clubRepository.getCachedClub(clubId)?.membersByRole()
 }
+
+/** The club's members sorted by role: OWNER (0), ADMIN (1), MEMBER (2). Also used by [GetClubDetailsUseCase]. */
+internal fun Club.membersByRole(): List<ClubMember> = members?.sortedBy { it.role.ordinal }.orEmpty()

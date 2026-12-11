@@ -4,14 +4,16 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.ClubOverview
+import com.ivangarzab.kluvs.model.Session
+import com.ivangarzab.kluvs.model.SessionTimeline
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock.System.now
 import kotlin.time.ExperimentalTime
 
 /**
- * UseCase for fetching a club's overview for the GeneralTab: the [Club] and its next upcoming
- * discussion (the earliest one in the active session that hasn't started yet).
+ * UseCase for fetching everything the club screen shows, in one club fetch: the [Club], its
+ * members sorted by role, and its active session as a timeline.
  *
  * @param clubRepository Repository for club data
  */
@@ -28,12 +30,25 @@ class GetClubDetailsUseCase(
     suspend operator fun invoke(clubId: String, forceRefresh: Boolean = false): Result<ClubOverview> {
         Bark.d("Fetching club details (Club ID: $clubId)")
         return clubRepository.getClub(clubId, forceRefresh = forceRefresh).map { club: Club ->
-            val now = now().toLocalDateTime(TimeZone.currentSystemDefault())
-            val upcoming = club.activeSession?.discussions?.filter { it.date > now }.orEmpty()
-            Bark.i("Loaded club details (Name: ${club.name}, Members: ${club.members?.size ?: 0}, Active: ${club.activeSession != null}, Next Discussions: ${upcoming.size})")
-            ClubOverview(club = club, nextDiscussion = upcoming.minByOrNull { it.date })
+            val overview = ClubOverview(
+                club = club,
+                members = club.membersByRole(),
+                activeSession = club.activeSession?.toTimeline()
+            )
+            Bark.i("Loaded club details (Name: ${club.name}, Members: ${overview.members.size}, Active: ${club.activeSession != null}, Discussions: ${club.activeSession?.discussions?.size ?: 0})")
+            overview
         }.onFailure { error ->
             Bark.e("Failed to fetch club details (Club ID: $clubId). User will see error state.", error)
         }
+    }
+
+    /** Sorts the discussions by date; the next one is the first that hasn't started yet. */
+    private fun Session.toTimeline(): SessionTimeline {
+        val now = now().toLocalDateTime(TimeZone.currentSystemDefault())
+        val sortedDiscussions = discussions.sortedBy { it.date }
+        return SessionTimeline(
+            session = copy(discussions = sortedDiscussions),
+            nextDiscussionId = sortedDiscussions.firstOrNull { it.date > now }?.id
+        )
     }
 }

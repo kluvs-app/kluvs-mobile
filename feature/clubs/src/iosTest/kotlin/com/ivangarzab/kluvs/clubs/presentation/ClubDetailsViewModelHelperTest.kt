@@ -6,9 +6,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
@@ -93,8 +91,6 @@ class ClubDetailsViewModelHelperTest {
 
         // Create real use cases with mocked repositories
         val getClubDetails = GetClubDetailsUseCase(clubRepository)
-        val getActiveSession = GetActiveSessionUseCase(clubRepository)
-        val getClubMembers = GetClubMembersUseCase(clubRepository)
         val getCurrentMember = GetCurrentMemberUseCase(memberRepository)
         // Nobody signed in, so loads skip the member lookup
         val authRepository = mock<AuthRepository>()
@@ -103,7 +99,7 @@ class ClubDetailsViewModelHelperTest {
 
         // Create real ViewModel with real use cases
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers,
+            getClubDetails,
             getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
             getCurrentMember = getCurrentMember, getSignedInUserId = getSignedInUserId,
             searchBooksUseCase = SearchBooksUseCase(bookRepository),

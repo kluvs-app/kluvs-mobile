@@ -11,4 +11,8 @@ data class SessionTimeline(
     /** The session, with [Session.discussions] sorted by date. */
     val session: Session,
     val nextDiscussionId: String?
-)
+) {
+    /** The discussion [nextDiscussionId] points to. */
+    val nextDiscussion: Discussion?
+        get() = session.discussions.find { it.id == nextDiscussionId }
+}

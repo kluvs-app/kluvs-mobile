@@ -2,7 +2,6 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.clubs.domain.CreateDiscussionUseCase
@@ -11,12 +10,10 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
@@ -52,8 +49,6 @@ import kotlin.time.TimeSource
  */
 class ClubDetailsViewModel(
     private val getClubDetails: GetClubDetailsUseCase,
-    private val getActiveSession: GetActiveSessionUseCase,
-    private val getClubMembers: GetClubMembersUseCase,
     private val getAvatarUrl: GetAvatarUrlUseCase,
     private val getCurrentMember: GetCurrentMemberUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
@@ -134,19 +129,17 @@ class ClubDetailsViewModel(
 
             val loadStart = TimeSource.Monotonic.markNow()
 
-            // Launch all UseCase calls in parallel
-            val deferredDetails = async { getClubDetails(clubId, forceRefresh) }
-            val deferredSession = async { getActiveSession(clubId, forceRefresh) }
-            val deferredMembers = async { getClubMembers(clubId, forceRefresh) }
+            // Launch both UseCase calls in parallel
+            val deferredOverview = async { getClubDetails(clubId, forceRefresh) }
             // Independent of the club roster fetch above on purpose — see
             // GetCurrentMemberUseCase's doc for why this can't just be read off `members`.
             val deferredMe = getSignedInUserId()?.let { uid -> async { getCurrentMember(uid, forceRefresh) } }
 
-            // Await all results
-            val detailsResult = deferredDetails.await().map { it.toClubDetails() }
-            val sessionResult = deferredSession.await().map { it?.toActiveSessionDetails() }
-            val membersResult = deferredMembers.await().map { members ->
-                members.map { it.toMemberListItemInfo(getAvatarUrl::invoke) }
+            val overviewResult = deferredOverview.await()
+            val detailsResult = overviewResult.map { it.toClubDetails() }
+            val sessionResult = overviewResult.map { it.activeSession?.toActiveSessionDetails() }
+            val membersResult = overviewResult.map { overview ->
+                overview.members.map { it.toMemberListItemInfo(getAvatarUrl::invoke) }
             }
 
             // Own progress depends on the session being known; failures are
@@ -160,17 +153,7 @@ class ClubDetailsViewModel(
             val me = deferredMe?.await()?.getOrNull()
             val currentMemberId = me?.id
 
-            // Aggregate errors
-            val errors = listOfNotNull(
-                detailsResult.exceptionOrNull()?.toDisplayError(),
-                sessionResult.exceptionOrNull()?.toDisplayError(),
-                membersResult.exceptionOrNull()?.toDisplayError()
-            )
-            val error = when {
-                errors.isEmpty() -> null
-                errors.distinct().size == 1 -> errors.first() // All errors are identical
-                else -> DisplayError("Multiple things went wrong. Please try again.")
-            }
+            val error = overviewResult.exceptionOrNull()?.toDisplayError()
             error?.let { e ->
                 Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
             } ?: Bark.i("Successfully loaded club details (ID: $clubId)")
@@ -185,8 +168,8 @@ class ClubDetailsViewModel(
             val role = currentMemberId?.let { id -> members.find { it.memberId == id }?.role }
                 ?: me?.clubs?.find { it.id == clubId }?.role
 
-            // Update state with all results. When keeping content, each piece only changes if its
-            // fetch succeeded (a successful "no active session" is still a change).
+            // Update state with all results. When keeping content, nothing changes unless the fetch
+            // succeeded (a successful "no active session" is still a change).
             updateState {
                 it.copy(
                     isLoading = false,

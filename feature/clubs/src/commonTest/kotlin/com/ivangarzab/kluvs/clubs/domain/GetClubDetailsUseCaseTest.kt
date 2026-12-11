@@ -3,7 +3,10 @@ package com.ivangarzab.kluvs.clubs.domain
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubMember
 import com.ivangarzab.kluvs.model.Discussion
+import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
@@ -11,12 +14,19 @@ import dev.mokkery.mock
 import dev.mokkery.verifySuspend
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
 
+@OptIn(ExperimentalTime::class)
 class GetClubDetailsUseCaseTest {
 
     private lateinit var clubRepository: ClubRepository
@@ -46,7 +56,7 @@ class GetClubDetailsUseCaseTest {
     )
 
     @Test
-    fun `returns the club with no next discussion when it has no active session`() = runTest {
+    fun `returns the club with no active session when it has none`() = runTest {
         val club = Club(id = clubId, name = "Test Club")
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
 
@@ -54,12 +64,45 @@ class GetClubDetailsUseCaseTest {
 
         assertTrue(result.isSuccess)
         assertEquals(club, result.getOrNull()?.club)
-        assertNull(result.getOrNull()?.nextDiscussion)
+        assertNull(result.getOrNull()?.activeSession)
         verifySuspend { clubRepository.getClub(clubId) }
     }
 
     @Test
-    fun `next discussion is the earliest one that hasn't started`() = runTest {
+    fun `sorts members by role`() = runTest {
+        val club = Club(
+            id = clubId,
+            name = "Test Club",
+            members = listOf(
+                ClubMember(role = Role.MEMBER, member = Member(id = "member", name = "Member")),
+                ClubMember(role = Role.OWNER, member = Member(id = "owner", name = "Owner")),
+                ClubMember(role = Role.ADMIN, member = Member(id = "admin", name = "Admin"))
+            )
+        )
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
+
+        val result = useCase(clubId)
+
+        assertEquals(listOf("owner", "admin", "member"), result.getOrNull()?.members?.map { it.member.id })
+    }
+
+    @Test
+    fun `sorts discussions chronologically`() = runTest {
+        val third = discussion("third", LocalDateTime(2026, 3, 1, 19, 0))
+        val first = discussion("first", LocalDateTime(2026, 1, 15, 19, 0))
+        val second = discussion("second", LocalDateTime(2026, 2, 1, 19, 0))
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(clubWith(third, first, second))
+
+        val result = useCase(clubId)
+
+        assertEquals(
+            listOf("first", "second", "third"),
+            result.getOrNull()?.activeSession?.session?.discussions?.map { it.id }
+        )
+    }
+
+    @Test
+    fun `next discussion is the first one that has not started yet`() = runTest {
         val past = discussion("past", LocalDateTime(2024, 1, 1, 19, 0))
         val later = discussion("later", LocalDateTime(2099, 7, 1, 19, 0))
         val sooner = discussion("sooner", LocalDateTime(2099, 6, 1, 19, 0))
@@ -67,18 +110,33 @@ class GetClubDetailsUseCaseTest {
 
         val result = useCase(clubId)
 
-        assertEquals("sooner", result.getOrNull()?.nextDiscussion?.id)
+        assertEquals("sooner", result.getOrNull()?.activeSession?.nextDiscussionId)
+        assertEquals("sooner", result.getOrNull()?.activeSession?.nextDiscussion?.id)
+    }
+
+    @Test
+    fun `a discussion later today is next and one earlier today is past`() = runTest {
+        val now = Clock.System.now()
+        val earlierToday = discussion("earlier", (now - 1.minutes).toLocalDateTime(TimeZone.currentSystemDefault()))
+        val laterToday = discussion("later", (now + 1.hours).toLocalDateTime(TimeZone.currentSystemDefault()))
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(clubWith(laterToday, earlierToday))
+
+        val result = useCase(clubId)
+
+        assertEquals("later", result.getOrNull()?.activeSession?.nextDiscussionId)
     }
 
     @Test
     fun `no next discussion when every discussion has passed`() = runTest {
-        val past = discussion("past", LocalDateTime(2024, 1, 1, 19, 0))
-        everySuspend { clubRepository.getClub(clubId) } returns Result.success(clubWith(past))
+        val first = discussion("first", LocalDateTime(2024, 1, 1, 19, 0))
+        val second = discussion("second", LocalDateTime(2024, 2, 1, 19, 0))
+        everySuspend { clubRepository.getClub(clubId) } returns Result.success(clubWith(first, second))
 
         val result = useCase(clubId)
 
         assertTrue(result.isSuccess)
-        assertNull(result.getOrNull()?.nextDiscussion)
+        assertNull(result.getOrNull()?.activeSession?.nextDiscussionId)
+        assertNull(result.getOrNull()?.activeSession?.nextDiscussion)
     }
 
     @Test

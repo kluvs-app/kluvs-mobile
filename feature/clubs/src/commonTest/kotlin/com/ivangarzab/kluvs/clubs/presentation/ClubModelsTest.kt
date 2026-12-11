@@ -62,7 +62,7 @@ class ClubModelsTest {
             activeSession = session(listOf(next))
         )
 
-        val details = ClubOverview(club, nextDiscussion = next).toClubDetails()
+        val details = ClubOverview(club, members = emptyList(), activeSession = SessionTimeline(club.activeSession!!, nextDiscussionId = next.id)).toClubDetails()
 
         assertEquals("club-1", details.clubId)
         assertEquals("Test Club", details.clubName)
@@ -81,14 +81,14 @@ class ClubModelsTest {
         val next = discussion("d1", LocalDateTime(2099, 12, 31, 19, 0))
         val club = Club(id = "club-1", name = "Test Club", activeSession = session(listOf(next)))
 
-        val details = ClubOverview(club, nextDiscussion = next).toClubDetails()
+        val details = ClubOverview(club, members = emptyList(), activeSession = SessionTimeline(club.activeSession!!, nextDiscussionId = next.id)).toClubDetails()
 
         assertEquals("TBD...", details.nextDiscussion?.location)
     }
 
     @Test
     fun `toClubDetails has no book or discussion and zero members for a bare club`() {
-        val details = ClubOverview(Club(id = "club-1", name = "Empty Club"), nextDiscussion = null).toClubDetails()
+        val details = ClubOverview(Club(id = "club-1", name = "Empty Club"), members = emptyList(), activeSession = null).toClubDetails()
 
         assertEquals(0, details.memberCount)
         assertNull(details.foundedYear)

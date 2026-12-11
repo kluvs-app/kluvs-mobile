@@ -171,7 +171,7 @@ fun ClubOverview.toClubDetails(): ClubDetails = ClubDetails(
     memberCount = club.members?.size ?: 0,
     foundedYear = club.foundedDate?.year?.toString(),
     currentBook = club.activeSession?.book?.toBookInfo(),
-    nextDiscussion = nextDiscussion?.let {
+    nextDiscussion = activeSession?.nextDiscussion?.let {
         DiscussionInfo(
             title = it.title,
             location = it.location ?: NO_LOCATION,

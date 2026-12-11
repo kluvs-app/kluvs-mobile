@@ -6,9 +6,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
@@ -103,8 +101,6 @@ class ClubDetailsViewModelTest {
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var discussionRepository: DiscussionRepository
     private lateinit var getClubDetails: GetClubDetailsUseCase
-    private lateinit var getActiveSession: GetActiveSessionUseCase
-    private lateinit var getClubMembers: GetClubMembersUseCase
     private lateinit var authRepository: AuthRepository
     private lateinit var getCurrentMember: GetCurrentMemberUseCase
     private lateinit var getSignedInUserId: GetSignedInUserIdUseCase
@@ -156,8 +152,6 @@ class ClubDetailsViewModelTest {
 
         // Use REAL UseCases with mocked repositories
         getClubDetails = GetClubDetailsUseCase(clubRepository)
-        getActiveSession = GetActiveSessionUseCase(clubRepository)
-        getClubMembers = GetClubMembersUseCase(clubRepository)
         authRepository = mock<AuthRepository>()
         every { authRepository.currentUser } returns MutableStateFlow(
             User(id = "u1", email = null, displayName = null, avatarUrl = null, provider = AuthProvider.EMAIL)
@@ -186,7 +180,7 @@ class ClubDetailsViewModelTest {
         toggleSessionParticipationUseCase = ToggleSessionParticipationUseCase(sessionRepository)
 
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers, GetAvatarUrlUseCase(avatarRepository),
+            getClubDetails, GetAvatarUrlUseCase(avatarRepository),
             getCurrentMember, getSignedInUserId, searchBooksUseCase, registerBookUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
@@ -435,8 +429,8 @@ class ClubDetailsViewModelTest {
         viewModel.load(clubId)
         response.complete(Result.success(club))
 
-        // One load reads the club three times: details, active session and members
-        verifySuspend(VerifyMode.exactly(3)) { clubRepository.getClub(clubId) }
+        // One load reads the club once
+        verifySuspend(VerifyMode.exactly(1)) { clubRepository.getClub(clubId) }
     }
 
     @Test
