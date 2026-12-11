@@ -4,7 +4,6 @@ import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.CompleteIdentityLinkUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
 import com.ivangarzab.kluvs.settings.domain.GetAccountEmailUseCase
-import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
 import com.ivangarzab.kluvs.settings.domain.GetIdentityLinkUrlUseCase
 import com.ivangarzab.kluvs.settings.domain.GetSignInMethodsUseCase
 import com.ivangarzab.kluvs.settings.domain.LinkAppleIdentityUseCase
@@ -20,7 +19,6 @@ import org.koin.core.module.dsl.factoryOf
 import org.koin.dsl.module
 
 val settingsFeatureModule = module {
-    factoryOf(::GetEditableProfileUseCase)
     factoryOf(::UpdateUserProfileUseCase)
     factoryOf(::UpdateAvatarUseCase)
     factoryOf(::ChangePasswordUseCase)

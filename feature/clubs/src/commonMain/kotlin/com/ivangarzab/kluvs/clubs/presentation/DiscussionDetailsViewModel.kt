@@ -9,7 +9,6 @@ import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
@@ -23,6 +22,7 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
 import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
 import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse
@@ -39,7 +39,7 @@ import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
+import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -91,7 +91,6 @@ class DiscussionDetailsViewModel(
     private val setReady: SetReadyUseCase,
     private val clearReady: ClearReadyUseCase,
     private val getAvatarUrl: GetAvatarUrlUseCase,
-    private val formatDateTime: FormatDateTimeUseCase,
     private val shouldPromptForNotifications: ShouldPromptForNotificationsUseCase,
     private val snoozeNotificationPrompt: SnoozeNotificationPromptUseCase,
     private val recordNotificationPermissionAnswer: RecordNotificationPermissionAnswerUseCase,
@@ -192,7 +191,7 @@ class DiscussionDetailsViewModel(
             getClubMembers.cached(detail.clubId).orEmpty()
         } else {
             getClubMembers(detail.clubId).getOrNull().orEmpty()
-        }
+        }.map { it.toMemberListItemInfo(getAvatarUrl::invoke) }
         val userId = getSignedInUserId()
         val loaded = LoadedDiscussion(
             role = detail.myRole,
@@ -710,7 +709,7 @@ class DiscussionDetailsViewModel(
         return DiscussionHeaderInfo(
             discussionId = id,
             title = title,
-            formattedDate = formatDateTime(date, DateTimeFormat.FULL),
+            formattedDate = date.toDisplayText(DateTimeFormat.FULL),
             rawDate = date,
             location = location?.takeIf { it.isNotBlank() },
             bookTitle = bookTitle,

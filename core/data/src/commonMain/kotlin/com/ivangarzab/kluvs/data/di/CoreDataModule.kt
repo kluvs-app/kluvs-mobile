@@ -1,8 +1,12 @@
 package com.ivangarzab.kluvs.data.di
 
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
 import com.ivangarzab.kluvs.data.local.source.BookEnrichmentLocalDataSource
@@ -300,6 +304,10 @@ val coreDataModule = module {
     factory<SearchBooksUseCase> { SearchBooksUseCase(get<BookRepository>()) }
     factory<RegisterBookUseCase> { RegisterBookUseCase(get<BookRepository>()) }
     factory<ObserveThemePreferenceUseCase> { ObserveThemePreferenceUseCase(get<ThemeRepository>()) }
+    factory<GetSessionProgressUseCase> { GetSessionProgressUseCase(get<ProgressRepository>()) }
+    factory<SaveProgressUseCase> { SaveProgressUseCase(get<ProgressRepository>()) }
+    factory<GetAvatarUrlUseCase> { GetAvatarUrlUseCase(get<AvatarRepository>()) }
+    factory<GetMemberProfileUseCase> { GetMemberProfileUseCase(get<MemberRepository>()) }
 
     // Use Cases for the app shell
     factory<CheckUpdateRequiredUseCase> {

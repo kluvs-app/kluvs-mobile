@@ -1,9 +1,6 @@
 package com.ivangarzab.kluvs.clubs.domain
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.clubs.presentation.ClubListItem
-import com.ivangarzab.kluvs.clubs.presentation.MemberAvatarInfo
-import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.model.Club
@@ -14,10 +11,10 @@ import kotlin.time.ExperimentalTime
 /**
  * UseCase for fetching the current user's [Club] list for the clubs list screen.
  *
- * Extracts the lightweight club list from the Member model, then enriches each
- * row in parallel with its active-session book title and member avatars
- * (mirrors web's `ClubsPage` per-club detail fetch). A row's enrichment failing
- * is non-fatal — it just falls back to name + role only.
+ * Extracts the lightweight club list from the Member model, then replaces each
+ * club in parallel with its full fetch (active session and members), keeping the
+ * member's [Club.role] (mirrors web's `ClubsPage` per-club detail fetch). A club's
+ * fetch failing is non-fatal — it just stays the lightweight club (name + role).
  *
  * The resulting list keeps the order of `member.clubs` as returned by the backend
  * (soonest upcoming discussion first, then alphabetically by club name) — no
@@ -25,59 +22,44 @@ import kotlin.time.ExperimentalTime
  *
  * @param memberRepository Repository for member data
  * @param clubRepository Repository for per-club detail data
- * @param avatarRepository Repository for avatar URL resolution
  */
 @OptIn(ExperimentalTime::class)
 class GetMemberClubsUseCase(
     private val memberRepository: MemberRepository,
-    private val clubRepository: ClubRepository,
-    private val avatarRepository: AvatarRepository
+    private val clubRepository: ClubRepository
 ) {
     /**
      * Fetches all clubs for a member by their user ID.
      *
      * @param userId The auth user ID to look up
-     * @param forceRefresh If true, bypasses cache for each club's row enrichment
+     * @param forceRefresh If true, bypasses cache for each club's full fetch
      *        (e.g. pull-to-refresh) — the member fetch itself is always force-refreshed
      *        regardless (see below)
-     * @return Result containing list of [com.ivangarzab.kluvs.clubs.presentation.ClubListItem], or error if failed
+     * @return Result containing the member's [Club]s, or error if failed
      */
-    suspend operator fun invoke(userId: String, forceRefresh: Boolean = false): Result<List<ClubListItem>> {
+    suspend operator fun invoke(userId: String, forceRefresh: Boolean = false): Result<List<Club>> {
         Bark.d("Fetching member clubs (User ID: $userId)")
         // Force-refresh: a cached Member's embedded clubs[].role can go stale after a role
         // change, silently hiding admin/owner actions (e.g. kebab menus) until the cache
         // TTL expires. Role correctness matters more than a cache hit here.
         return memberRepository.getMemberByUserId(userId, forceRefresh = true).map { member ->
             val clubs = member.clubs ?: emptyList()
-            val clubItems = coroutineScope {
-                clubs.map { club -> async { enrichClubListItem(club, forceRefresh) } }.map { it.await() }
+            val fullClubs = coroutineScope {
+                clubs.map { club -> async { fetchFullClub(club, forceRefresh) } }.map { it.await() }
             }
-            Bark.i("Loaded member clubs (Count: ${clubItems.size})")
-            clubItems
+            Bark.i("Loaded member clubs (Count: ${fullClubs.size})")
+            fullClubs
         }.onFailure { error ->
             Bark.e("Failed to fetch member clubs (User ID: $userId) and nothing was cached to fall back on.", error)
         }
     }
 
-    private suspend fun enrichClubListItem(club: Club, forceRefresh: Boolean): ClubListItem {
+    private suspend fun fetchFullClub(club: Club, forceRefresh: Boolean): Club {
         val fullClub = clubRepository.getClub(club.id, forceRefresh = forceRefresh).getOrElse {
-            Bark.d("Failed to enrich club row (Club ID: ${club.id}); falling back to name + role only")
-            null
+            Bark.d("Failed to fetch full club (Club ID: ${club.id}); falling back to name + role only")
+            return club
         }
-        return ClubListItem(
-            id = club.id,
-            name = club.name,
-            role = club.role,
-            bookTitle = fullClub?.activeSession?.book?.title,
-            bookCoverUrl = fullClub?.activeSession?.book?.imageUrl,
-            memberAvatarUrls = fullClub?.members.orEmpty().map { clubMember ->
-                MemberAvatarInfo(
-                    memberId = clubMember.member.id,
-                    name = clubMember.member.name,
-                    avatarUrl = avatarRepository.getAvatarUrl(clubMember.member.avatarPath)
-                )
-            },
-            memberCount = fullClub?.members?.size ?: 0
-        )
+        // A standalone club fetch has no role: it's the member's, from their club list
+        return fullClub.copy(role = club.role)
     }
 }

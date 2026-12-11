@@ -5,9 +5,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class FormatDateTimeUseCaseTest {
-
-    private val useCase = FormatDateTimeUseCase()
+class DateTimeFormattingTest {
 
     @Test
     fun `FULL format returns complete date and time`() {
@@ -15,7 +13,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 19, 0, 0) // Feb 12, 2025 at 7:00 PM
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.FULL)
+        val result = dateTime.toDisplayText(DateTimeFormat.FULL)
 
         // Then
         assertEquals("February 12, 2025 at 7:00 PM", result)
@@ -27,7 +25,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 19, 0, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.DATE_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.DATE_ONLY)
 
         // Then
         assertEquals("February 12, 2025", result)
@@ -39,7 +37,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 19, 0, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.TIME_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.TIME_ONLY)
 
         // Then
         assertEquals("7:00 PM", result)
@@ -51,7 +49,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 19, 0, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.YEAR_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.YEAR_ONLY)
 
         // Then
         assertEquals("2025", result)
@@ -63,7 +61,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 0, 0, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.TIME_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.TIME_ONLY)
 
         // Then
         assertEquals("12:00 AM", result)
@@ -75,7 +73,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 12, 0, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.TIME_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.TIME_ONLY)
 
         // Then
         assertEquals("12:00 PM", result)
@@ -87,7 +85,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 9, 30, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.TIME_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.TIME_ONLY)
 
         // Then
         assertEquals("9:30 AM", result)
@@ -99,7 +97,7 @@ class FormatDateTimeUseCaseTest {
         val dateTime = LocalDateTime(2025, 2, 12, 15, 45, 0)
 
         // When
-        val result = useCase(dateTime, DateTimeFormat.TIME_ONLY)
+        val result = dateTime.toDisplayText(DateTimeFormat.TIME_ONLY)
 
         // Then
         assertEquals("3:45 PM", result)
@@ -119,7 +117,7 @@ class FormatDateTimeUseCaseTest {
             val dateTime = LocalDateTime(2025, monthNum, 1, 12, 0, 0)
 
             // When
-            val result = useCase(dateTime, DateTimeFormat.DATE_ONLY)
+            val result = dateTime.toDisplayText(DateTimeFormat.DATE_ONLY)
 
             // Then
             assertEquals("$monthName 1, 2025", result)

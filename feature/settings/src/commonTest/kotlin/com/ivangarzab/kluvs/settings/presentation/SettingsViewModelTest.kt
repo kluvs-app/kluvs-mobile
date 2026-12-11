@@ -1,5 +1,7 @@
 package com.ivangarzab.kluvs.settings.presentation
 
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
@@ -30,7 +32,6 @@ import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.settings.domain.GetAccountEmailUseCase
-import com.ivangarzab.kluvs.settings.domain.GetEditableProfileUseCase
 import com.ivangarzab.kluvs.settings.domain.GetSignInMethodsUseCase
 import com.ivangarzab.kluvs.settings.domain.ManagesAnyClubUseCase
 import com.ivangarzab.kluvs.settings.domain.SetThemePreferenceUseCase
@@ -130,7 +131,8 @@ class SettingsViewModelTest {
         every { avatarRepository.getAvatarUrl(null) } returns null
 
         viewModel = SettingsViewModel(
-            GetEditableProfileUseCase(memberRepository, avatarRepository),
+            GetMemberProfileUseCase(memberRepository),
+            GetAvatarUrlUseCase(avatarRepository),
             UpdateUserProfileUseCase(memberRepository),
             UpdateAvatarUseCase(avatarRepository, memberRepository),
             ObserveThemePreferenceUseCase(themeRepository),

@@ -14,16 +14,18 @@ discussion, the reading log, and sign-out.
   `onSaveProgress(...)`, `onSignOutDialogConfirmed()`. Its sheets and dialogs are `MeModal`
   cases, opened and closed through the base's `activeModal`.
 - **UseCases** (`domain/`):
-  - `GetCurrentUserProfileUseCase`: profile with formatted join date and avatar URL
-  - `GetUserStatisticsUseCase`: clubs count and books read
-  - `GetOnYourShelfUseCase`: active-session books across clubs plus the next discussion ("Up next")
+  - `GetOnYourShelfUseCase`: the member's current readings (active sessions across clubs, with
+    their own progress) plus the one with the nearest discussion ("Up next")
   - `GetReadingLogUseCase`: the member's reading history
-- **UI models** (`MemberModels.kt`): `UserProfile`, `UserStatistics`, `ShelfItem`, `UpNextItem`.
+- **UI models** (`MemberModels.kt`): `UserProfile`, `UserStatistics`, `ShelfItem`, `UpNextItem`,
+  and the state helpers that build them from domain models (`Member.toUserProfile()`,
+  `ClubReading.toShelfItem()`, …).
 - **`MeViewModelHelper`** (iosMain): iOS bridge, consumed by
   `iosApp/iosApp/Helpers/MeViewModelWrapper.swift`.
 - `memberFeatureModule`: Koin wiring.
 
-Progress saving and sign-out reuse `SaveProgressUseCase` (`:core:presentation`) and
+The profile and statistics come from `GetMemberProfileUseCase`, and progress saving from
+`SaveProgressUseCase` (both `:core:data`). Sign-out reuses
 `SignOutUseCase` (`:core:auth`); sign-out first unregisters the device's push token
 (`UnregisterPushTokenUseCase`, `:core:notifications`).
 

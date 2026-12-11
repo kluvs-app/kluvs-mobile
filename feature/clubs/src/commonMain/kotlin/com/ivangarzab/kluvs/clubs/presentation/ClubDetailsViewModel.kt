@@ -12,17 +12,19 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
-import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
-import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
+import com.ivangarzab.kluvs.presentation.progress.toOwnProgressInfo
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
@@ -52,6 +54,7 @@ class ClubDetailsViewModel(
     private val getClubDetails: GetClubDetailsUseCase,
     private val getActiveSession: GetActiveSessionUseCase,
     private val getClubMembers: GetClubMembersUseCase,
+    private val getAvatarUrl: GetAvatarUrlUseCase,
     private val getCurrentMember: GetCurrentMemberUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
     private val searchBooksUseCase: SearchBooksUseCase,
@@ -140,14 +143,16 @@ class ClubDetailsViewModel(
             val deferredMe = getSignedInUserId()?.let { uid -> async { getCurrentMember(uid, forceRefresh) } }
 
             // Await all results
-            val detailsResult = deferredDetails.await()
-            val sessionResult = deferredSession.await()
-            val membersResult = deferredMembers.await()
+            val detailsResult = deferredDetails.await().map { it.toClubDetails() }
+            val sessionResult = deferredSession.await().map { it?.toActiveSessionDetails() }
+            val membersResult = deferredMembers.await().map { members ->
+                members.map { it.toMemberListItemInfo(getAvatarUrl::invoke) }
+            }
 
             // Own progress depends on the session being known; failures are
             // non-blocking (the progress row simply stays empty, like the web app)
             val ownProgress = sessionResult.getOrNull()?.let { session ->
-                getSessionProgressUseCase(session.sessionId, session.book.pageCount).getOrNull()
+                getSessionProgressUseCase(session.sessionId).getOrNull()?.toOwnProgressInfo(session.book.pageCount)
             }
 
             // Like ownProgress, a failure here is non-blocking — membership-gated actions
@@ -404,18 +409,17 @@ class ClubDetailsViewModel(
                     progressId = currentState.ownProgress?.progressId,
                     bookId = session.bookId,
                     sessionId = session.sessionId,
-                    pageCount = session.book.pageCount,
                     type = type,
                     currentPage = currentPage,
                     percentComplete = percentComplete,
                     markFinished = markFinished
                 )
             )
-                .onSuccess { updated ->
+                .onSuccess { saved ->
                     updateState {
                         it.copy(
                             isOperationInProgress = false,
-                            ownProgress = updated
+                            ownProgress = saved.toOwnProgressInfo(session.book.pageCount)
                         )
                     }
                     send(ScreenEffect.ShowSnackbar.success("Progress updated"))

@@ -18,12 +18,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
-import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
-import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
@@ -57,7 +58,6 @@ import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.SessionMember
 import com.ivangarzab.kluvs.model.UserFacingException
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -134,7 +134,6 @@ class ClubDetailsViewModelTest {
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
     private val navigator = Navigator()
 
-    private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
@@ -156,9 +155,9 @@ class ClubDetailsViewModelTest {
         bookRepository = mock<BookRepository>()
 
         // Use REAL UseCases with mocked repositories
-        getClubDetails = GetClubDetailsUseCase(clubRepository, formatDateTime)
-        getActiveSession = GetActiveSessionUseCase(clubRepository, formatDateTime)
-        getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository)
+        getClubDetails = GetClubDetailsUseCase(clubRepository)
+        getActiveSession = GetActiveSessionUseCase(clubRepository)
+        getClubMembers = GetClubMembersUseCase(clubRepository)
         authRepository = mock<AuthRepository>()
         every { authRepository.currentUser } returns MutableStateFlow(
             User(id = "u1", email = null, displayName = null, avatarUrl = null, provider = AuthProvider.EMAIL)
@@ -187,8 +186,8 @@ class ClubDetailsViewModelTest {
         toggleSessionParticipationUseCase = ToggleSessionParticipationUseCase(sessionRepository)
 
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers, getCurrentMember, getSignedInUserId,
-            searchBooksUseCase, registerBookUseCase,
+            getClubDetails, getActiveSession, getClubMembers, GetAvatarUrlUseCase(avatarRepository),
+            getCurrentMember, getSignedInUserId, searchBooksUseCase, registerBookUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
             updateSessionUseCase, deleteSessionUseCase, createDiscussionUseCase,

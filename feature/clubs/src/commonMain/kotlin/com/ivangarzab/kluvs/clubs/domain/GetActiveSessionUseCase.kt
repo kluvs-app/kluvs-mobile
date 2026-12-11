@@ -1,46 +1,31 @@
 package com.ivangarzab.kluvs.clubs.domain
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.clubs.presentation.ActiveSessionDetails
-import com.ivangarzab.kluvs.clubs.presentation.BookInfo
-import com.ivangarzab.kluvs.clubs.presentation.DiscussionTimelineItemInfo
-import com.ivangarzab.kluvs.clubs.presentation.SessionParticipantInfo
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.model.Club
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
-import com.ivangarzab.kluvs.presentation.util.formatBookYear
+import com.ivangarzab.kluvs.model.SessionTimeline
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock.System.now
 import kotlin.time.ExperimentalTime
 
 /**
- * UseCase for fetching active reading session with discussion timeline for ActiveSessionTab.
- *
- * Transforms domain [Club] model into UI-friendly [ActiveSessionDetails] with:
- * - Book information
- * - Sorted discussions with status indicators (isPast, isNext, isFuture)
- * - Formatted dates
+ * UseCase for fetching a club's active reading session as a timeline for ActiveSessionTab:
+ * its discussions sorted by date, and which one is next.
  *
  * @param clubRepository Repository for club data
- * @param formatDateTime UseCase for formatting dates
  */
 @OptIn(ExperimentalTime::class)
 class GetActiveSessionUseCase(
-    private val clubRepository: ClubRepository,
-    private val formatDateTime: FormatDateTimeUseCase
+    private val clubRepository: ClubRepository
 ) {
     /**
-     * Fetches active session details for the specified club.
-     *
-     * Returns null if the club has no active session.
-     * Discussions are sorted chronologically and marked with status flags.
+     * Fetches the active session timeline for the specified club.
      *
      * @param clubId The ID of the club to retrieve the active session for
-     * @return Result containing [ActiveSessionDetails] if successful, null if no active session, or error if failed
+     * @return Result containing the [SessionTimeline] if successful, null if no active session, or error if failed
      */
-    suspend operator fun invoke(clubId: String, forceRefresh: Boolean = false): Result<ActiveSessionDetails?> {
+    suspend operator fun invoke(clubId: String, forceRefresh: Boolean = false): Result<SessionTimeline?> {
         Bark.d("Fetching active session (Club ID: $clubId)")
         return clubRepository.getClub(clubId, forceRefresh = forceRefresh).map { club: Club ->
             club.activeSession?.let { session ->
@@ -48,45 +33,14 @@ class GetActiveSessionUseCase(
                 val now = now().toLocalDateTime(TimeZone.currentSystemDefault())
                 val sortedDiscussions = session.discussions.sortedBy { it.date }
 
-                // Find the index of the next discussion (first future discussion)
-                // Compare dates only - discussions remain active until the day passes
-                val nextDiscussionIndex = sortedDiscussions.indexOfFirst { it.date.date > now.date }
+                // Same rule as GetClubDetailsUseCase: next is the first discussion that hasn't started yet
+                val nextDiscussion = sortedDiscussions.firstOrNull { it.date > now }
 
-                val details = ActiveSessionDetails(
-                    sessionId = session.id,
-                    book = BookInfo(
-                        title = session.book.title,
-                        author = session.book.author,
-                        year = session.book.year?.let(::formatBookYear),
-                        pageCount = session.book.pageCount,
-                        imageUrl = session.book.imageUrl
-                    ),
-                    bookId = session.book.id,
-                    participants = session.members.map { member ->
-                        SessionParticipantInfo(
-                            memberId = member.memberId,
-                            isReading = member.isReading
-                        )
-                    },
-                    dueDate = session.dueDate?.let { formatDateTime(it, DateTimeFormat.DATE_ONLY) } ?: "No due date",
-                    rawDueDate = session.dueDate,
-                    discussions = sortedDiscussions.mapIndexed { index, discussion ->
-                        DiscussionTimelineItemInfo(
-                            id = discussion.id,
-                            title = discussion.title,
-                            location = discussion.location ?: "TBD...",
-                            date = formatDateTime(discussion.date, DateTimeFormat.FULL),
-                            rawDate = discussion.date,
-                            // If no upcoming discussions (nextDiscussionIndex == -1), all are past
-                            // Otherwise, discussions before the next one are past
-                            isPast = nextDiscussionIndex == -1 || index < nextDiscussionIndex,
-                            // Only mark as next if there IS a next discussion
-                            isNext = nextDiscussionIndex != -1 && index == nextDiscussionIndex
-                        )
-                    }
-                )
                 Bark.i("Loaded active session details (Book: ${session.book.title}, Discussions: ${sortedDiscussions.size})")
-                details
+                SessionTimeline(
+                    session = session.copy(discussions = sortedDiscussions),
+                    nextDiscussionId = nextDiscussion?.id
+                )
             } ?: run {
                 Bark.d("No active session found for club (Club ID: $clubId)")
                 null

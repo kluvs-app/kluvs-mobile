@@ -10,7 +10,6 @@ import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
@@ -24,6 +23,7 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
 import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
 import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
 import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -58,7 +58,6 @@ import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
@@ -206,7 +205,7 @@ class DiscussionDetailsViewModelTest {
     private fun createViewModel() = DiscussionDetailsViewModel(
         getDiscussionDetail = GetDiscussionDetailUseCase(discussionRepository),
         getCachedDiscussionDetail = GetCachedDiscussionDetailUseCase(discussionRepository),
-        getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository),
+        getClubMembers = GetClubMembersUseCase(clubRepository),
         getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
         setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
         clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
@@ -220,8 +219,7 @@ class DiscussionDetailsViewModelTest {
         setReady = SetReadyUseCase(boardRepository),
         clearReady = ClearReadyUseCase(boardRepository),
         getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
-        formatDateTime = FormatDateTimeUseCase(),
-        shouldPromptForNotifications = ShouldPromptForNotificationsUseCase(
+                shouldPromptForNotifications = ShouldPromptForNotificationsUseCase(
             authRepository,
             memberRepository,
             clubRepository,

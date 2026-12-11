@@ -2,17 +2,18 @@ package com.ivangarzab.kluvs.member.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
+import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
-import com.ivangarzab.kluvs.member.domain.GetCurrentUserProfileUseCase
 import com.ivangarzab.kluvs.member.domain.GetOnYourShelfUseCase
 import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
-import com.ivangarzab.kluvs.member.domain.GetUserStatisticsUseCase
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.navigation.Destination
-import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
+import com.ivangarzab.kluvs.presentation.progress.toOwnProgressInfo
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -23,11 +24,11 @@ import kotlin.time.TimeSource
  * The purpose of this ViewModel is to serve the Me screen.
  */
 class MeViewModel(
-    private val getCurrentUserProfile: GetCurrentUserProfileUseCase,
-    private val getUserStatistics: GetUserStatisticsUseCase,
+    private val getMemberProfile: GetMemberProfileUseCase,
     private val getOnYourShelf: GetOnYourShelfUseCase,
     private val getReadingLog: GetReadingLogUseCase,
     private val saveProgressUseCase: SaveProgressUseCase,
+    private val getAvatarUrl: GetAvatarUrlUseCase,
 ) : BaseViewModel<MeState, MeModal>(MeState()) {
 
     private var currentUserId: String? = null
@@ -50,20 +51,17 @@ class MeViewModel(
             }
             val loadStart = TimeSource.Monotonic.markNow()
 
-            // Launch all 3 UseCase calls in parallel
-            val deferredProfile = async { getCurrentUserProfile(userId, forceRefresh) }
-            val deferredStats = async { getUserStatistics(userId, forceRefresh) }
+            // Launch both UseCase calls in parallel
+            val deferredMember = async { getMemberProfile(userId, forceRefresh) }
             val deferredShelf = async { getOnYourShelf(userId, forceRefresh) }
 
             // Await all results
-            val profileResult = deferredProfile.await()
-            val statsResult = deferredStats.await()
+            val memberResult = deferredMember.await()
             val shelfResult = deferredShelf.await()
 
             // Aggregate errors
             val errors = listOfNotNull(
-                profileResult.exceptionOrNull()?.toDisplayError(),
-                statsResult.exceptionOrNull()?.toDisplayError(),
+                memberResult.exceptionOrNull()?.toDisplayError(),
                 shelfResult.exceptionOrNull()?.toDisplayError()
             )
             val error = when {
@@ -81,16 +79,18 @@ class MeViewModel(
 
             // Update state with all results. When keeping content, each piece only changes if
             // its fetch succeeded.
-            val onYourShelf = shelfResult.getOrNull()
+            val member = memberResult.getOrNull()
+            val readings = shelfResult.getOrNull()
             updateState {
                 it.copy(
                     isLoading = false,
                     isRefreshing = false,
                     error = if (hadContent) null else error,
-                    profile = profileResult.getOrNull() ?: if (hadContent) it.profile else null,
-                    statistics = statsResult.getOrNull() ?: if (hadContent) it.statistics else null,
-                    shelf = onYourShelf?.shelf ?: if (hadContent) it.shelf else emptyList(),
-                    upNext = if (onYourShelf != null) onYourShelf.upNext else if (hadContent) it.upNext else null
+                    profile = member?.toUserProfile(getAvatarUrl::invoke) ?: if (hadContent) it.profile else null,
+                    statistics = member?.toUserStatistics() ?: if (hadContent) it.statistics else null,
+                    shelf = readings?.readings?.map { reading -> reading.toShelfItem() }
+                        ?: if (hadContent) it.shelf else emptyList(),
+                    upNext = if (readings != null) readings.upNext?.toUpNextItem() else if (hadContent) it.upNext else null
                 )
             }
             if (hadContent && error != null) send(ScreenEffect.ShowSnackbar.error(error.message))
@@ -128,14 +128,14 @@ class MeViewModel(
                     progressId = item.ownProgress?.progressId,
                     bookId = item.bookId,
                     sessionId = item.sessionId,
-                    pageCount = item.bookPageCount,
                     type = type,
                     currentPage = currentPage,
                     percentComplete = percentComplete,
                     markFinished = markFinished
                 )
             )
-                .onSuccess { updated ->
+                .onSuccess { saved ->
+                    val updated = saved.toOwnProgressInfo(item.bookPageCount)
                     updateState { s ->
                         s.copy(shelf = s.shelf.map { if (it.sessionId == sessionId) it.copy(ownProgress = updated) else it })
                     }
