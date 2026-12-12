@@ -32,15 +32,16 @@ public enum KluvsTheme {
         public static var placeholder: Color { adaptive(dark: .foregroundWarmPlaceholder, light: .foregroundLightPlaceholder) }
         public static var disabled: Color { adaptive(dark: .foregroundWarmDisabled, light: .foregroundLightDisabled) }
 
-        // Brand/status roles don't switch between dark/light — same values on both surfaces.
+        public static var danger: Color { adaptive(dark: .statusDangerDark, light: .statusDangerLight) }
+        public static var dangerSubtle: Color { adaptive(dark: .statusDangerSubtleDark, light: .statusDangerSubtleLight) }
+        public static var success: Color { adaptive(dark: .statusSuccessDark, light: .statusSuccessLight) }
+        public static var successSubtle: Color { adaptive(dark: .statusSuccessSubtleDark, light: .statusSuccessSubtleLight) }
+
+        // Brand and offline roles don't switch between dark/light — same values on both surfaces.
         public static let accent = Color.brandOrange
         public static let onAccent = Color.brandOnPrimary
         public static let secondary = Color.brandGreen
         public static let tertiary = Color.brandBlue
-        public static let danger = Color.statusDanger
-        public static let dangerSubtle = Color.statusDangerSubtle
-        public static let success = Color.statusSuccess
-        public static let successSubtle = Color.statusSuccessSubtle
         public static let offline = Color.statusWine
         public static let onOffline = Color.statusOnWine
 

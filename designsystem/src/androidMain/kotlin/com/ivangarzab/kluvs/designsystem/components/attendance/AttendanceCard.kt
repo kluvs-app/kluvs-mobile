@@ -37,10 +37,6 @@ import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
-import com.ivangarzab.kluvs.designsystem.theme.statusDanger
-import com.ivangarzab.kluvs.designsystem.theme.statusDangerSubtle
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccess
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccessSubtle
 
 /**
  * Attendance card (design-system/docs/attendance.md § 1): a Standard card with two rows split by
@@ -177,9 +173,9 @@ private fun AttendanceStatusChip(option: AttendanceOption) {
 /** Active segment colors from design-system/docs/buttons.md § Status-icon variant. */
 @Composable
 internal fun attendanceTint(option: AttendanceOption): Pair<Color, Color> = when (option) {
-    AttendanceOption.YES -> statusSuccessSubtle to statusSuccess
+    AttendanceOption.YES -> KluvsTheme.colors.successSubtle to KluvsTheme.colors.success
     AttendanceOption.MAYBE -> KluvsTheme.colors.cardAlt to KluvsTheme.colors.content
-    AttendanceOption.NO -> statusDangerSubtle to statusDanger
+    AttendanceOption.NO -> KluvsTheme.colors.dangerSubtle to KluvsTheme.colors.danger
 }
 
 @PreviewLightDark

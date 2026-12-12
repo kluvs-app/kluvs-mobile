@@ -9,7 +9,7 @@ import androidx.compose.ui.graphics.Color
 val brandPrimary = Color(0xFFD16D30)
 val brandPrimaryHover = Color(0xFFB85A22)
 val brandPrimaryLight = Color(0xFFE8944D)
-/** Teal-green — success states, 'joined' indicators. */
+/** Teal-green — the accent in spot illustrations. Not for success; that is [statusSuccessDark]/[statusSuccessLight]. */
 val brandSecondary = Color(0xFF48A480)
 val brandSecondaryHover = Color(0xFF3A8A6A)
 /** Blue-teal — admin role color, info accents. */
@@ -79,18 +79,22 @@ val avatarHuesLight = listOf(
 val avatarStackOverflowBg = foregroundWarmDisabled
 
 // --- Status ---
-/** AA on dark (5.06:1). Known exception on light (3.76:1) — always paired with an "Error:" prefix. */
-val statusDanger = Color(0xFFEF4444)
-val statusDangerHover = Color(0xFFDC2626)
-val statusSuccess = Color(0xFF48A480)
+/** The one red, per theme. Slightly under AA in a few spots on dark, accepted in design-system/docs/colors.md. */
+val statusDangerDark = Color(0xFFDB4A41)
+val statusDangerLight = Color(0xFFB0342D)
+/** The one green, per theme. White on the dark value is 3.21:1: icons only, no white text. */
+val statusSuccessDark = Color(0xFF7A9A48)
+val statusSuccessLight = Color(0xFF4F6B2A)
 /** Deep wine — the offline banner fill. Same on dark and light; a state, never used for danger. */
 val statusWine = Color(0xFF4F000C)
 /** Cream text on [statusWine] (13.5:1). Fixed on both themes — does not invert like foregroundWarmPrimary. */
 val statusOnWine = Color(0xFFF2EDE5)
-/** rgba(72,164,128,0.15) — pressed "yes" segment background in AttendanceControl. */
-val statusSuccessSubtle = Color(0x2648A480)
-/** rgba(239,68,68,0.08) — pressed "no" segment background in AttendanceControl. */
-val statusDangerSubtle = Color(0x14EF4444)
+/** Success at 15% — pressed "yes" segment background in AttendanceControl. */
+val statusSuccessSubtleDark = statusSuccessDark.copy(alpha = 0.15f)
+val statusSuccessSubtleLight = statusSuccessLight.copy(alpha = 0.15f)
+/** Danger at 8% — pressed "no" segment background in AttendanceControl, destructive warning boxes. */
+val statusDangerSubtleDark = statusDangerDark.copy(alpha = 0.08f)
+val statusDangerSubtleLight = statusDangerLight.copy(alpha = 0.08f)
 
 // --- OAuth provider brand colors ---
 val providerDiscordBg = Color(0xFF5865F2)

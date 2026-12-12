@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccess
 
 /**
  * One-shot action rendered as a tiny outlined chip (design-system "Pill Button",
@@ -36,7 +35,7 @@ fun TriggerPill(
     successText: String = text,
     enabled: Boolean = true,
 ) {
-    val tint = if (success) statusSuccess else KluvsTheme.colors.contentMuted
+    val tint = if (success) KluvsTheme.colors.success else KluvsTheme.colors.contentMuted
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))

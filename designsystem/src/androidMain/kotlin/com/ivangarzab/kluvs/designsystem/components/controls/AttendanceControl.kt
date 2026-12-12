@@ -22,10 +22,6 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.statusDanger
-import com.ivangarzab.kluvs.designsystem.theme.statusDangerSubtle
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccess
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccessSubtle
 
 /** Hollow tri-state RSVP option — decoupled from the app's `AttendanceStatus` domain enum. */
 enum class AttendanceOption { YES, MAYBE, NO }
@@ -77,8 +73,8 @@ private fun AttendanceSegment(
     onClick: () -> Unit
 ) {
     val (background, tint) = when {
-        isSelected && option == AttendanceOption.YES -> statusSuccessSubtle to statusSuccess
-        isSelected && option == AttendanceOption.NO -> statusDangerSubtle to statusDanger
+        isSelected && option == AttendanceOption.YES -> KluvsTheme.colors.successSubtle to KluvsTheme.colors.success
+        isSelected && option == AttendanceOption.NO -> KluvsTheme.colors.dangerSubtle to KluvsTheme.colors.danger
         isSelected -> KluvsTheme.colors.cardAlt to KluvsTheme.colors.content
         else -> KluvsTheme.colors.card to KluvsTheme.colors.contentMuted
     }

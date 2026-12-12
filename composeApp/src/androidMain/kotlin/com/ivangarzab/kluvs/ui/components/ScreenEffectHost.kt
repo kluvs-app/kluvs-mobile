@@ -4,8 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalResources
 import com.ivangarzab.kluvs.R
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbarVisuals
-import com.ivangarzab.kluvs.designsystem.components.SnackbarVariant
+import com.ivangarzab.kluvs.designsystem.components.Snackbar
 import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
@@ -32,7 +31,7 @@ fun ScreenEffectHost(effects: Flow<ScreenEffect>) {
                         is SnackbarMessage.Notice -> resources.getString(m.key.stringRes)
                     }
                     snackbars.show(
-                        KluvsSnackbarVisuals(message = message, variant = effect.tone.variant)
+                        Snackbar.Visuals(message = message, variant = effect.tone.variant)
                     )
                 }
             }
@@ -55,8 +54,8 @@ private val NoticeKey.stringRes: Int
         NoticeKey.AUTH_UNEXPECTED_ERROR -> R.string.error_unexpected
     }
 
-private val SnackbarTone.variant: SnackbarVariant
+private val SnackbarTone.variant: Snackbar.Variant
     get() = when (this) {
-        SnackbarTone.SUCCESS -> SnackbarVariant.SUCCESS
-        SnackbarTone.DANGER -> SnackbarVariant.DANGER
+        SnackbarTone.SUCCESS -> Snackbar.Variant.SUCCESS
+        SnackbarTone.DANGER -> Snackbar.Variant.DANGER
     }
