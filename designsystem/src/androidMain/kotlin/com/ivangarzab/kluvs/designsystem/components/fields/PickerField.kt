@@ -4,11 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,17 +36,14 @@ fun PickerField(
     enabled: Boolean = true,
 ) {
     Box(modifier = modifier) {
-        OutlinedTextField(
+        OutlinedFieldBox(
             value = value,
             onValueChange = {},
-            modifier = Modifier.fillMaxWidth(),
             enabled = enabled,
             readOnly = true,
-            label = { Text(label) },
+            label = label,
             isError = error != null,
-            supportingText = (error ?: helperText)?.let { { Text(it) } },
-            singleLine = true,
-            shape = RoundedCornerShape(8.dp),
+            supportingText = error ?: helperText,
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color.Transparent,
                 unfocusedContainerColor = Color.Transparent,

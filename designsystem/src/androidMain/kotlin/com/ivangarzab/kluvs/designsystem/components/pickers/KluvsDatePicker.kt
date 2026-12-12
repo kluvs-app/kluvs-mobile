@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
+import com.ivangarzab.kluvs.designsystem.components.modals.dialogWidth
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /**
@@ -79,7 +80,9 @@ private fun KluvsDatePickerContent(
     val dividerColor = KluvsTheme.colors.divider
 
     Column(
-        modifier = Modifier.background(containerColor, RoundedCornerShape(16.dp)),
+        modifier = Modifier
+            .dialogWidth()
+            .background(containerColor, RoundedCornerShape(16.dp)),
     ) {
         Text(
             text = "SELECT DATE",

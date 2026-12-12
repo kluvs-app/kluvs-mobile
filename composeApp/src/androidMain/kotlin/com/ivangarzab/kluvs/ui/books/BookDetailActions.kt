@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.ui.books
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,9 +33,11 @@ fun BookDetailActions(
     if (!isRegistered) return
 
     Row(
-        modifier = modifier,
+        // The like pill's touch area is 6 wider than its circle on each side: keep the circle on the
+        // margin and 10 from the dropdown
+        modifier = modifier.offset(x = (-6).dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         TogglePill(
             checked = isLiked,

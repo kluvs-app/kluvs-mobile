@@ -236,6 +236,7 @@ fun ClubsScreenContent(
                     if (pagerState.currentPage < tabPositions.size) {
                         TabRowDefaults.SecondaryIndicator(
                             modifier = Modifier.tabIndicatorOffset(tabPositions[pagerState.currentPage]),
+                            height = 2.dp, // component.tab-strip.indicator-height
                             color = KluvsTheme.colors.accent
                         )
                     }

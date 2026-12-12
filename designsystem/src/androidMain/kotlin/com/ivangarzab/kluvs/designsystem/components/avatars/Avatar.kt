@@ -92,7 +92,7 @@ fun Avatar(
                     .background(color = backgroundColor),
                 contentAlignment = Alignment.Center
             ) {
-                val initialsFontSize = (size.value * 0.3f).sp
+                val initialsFontSize = (size.value * 0.4f).sp // component.avatar.initials-ratio
                 Text(
                     text = initialsOf(name),
                     color = textColor,

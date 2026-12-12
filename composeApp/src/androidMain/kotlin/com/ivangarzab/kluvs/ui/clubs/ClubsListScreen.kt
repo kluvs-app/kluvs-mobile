@@ -115,7 +115,7 @@ fun ClubsListScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(16.dp),
                     containerColor = brandPrimary,
                     contentColor = brandOnPrimary
                 ) {

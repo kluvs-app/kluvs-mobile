@@ -106,7 +106,6 @@ fun AttendanceCard(
                 AvatarStack(
                     members = attendees.stackOrder().map { AvatarStackMember(it.id, it.name, it.avatarUrl) },
                     size = 24.dp, // component.attendance.stack-avatar: md
-                    ringColor = KluvsTheme.colors.card,
                 )
                 Spacer(Modifier.width(8.dp))
                 AttendanceCountText(attendees = attendees, isPast = isPast, modifier = Modifier.weight(1f))

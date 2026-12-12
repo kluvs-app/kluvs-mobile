@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -17,6 +18,9 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+
+/** `component.dialog.min-width` / `.max-width` */
+internal fun Modifier.dialogWidth(): Modifier = widthIn(min = 280.dp, max = 560.dp)
 
 /**
  * Centered confirm/cancel dialog — design-system "Modal", centered-dialog form (see
@@ -82,7 +86,9 @@ private fun ConfirmationDialogContent(
     val dividerColor = KluvsTheme.colors.divider
 
     Column(
-        modifier = Modifier.background(containerColor, RoundedCornerShape(16.dp)),
+        modifier = Modifier
+            .dialogWidth()
+            .background(containerColor, RoundedCornerShape(16.dp)),
     ) {
         // Header — eyebrow label, border-bottom.
         Text(
@@ -111,7 +117,7 @@ private fun ConfirmationDialogContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             TextButton(

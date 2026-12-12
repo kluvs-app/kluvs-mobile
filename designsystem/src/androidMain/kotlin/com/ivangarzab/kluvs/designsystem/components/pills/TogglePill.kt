@@ -12,6 +12,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,15 +47,20 @@ fun TogglePill(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val tint = if (checked) KluvsTheme.colors.accent else KluvsTheme.colors.contentMuted
-    val borderColor = if (checked) KluvsTheme.colors.accent else KluvsTheme.colors.divider
+    val tint = when {
+        !enabled -> KluvsTheme.colors.disabled
+        checked -> KluvsTheme.colors.accent
+        else -> KluvsTheme.colors.contentMuted
+    }
+    val borderColor = if (enabled && checked) KluvsTheme.colors.accent else KluvsTheme.colors.divider
 
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize() // component.toggle-pill.touch-target (48) around the 36 circle
             .size(36.dp)
+            .clip(CircleShape)
             .border(1.dp, borderColor, CircleShape)
-            .clickable(enabled = enabled, onClick = onToggle)
-            .alpha(if (enabled) 1f else 0.4f),
+            .clickable(enabled = enabled, onClick = onToggle),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

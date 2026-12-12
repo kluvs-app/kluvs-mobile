@@ -78,7 +78,7 @@ fun AuthFormContent(
                 ),
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             SocialButton(
                 text = stringResource(R.string.continue_with_discord),
@@ -89,7 +89,7 @@ fun AuthFormContent(
                 onClick = { onOAuthSignIn(AuthProvider.DISCORD) }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             SocialButton(
                 text = stringResource(R.string.continue_with_google),
@@ -100,7 +100,7 @@ fun AuthFormContent(
                 onClick = { onOAuthSignIn(AuthProvider.GOOGLE) }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             TextDivider(
                 text = stringResource(R.string.or_continue_with_email).uppercase(),

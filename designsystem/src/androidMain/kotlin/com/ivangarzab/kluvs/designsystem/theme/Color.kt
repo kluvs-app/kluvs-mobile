@@ -75,8 +75,8 @@ val avatarHuesLight = listOf(
     Color(0xFFF1EBE6), Color(0xFFF5E8DF), Color(0xFFF9E6D5), Color(0xFFEBE8D8),
     Color(0xFFF6E2DD), Color(0xFFEFE4D6), Color(0xFFEFE1D2), Color(0xFFF2E1DC),
 )
-/** Overflow-chip background for [AvatarStack] — matches web's hardcoded OVERFLOW_BG. */
-val avatarStackOverflowBg = foregroundWarmDisabled
+/** Fill of the "+N" chip in an avatar stack on light (`component.avatar-stack.light-surface`). */
+val lightAvatarOverflow = Color(0xFFF5F5F5)
 
 // --- Status ---
 /** The one red, per theme. Slightly under AA in a few spots on dark, accepted in design-system/docs/colors.md. */

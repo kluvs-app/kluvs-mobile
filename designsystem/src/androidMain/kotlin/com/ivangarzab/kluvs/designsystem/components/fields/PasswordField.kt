@@ -2,13 +2,9 @@ package com.ivangarzab.kluvs.designsystem.components.fields
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -52,15 +48,14 @@ fun PasswordField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
     var revealed by remember { mutableStateOf(false) }
-    OutlinedTextField(
+    OutlinedFieldBox(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier,
         enabled = enabled,
-        label = { Text(label) },
+        label = label,
         isError = error != null,
-        supportingText = (error ?: helperText)?.let { { Text(it) } },
-        singleLine = true,
+        supportingText = error ?: helperText,
         visualTransformation = if (revealed) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
             IconButton(
@@ -73,7 +68,6 @@ fun PasswordField(
         },
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        shape = RoundedCornerShape(8.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = KluvsTheme.colors.card,
             unfocusedContainerColor = KluvsTheme.colors.card,

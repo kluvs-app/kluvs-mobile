@@ -1,17 +1,14 @@
 package com.ivangarzab.kluvs.designsystem.components.avatars
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.runtime.Composable
@@ -29,9 +26,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -40,7 +35,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.avatarStackOverflowBg
+import kotlin.math.roundToInt
 
 /** Minimal member shape [AvatarStack] needs — decoupled from any specific UI model. */
 data class AvatarStackMember(
@@ -50,9 +45,9 @@ data class AvatarStackMember(
 )
 
 /**
- * Overlapping row of avatars with a "+N" overflow chip. Mirrors web's `AvatarStack`:
- * first avatar on top, -8px overlap (at 24dp size), up to 3 shown, ring matching the
- * surrounding surface.
+ * Overlapping row of avatars with a "+N" overflow chip (design-system/docs/avatars.md § Avatar
+ * Stack). First avatar on top, 8dp overlap and a 1dp transparent ring at every size, up to
+ * [max] shown.
  */
 @Composable
 fun AvatarStack(
@@ -60,13 +55,12 @@ fun AvatarStack(
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
     max: Int = 3,
-    ringColor: Color = KluvsTheme.colors.background,
 ) {
     val shown = members.take(max)
     val extra = members.size - shown.size
-    val overlap = size / 3f // ~ -8px at 24dp per design-system spec
+    val step = size - STACK_OVERLAP
 
-    Row(modifier = modifier) {
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(-STACK_OVERLAP)) {
         shown.forEachIndexed { index, member ->
             Avatar(
                 name = member.name,
@@ -74,39 +68,44 @@ fun AvatarStack(
                 avatarUrl = member.avatarUrl,
                 size = size,
                 modifier = Modifier
-                    .offset(x = -overlap * index)
                     .zIndex((shown.size - index).toFloat())
-                    .border(width = 2.dp, color = ringColor, shape = CircleShape)
+                    .then(if (index > 0) Modifier.ringCutout(step) else Modifier)
             )
         }
         if (extra > 0) {
-            Box(
-                modifier = Modifier
-                    .offset(x = -overlap * shown.size)
-                    .zIndex(0f)
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(color = avatarStackOverflowBg)
-                    .border(width = 2.dp, color = ringColor, shape = CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                val overflowFontSize = (size.value * 0.4f).sp
-                Text(
-                    text = "+$extra",
-                    color = Color.White,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = overflowFontSize,
-                    lineHeight = overflowFontSize,
-                    style = LocalTextStyle.current.copy(
-                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                        lineHeightStyle = LineHeightStyle(
-                            alignment = LineHeightStyle.Alignment.Center,
-                            trim = LineHeightStyle.Trim.Both
-                        )
-                    )
-                )
-            }
+            // 10 at md (24), scaled with the avatar like its initials
+            val fontSize = (size.value * 0.4f).roundToInt().sp
+            OverflowChip(
+                extra = extra,
+                size = size,
+                textStyle = KluvsTheme.typography.label.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp),
+                modifier = if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier,
+            )
         }
+    }
+}
+
+/** The "+N" circle that ends a stack (`component.avatar-stack.overflow-chip`). */
+@Composable
+private fun OverflowChip(
+    extra: Int,
+    size: Dp,
+    textStyle: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(color = KluvsTheme.colors.avatarOverflow),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "+$extra",
+            style = textStyle,
+            color = KluvsTheme.colors.onAvatarOverflow,
+            maxLines = 1,
+        )
     }
 }
 
@@ -159,21 +158,12 @@ fun FillAvatarStack(
                 )
             }
             if (extra > 0) {
-                Box(
-                    modifier = Modifier
-                        .then(if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier)
-                        .size(FILL_AVATAR_SIZE)
-                        .clip(CircleShape)
-                        .background(color = KluvsTheme.colors.divider),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "+$extra",
-                        style = KluvsTheme.typography.label,
-                        color = KluvsTheme.colors.labelVariant,
-                        maxLines = 1,
-                    )
-                }
+                OverflowChip(
+                    extra = extra,
+                    size = FILL_AVATAR_SIZE,
+                    textStyle = KluvsTheme.typography.label,
+                    modifier = if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier,
+                )
             }
         }.map { it.measure(Constraints()) }
 
