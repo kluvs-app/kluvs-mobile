@@ -131,8 +131,12 @@ struct BookDetailView: View {
             // Cover header
             HStack(alignment: .top, spacing: 16) {
                 coverView(currentBook)
-                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
-                    .frame(width: 120)
+                    .frame(width: 120, height: 180)
+                    .overlay {
+                        if viewModel.shelfSource == .session {
+                            BookCoverCorner(contentDescription: String(localized: "kluvs_read_corner"))
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 4))
 
                 VStack(alignment: .leading, spacing: 4) {
