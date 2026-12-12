@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import kotlin.math.roundToInt
@@ -46,8 +45,8 @@ data class AvatarStackMember(
 
 /**
  * Overlapping row of avatars with a "+N" overflow chip (design-system/docs/avatars.md § Avatar
- * Stack). First avatar on top, 8dp overlap and a 1dp transparent ring at every size, up to
- * [max] shown.
+ * Stack). Each avatar sits above the one before it, with an 8dp overlap and a 1dp transparent ring
+ * at every size, up to [max] shown.
  */
 @Composable
 fun AvatarStack(
@@ -67,9 +66,7 @@ fun AvatarStack(
                 memberId = member.id,
                 avatarUrl = member.avatarUrl,
                 size = size,
-                modifier = Modifier
-                    .zIndex((shown.size - index).toFloat())
-                    .then(if (index > 0) Modifier.ringCutout(step) else Modifier)
+                modifier = if (index < shown.lastIndex || extra > 0) Modifier.ringCutout(step) else Modifier,
             )
         }
         if (extra > 0) {
@@ -79,7 +76,6 @@ fun AvatarStack(
                 extra = extra,
                 size = size,
                 textStyle = KluvsTheme.typography.label.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp),
-                modifier = if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier,
             )
         }
     }
@@ -154,7 +150,7 @@ fun FillAvatarStack(
                     avatarUrl = null,
                     size = FILL_AVATAR_SIZE,
                     hue = index,
-                    modifier = if (index > 0) Modifier.ringCutout(step) else Modifier,
+                    modifier = if (index < shown.lastIndex || extra > 0) Modifier.ringCutout(step) else Modifier,
                 )
             }
             if (extra > 0) {
@@ -162,7 +158,6 @@ fun FillAvatarStack(
                     extra = extra,
                     size = FILL_AVATAR_SIZE,
                     textStyle = KluvsTheme.typography.label,
-                    modifier = if (shown.isNotEmpty()) Modifier.ringCutout(step) else Modifier,
                 )
             }
         }.map { it.measure(Constraints()) }
@@ -174,16 +169,16 @@ fun FillAvatarStack(
             // The row is centered in the width it's given
             val start = (width - rowWidth) / 2
             placeables.forEachIndexed { index, placeable ->
-                // First avatar on top (component.avatar-stack.stack-order)
-                placeable.placeRelative(x = start + stepPx * index, y = 0, zIndex = (placeables.size - index).toFloat())
+                // Placed in order, so each sits above the one before it (component.avatar-stack.stack-order)
+                placeable.placeRelative(x = start + stepPx * index, y = 0)
             }
         }
     }
 }
 
 /**
- * The 1px transparent ring (component.avatar-stack.ring): masks this circle where the one before
- * it, [step] to the left, overlaps it, plus the ring, so the real background shows through.
+ * The 1px transparent ring (component.avatar-stack.ring): masks this circle where the next one,
+ * [step] to the right and above it, overlaps it, plus the ring, so the real background shows through.
  */
 private fun Modifier.ringCutout(step: Dp): Modifier = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -192,7 +187,7 @@ private fun Modifier.ringCutout(step: Dp): Modifier = this
         drawCircle(
             color = Color.Black,
             radius = size.width / 2f + STACK_RING.toPx(),
-            center = Offset(x = size.width / 2f - step.toPx(), y = size.height / 2f),
+            center = Offset(x = size.width / 2f + step.toPx(), y = size.height / 2f),
             blendMode = BlendMode.Clear,
         )
     }

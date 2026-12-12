@@ -18,8 +18,8 @@ private let stackOverlap: CGFloat = 8
 private let stackRing: CGFloat = 1
 
 /// Overlapping row of avatars with a "+N" overflow chip (design-system/docs/avatars.md § Avatar
-/// Stack). First avatar on top, 8 overlap and a 1px transparent ring at every size, up to `max`
-/// shown. Mirrors Android's `AvatarStack`.
+/// Stack). Each avatar sits above the one before it, with an 8 overlap and a 1px transparent ring
+/// at every size, up to `max` shown. Mirrors Android's `AvatarStack`.
 public struct AvatarStack: View {
     let members: [AvatarStackMember]
     var size: CGFloat
@@ -38,12 +38,11 @@ public struct AvatarStack: View {
         HStack(spacing: -stackOverlap) {
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, member in
                 Avatar(name: member.name, avatarUrl: member.avatarUrl, size: size, memberId: member.id)
-                    .modifier(StackCutout(isFirst: index == 0, size: size))
+                    .modifier(StackCutout(isLast: index == shown.count - 1 && extra == 0, size: size))
             }
             if extra > 0 {
                 // 10 at md (24), scaled with the avatar like its initials
                 OverflowChip(extra: extra, size: size, font: .plexSansMedium(size: (size * 0.4).rounded()))
-                    .modifier(StackCutout(isFirst: shown.isEmpty, size: size))
             }
         }
     }
@@ -74,8 +73,8 @@ private let fillAvatarSize: CGFloat = 40
 /// slots show, then `+N`, where N is `total` minus the avatars shown. It never wraps.
 ///
 /// `total` is the member count, which can exceed `initials` (a capped list). Avatar `i` uses
-/// palette hue `i`, so the row reads the same on every launch. Each avatar after the first is cut
-/// 1px around the one before it, so the background shows through (no colored ring).
+/// palette hue `i`, so the row reads the same on every launch. Each avatar is cut 1px around the
+/// next one, which sits above it, so the background shows through (no colored ring).
 public struct FillAvatarStack: View {
     let initials: [String]
     let total: Int
@@ -94,11 +93,10 @@ public struct FillAvatarStack: View {
             HStack(spacing: -stackOverlap) {
                 ForEach(0..<layout.shown, id: \.self) { index in
                     Avatar(name: initials[index], avatarUrl: nil, size: fillAvatarSize, hueIndex: index)
-                        .modifier(StackCutout(isFirst: index == 0, size: fillAvatarSize))
+                        .modifier(StackCutout(isLast: index == layout.shown - 1 && layout.overflow == 0, size: fillAvatarSize))
                 }
                 if layout.overflow > 0 {
                     OverflowChip(extra: layout.overflow, size: fillAvatarSize, font: KluvsTheme.typography.label.font)
-                        .modifier(StackCutout(isFirst: layout.shown == 0, size: fillAvatarSize))
                 }
             }
             .frame(width: geometry.size.width, height: fillAvatarSize)
@@ -121,23 +119,23 @@ public struct FillAvatarStack: View {
     }
 }
 
-/// Cuts the 1px ring out of an avatar where the one before it overlaps (tokens.json
-/// § component.avatar-stack.ring).
+/// Cuts the 1px ring out of an avatar where the next one overlaps it (tokens.json
+/// § component.avatar-stack.ring). The last item has nothing above it, so it stays whole.
 private struct StackCutout: ViewModifier {
-    let isFirst: Bool
+    let isLast: Bool
     let size: CGFloat
 
     func body(content: Content) -> some View {
-        if isFirst {
+        if isLast {
             content
         } else {
             content.mask {
                 Rectangle()
-                    .overlay(alignment: .leading) {
+                    .overlay(alignment: .trailing) {
                         Circle()
                             .frame(width: size + stackRing * 2, height: size + stackRing * 2)
-                            // The previous avatar's center sits (overlap - size / 2) from this one's left edge
-                            .offset(x: stackOverlap - size - stackRing)
+                            // The next avatar's center sits (size / 2 - overlap) past this one's right edge
+                            .offset(x: size - stackOverlap + stackRing)
                             .blendMode(.destinationOut)
                     }
                     .compositingGroup()
