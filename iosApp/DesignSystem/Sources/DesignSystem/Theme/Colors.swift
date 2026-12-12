@@ -8,7 +8,7 @@ extension Color {
     public static let brandOrange = Color(hex: 0xD16D30)
     public static let brandOrangeHover = Color(hex: 0xB85A22)
     public static let brandOrangeLight = Color(hex: 0xE8944D)
-    /// Teal-green — success states, 'joined' indicators.
+    /// Teal-green — the accent in spot illustrations. Not for success; that is `statusSuccessDark`/`statusSuccessLight`.
     public static let brandGreen = Color(hex: 0x48A480)
     public static let brandGreenHover = Color(hex: 0x3A8A6A)
     /// Blue-teal — admin role color, info accents.
@@ -89,18 +89,22 @@ extension Color {
     }
 
     // MARK: - Status
-    /// AA on dark (5.06:1). Known exception on light (3.76:1) — always paired with an "Error:" prefix.
-    public static let statusDanger = Color(hex: 0xEF4444)
-    public static let statusDangerHover = Color(hex: 0xDC2626)
-    public static let statusSuccess = Color(hex: 0x48A480)
+    /// The one red, per theme. Slightly under AA in a few spots on dark, accepted in design-system/docs/colors.md.
+    public static let statusDangerDark = Color(hex: 0xDB4A41)
+    public static let statusDangerLight = Color(hex: 0xB0342D)
+    /// The one green, per theme. White on the dark value is 3.21:1: icons only, no white text.
+    public static let statusSuccessDark = Color(hex: 0x7A9A48)
+    public static let statusSuccessLight = Color(hex: 0x4F6B2A)
     /// Deep wine — the offline banner fill. Same on dark and light; a state, never used for danger.
     public static let statusWine = Color(hex: 0x4F000C)
     /// Cream text on `statusWine` (13.5:1). Fixed on both themes — does not invert like the warm foreground does.
     public static let statusOnWine = Color(hex: 0xF2EDE5)
-    /// Pressed "yes" segment background in AttendanceControl.
-    public static let statusSuccessSubtle = Color(hex: 0x48A480, alpha: 0.15)
-    /// Pressed "no" segment background in AttendanceControl.
-    public static let statusDangerSubtle = Color(hex: 0xEF4444, alpha: 0.08)
+    /// Success at 15% — pressed "yes" segment background in AttendanceControl.
+    public static let statusSuccessSubtleDark = Color.statusSuccessDark.opacity(0.15)
+    public static let statusSuccessSubtleLight = Color.statusSuccessLight.opacity(0.15)
+    /// Danger at 8% — pressed "no" segment background in AttendanceControl, destructive warning boxes.
+    public static let statusDangerSubtleDark = Color.statusDangerDark.opacity(0.08)
+    public static let statusDangerSubtleLight = Color.statusDangerLight.opacity(0.08)
 
     // MARK: - OAuth provider brand colors
     public static let discordBlue = Color(hex: 0x5865F2)

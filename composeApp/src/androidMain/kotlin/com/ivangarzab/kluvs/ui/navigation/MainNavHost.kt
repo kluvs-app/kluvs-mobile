@@ -34,9 +34,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.app.ConnectivityCoordinator
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbar
-import com.ivangarzab.kluvs.designsystem.components.KluvsSnackbarVisuals
-import com.ivangarzab.kluvs.designsystem.components.SnackbarVariant
+import com.ivangarzab.kluvs.designsystem.components.Snackbar
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Navigator
@@ -50,6 +48,9 @@ import org.koin.compose.viewmodel.koinViewModel
 
 // Material 3's NavigationBar height (not public in Material 3 1.3)
 private val BottomBarHeight = 80.dp
+
+// Space between a snackbar and whatever is below it, same as iOS
+private val SnackbarBottomGap = 24.dp
 
 /**
  * The app's root: the app root's child showing (see [AppBackStacks.root]), any flow presented over
@@ -78,9 +79,9 @@ fun MainNavHost(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) {
         pendingJoinCoordinator.autoJoinFailures.collect { message ->
             snackbars.show(
-                KluvsSnackbarVisuals(
+                Snackbar.Visuals(
                     message = message ?: "Failed to join club",
-                    variant = SnackbarVariant.DANGER,
+                    variant = Snackbar.Variant.DANGER,
                 )
             )
         }
@@ -110,8 +111,8 @@ fun MainNavHost(modifier: Modifier = Modifier) {
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .imePadding()
-                    .padding(bottom = barPadding),
-                snackbar = { KluvsSnackbar(it) }
+                    .padding(bottom = barPadding + SnackbarBottomGap),
+                snackbar = { Snackbar(it) }
             )
         }
     }

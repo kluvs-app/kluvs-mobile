@@ -14,8 +14,6 @@ import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.statusDanger
-import com.ivangarzab.kluvs.designsystem.theme.statusDangerSubtle
 
 /**
  * Secondary destructive action tucked inside an edit sheet's body (e.g. "Delete club" inside
@@ -33,7 +31,7 @@ fun DangerZoneBox(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(statusDangerSubtle, RoundedCornerShape(8.dp))
+            .background(KluvsTheme.colors.dangerSubtle, RoundedCornerShape(8.dp))
             .border(1.dp, KluvsTheme.colors.danger.copy(alpha = 0.2f), RoundedCornerShape(8.dp))
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
@@ -43,7 +41,7 @@ fun DangerZoneBox(
             color = KluvsTheme.colors.contentMuted,
             modifier = Modifier.padding(bottom = 8.dp),
         )
-        SecondaryButton(text = actionLabel, buttonColor = statusDanger, onClick = onActionClick)
+        SecondaryButton(text = actionLabel, buttonColor = KluvsTheme.colors.danger, onClick = onActionClick)
     }
 }
 
