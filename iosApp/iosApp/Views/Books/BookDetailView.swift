@@ -101,7 +101,7 @@ struct BookDetailView: View {
                         if viewModel.isMutationInProgress {
                             ProgressView()
                                 .progressViewStyle(LinearProgressViewStyle())
-                                .tint(.brandOrange)
+                                .tint(KluvsTheme.colors.accent)
                         }
 
                         if let currentBook = viewModel.book {

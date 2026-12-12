@@ -1,5 +1,6 @@
 import SwiftUI
 import Shared
+import DesignSystem
 
 @main
 struct iOSApp: App {
@@ -18,7 +19,7 @@ struct iOSApp: App {
             // Incoming URLs (OAuth callbacks and invite Universal Links) are handled inside
             // ContentView, which owns the coordinators they have to be routed through.
             ContentView()
-                .tint(.brandOrange)
+                .tint(KluvsTheme.colors.accent)
         }
     }
     

@@ -36,7 +36,7 @@ struct BooksView: View {
             if viewModel.isMutationInProgress {
                 ProgressView()
                     .progressViewStyle(LinearProgressViewStyle())
-                    .tint(.brandOrange)
+                    .tint(KluvsTheme.colors.accent)
             }
 
             if isSearchActive {
@@ -119,21 +119,16 @@ private struct ShelfSectionView: View {
     let entries: [Shared.ShelfEntry]
     let onBookTap: (Shared.Book) -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var eyebrowColor: Color { colorScheme == .dark ? Color(hex: 0xB0B0B0) : .foregroundLightSecondary }
-    private var countColor: Color { colorScheme == .dark ? .foregroundWarmTertiary : .foregroundLightTertiary }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 8) {
                 // Eyebrow — design-system component.eyebrow: IBM Plex Sans 11px/500, uppercase, 0.14em tracking
                 Text(sectionLabel(section).uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
-                    .foregroundColor(eyebrowColor)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
                 Text("\(entries.count)")
-                    .font(.plexSans(size: 10))
-                    .foregroundColor(countColor)
+                    .kluvsStyle(KluvsTheme.typography.finePrint)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 4)

@@ -5,7 +5,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,12 +37,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.books.presentation.BooksState
 import com.ivangarzab.kluvs.books.presentation.BooksViewModel
@@ -54,10 +51,6 @@ import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.foregroundLightSecondary
-import com.ivangarzab.kluvs.designsystem.theme.foregroundLightTertiary
-import com.ivangarzab.kluvs.designsystem.theme.foregroundWarmTertiary
-import com.ivangarzab.kluvs.designsystem.theme.ibmPlexSans
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
@@ -251,7 +244,6 @@ private fun ShelfSection(
     onBookClick: (Book) -> Unit
 ) {
     Column(modifier = modifier) {
-        val isDark = isSystemInDarkTheme()
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -260,13 +252,12 @@ private fun ShelfSection(
             Text(
                 text = sectionLabel(section).uppercase(),
                 style = KluvsTheme.typography.eyebrow,
-                color = if (isDark) Color(0xFFB0B0B0) else foregroundLightSecondary
+                color = KluvsTheme.colors.contentMuted
             )
             Text(
                 text = entries.size.toString(),
-                fontFamily = ibmPlexSans,
-                fontSize = 10.sp,
-                color = if (isDark) foregroundWarmTertiary else foregroundLightTertiary
+                style = KluvsTheme.typography.finePrint,
+                color = KluvsTheme.colors.contentMuted
             )
         }
         LazyRow(

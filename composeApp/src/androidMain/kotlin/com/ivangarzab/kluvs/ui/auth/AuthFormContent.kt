@@ -104,9 +104,6 @@ fun AuthFormContent(
 
             TextDivider(
                 text = stringResource(R.string.or_continue_with_email).uppercase(),
-                textStyle = KluvsTheme.typography.eyebrow,
-                color = KluvsTheme.colors.divider,
-                textColor = KluvsTheme.colors.contentMuted,
             )
 
             Spacer(modifier = Modifier.height(16.dp))

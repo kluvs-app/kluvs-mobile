@@ -36,9 +36,7 @@ import com.ivangarzab.kluvs.clubs.presentation.DiscussionTimelineItemInfo
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.clubs.presentation.SessionParticipantInfo
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.brandPrimary
 import com.ivangarzab.kluvs.designsystem.theme.feature
-import com.ivangarzab.kluvs.designsystem.theme.foregroundWarmDisabled
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
@@ -148,7 +146,7 @@ private fun DiscussionTimelineItem(
     // this is what makes the rail read as a continuous copper thread through completed items.
     val isLit = discussion.isPast || discussion.isNext
     val neutralLineColor = KluvsTheme.colors.cardAlt
-    val litLineColor = brandPrimary.copy(alpha = 0.4f)
+    val litLineColor = KluvsTheme.colors.accent.copy(alpha = 0.4f)
 
     Row(
         modifier = modifier
@@ -185,7 +183,7 @@ private fun DiscussionTimelineItem(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .background(brandPrimary.copy(alpha = 0.10f), CircleShape)
+                            .background(KluvsTheme.colors.accent.copy(alpha = 0.10f), CircleShape)
                     )
                 }
                 Box(
@@ -193,8 +191,8 @@ private fun DiscussionTimelineItem(
                         .size(if (discussion.isNext) 24.dp else 16.dp)
                         .background(
                             color = when {
-                                discussion.isPast -> foregroundWarmDisabled
-                                discussion.isNext -> brandPrimary
+                                discussion.isPast -> KluvsTheme.colors.disabled
+                                discussion.isNext -> KluvsTheme.colors.accent
                                 else -> Color.Transparent
                             },
                             shape = CircleShape
