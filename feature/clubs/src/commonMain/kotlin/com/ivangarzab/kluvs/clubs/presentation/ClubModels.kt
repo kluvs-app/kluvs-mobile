@@ -49,12 +49,12 @@ data class ClubDetails(
     val currentBook: BookInfo?,
     val nextDiscussion: DiscussionInfo?,
     /**
-     * Join policy and invite token for the share sheet. Null when not yet loaded — the
+     * Join policy and invite link for the share sheet. Null when not yet loaded — the
      * share sheet always force-refreshes the club before showing, since these fields are
      * never persisted to the local cache (see [com.ivangarzab.kluvs.model.Club.joinPolicy]).
      */
     val joinPolicy: JoinPolicy? = null,
-    val inviteToken: String? = null
+    val inviteUrl: String? = null
 )
 
 /**
@@ -164,8 +164,12 @@ fun Club.toClubListItem(avatarUrl: (String?) -> String?): ClubListItem = ClubLis
     memberCount = members?.size ?: 0
 )
 
-/** Builds the GeneralTab's [ClubDetails]. */
-fun ClubOverview.toClubDetails(): ClubDetails = ClubDetails(
+/**
+ * Builds the GeneralTab's [ClubDetails].
+ *
+ * @param inviteUrl Turns the club's invite token into a shareable link
+ */
+fun ClubOverview.toClubDetails(inviteUrl: (String) -> String): ClubDetails = ClubDetails(
     clubId = club.id,
     clubName = club.name,
     memberCount = club.members?.size ?: 0,
@@ -179,7 +183,7 @@ fun ClubOverview.toClubDetails(): ClubDetails = ClubDetails(
         )
     },
     joinPolicy = club.joinPolicy,
-    inviteToken = club.inviteToken
+    inviteUrl = club.inviteToken?.let(inviteUrl)
 )
 
 /**

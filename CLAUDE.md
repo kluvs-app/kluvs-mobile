@@ -32,7 +32,7 @@ Source of truth for the module list: `settings.gradle.kts`. Each module has a `R
 ```
 composeApp/     Android UI (Compose): MainNavHost, MainActivity, HomeScreen (bottom nav: Me/Clubs/Books)
 iosApp/         iOS app (SwiftUI): Views/{Auth,Clubs,Books,Me,Join}, Helpers/ (ViewModel wrappers), DesignSystem/ Swift package
-shared/         iOS framework export, Koin setup (di/KoinHelper.kt), AppCoordinator, InviteLink
+shared/         iOS framework export, Koin setup (di/KoinHelper.kt), AppCoordinator
 designsystem/   Android Compose DS: KluvsTheme (typography + colors) and the component library
 core/
   model/        domain models (leaf)

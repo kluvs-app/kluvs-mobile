@@ -1,10 +1,12 @@
 package com.ivangarzab.kluvs.data.di
 
+import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
+import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
@@ -137,6 +139,7 @@ import com.ivangarzab.kluvs.data.repositories.SessionRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.ShelfRepository
 import com.ivangarzab.kluvs.data.repositories.ShelfRepositoryImpl
 import com.ivangarzab.kluvs.database.KluvsDatabase
+import com.ivangarzab.kluvs.network.BuildKonfig
 import com.ivangarzab.kluvs.network.client.KluvsClient
 import com.ivangarzab.kluvs.network.status.OfflineStatus
 import io.github.jan.supabase.SupabaseClient
@@ -308,6 +311,9 @@ val coreDataModule = module {
     factory<SaveProgressUseCase> { SaveProgressUseCase(get<ProgressRepository>()) }
     factory<GetAvatarUrlUseCase> { GetAvatarUrlUseCase(get<AvatarRepository>()) }
     factory<GetMemberProfileUseCase> { GetMemberProfileUseCase(get<MemberRepository>()) }
+
+    factory<BuildInviteLinkUseCase> { BuildInviteLinkUseCase(BuildKonfig.WEB_APP_URL) }
+    factory<ParseInviteLinkUseCase> { ParseInviteLinkUseCase() }
 
     // Use Cases for the app shell
     factory<CheckUpdateRequiredUseCase> {

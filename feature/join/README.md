@@ -28,8 +28,8 @@ on the Join flow.
 `JoinViewModel` reads auth state from `AuthRepository` directly (an exception to the
 ViewModel → UseCase rule).
 
-Invite-link parsing (`InviteLink`) and resuming a join after sign-in (`PendingJoinCoordinator`)
-live in `:shared`, not here.
+Invite-link building and parsing live in `:core:data` (`data/domain/`), and resuming a join after
+sign-in (`PendingJoinCoordinator`) lives in `:shared`.
 
 ## Dependencies
 

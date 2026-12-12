@@ -3,8 +3,8 @@ package com.ivangarzab.kluvs.app
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
-import com.ivangarzab.kluvs.join.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage

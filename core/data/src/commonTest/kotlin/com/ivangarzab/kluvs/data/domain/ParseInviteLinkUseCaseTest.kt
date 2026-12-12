@@ -1,4 +1,4 @@
-package com.ivangarzab.kluvs.join.domain
+package com.ivangarzab.kluvs.data.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

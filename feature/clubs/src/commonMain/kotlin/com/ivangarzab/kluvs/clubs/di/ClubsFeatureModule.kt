@@ -88,6 +88,7 @@ val clubsFeatureModule = module {
         ClubDetailsViewModel(
             getClubDetails = get(),
             getAvatarUrl = get(),
+            buildInviteLink = get(),
             getCurrentMember = get(),
             getSignedInUserId = get(),
             searchBooksUseCase = get(),

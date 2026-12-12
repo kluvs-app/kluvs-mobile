@@ -349,7 +349,7 @@ struct ClubDetailView: View {
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ShareClub.shared), header: "Share Club") {
             ShareClubFields(
                 joinPolicy: viewModel.clubDetails?.joinPolicy,
-                inviteToken: viewModel.clubDetails?.inviteToken,
+                inviteUrl: viewModel.clubDetails?.inviteUrl,
                 canManage: viewModel.userRole == .owner,
                 isOperationInProgress: viewModel.isOperationInProgress,
                 onTogglePolicy: { viewModel.onUpdateJoinPolicy($0) },

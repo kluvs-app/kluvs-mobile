@@ -1,5 +1,7 @@
 package com.ivangarzab.kluvs.join.domain
 
+import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
+
 /**
  * Reads what the user put in the Join screen's code field: an invite code (a UUID) or an invite
  * link a code can be taken from ([ParseInviteLinkUseCase]).
