@@ -78,10 +78,7 @@ struct ReadingProgressFields: View {
                     }
             }
 
-            Toggle("Mark as finished", isOn: $markFinished)
-                .kluvsStyle(KluvsTheme.typography.body.medium)
-                .foregroundColor(KluvsTheme.colors.content)
-                .tint(KluvsTheme.colors.accent)
+            SwitchRow(label: "Mark as finished", checked: $markFinished)
         }
     }
 

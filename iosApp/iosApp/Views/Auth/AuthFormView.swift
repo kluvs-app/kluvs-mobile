@@ -169,20 +169,17 @@ struct AuthFormView: View {
                     } else {
                         viewModel.signUp()
                     }
-                })
-                .frame(maxWidth: .infinity)
+                }, fillWidth: true)
 
                 // Navigation link
-                HStack(spacing: 4) {
+                // The negative spacing takes back most of the button's side padding, so the line
+                // reads as one sentence
+                HStack(spacing: -8) {
                     Text(mode == .login ? "Don't have an account?" : "Already have an account?")
                         .kluvsStyle(KluvsTheme.typography.body.medium)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
 
-                    Button(mode == .login ? "Sign Up" : "Sign In") {
-                        onSwitchMode()
-                    }
-                    .kluvsStyle(KluvsTheme.typography.label)
-                    .foregroundColor(KluvsTheme.colors.accent)
+                    TextButton(text: mode == .login ? "Sign Up" : "Sign In", action: onSwitchMode, emphasized: true)
                 }
 
                 Spacer().frame(height: 12)

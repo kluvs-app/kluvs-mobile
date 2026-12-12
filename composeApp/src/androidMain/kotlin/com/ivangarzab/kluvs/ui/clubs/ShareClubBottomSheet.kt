@@ -2,7 +2,6 @@ package com.ivangarzab.kluvs.ui.clubs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +27,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.controls.ToggleControl
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
+import com.ivangarzab.kluvs.designsystem.components.pills.TriggerPill
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.JoinPolicy
 import kotlinx.coroutines.delay
@@ -36,7 +36,7 @@ import kotlinx.coroutines.launch
 /**
  * Bottom sheet for managing a club's invite link. Checked kluvs-frontend's ShareClubModal.tsx as
  * source of truth: replaces the previous plain on/off Switch with [ToggleControl] (Private/Invite
- * Link segmented pill row), matching web's exact "Who can join?" control, plus the "Copied!"
+ * Link segmented pill row), matching web's exact "Who can join?" control, plus the "Copied"
  * button-label state web has after tapping Copy (reverts after 2s).
  *
  * `onRotate`/"Rotate link" is a mobile-only addition beyond web's modal — web has no regenerate
@@ -92,8 +92,10 @@ fun ShareClubBottomSheet(
                             .fillMaxWidth()
                             .background(KluvsTheme.colors.cardAlt, RoundedCornerShape(8.dp))
                             .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            // The pill's 48 touch area supplies the rest of the vertical padding
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = inviteUrl,
@@ -103,18 +105,18 @@ fun ShareClubBottomSheet(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
                         )
-                        Text(
-                            text = if (copied) "Copied!" else "Copy",
-                            style = KluvsTheme.typography.label,
-                            color = if (copied) KluvsTheme.colors.success else KluvsTheme.colors.accent,
-                            modifier = Modifier.clickable {
+                        TriggerPill(
+                            text = "Copy",
+                            success = copied,
+                            successText = "Copied",
+                            onClick = {
                                 onCopy(inviteUrl)
                                 copied = true
                                 coroutineScope.launch {
                                     delay(2000)
                                     copied = false
                                 }
-                            }
+                            },
                         )
                     }
 

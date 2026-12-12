@@ -5,7 +5,7 @@ import DesignSystem
 /// Share Club sheet body — presented via `.kluvsBottomSheet` at the call site (`ClubsView`), not
 /// as its own `View` wrapping a `.sheet`. Mirrors web's `ShareClubModal`: "Who can join?" segmented
 /// control (`ToggleControl`, matching web's Private/Invite Link pill row exactly, rather than
-/// keeping the previous single on/off Toggle), invite URL row with Copy, and a "Copied!" state.
+/// keeping the previous single on/off Toggle), invite URL row with Copy, and a "Copied" state.
 ///
 /// `onRotate`/"Rotate link" is a mobile-only addition beyond web's modal (web has no regenerate
 /// action) — kept as-is since it's pre-existing, already-wired functionality, not something this
@@ -49,7 +49,7 @@ struct ShareClubFields: View {
             if isOperationInProgress {
                 HStack {
                     Spacer()
-                    ProgressView()
+                    LoadingSpinner()
                     Spacer()
                 }
             } else if isInviteActive, let inviteUrl {
@@ -61,12 +61,16 @@ struct ShareClubFields: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Spacer()
-                        Button(copied ? "Copied!" : "Copy") {
-                            onCopy(inviteUrl)
-                            copied = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
-                        }
-                        .foregroundColor(copied ? KluvsTheme.colors.success : KluvsTheme.colors.accent)
+                        TriggerPill(
+                            text: "Copy",
+                            action: {
+                                onCopy(inviteUrl)
+                                copied = true
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+                            },
+                            success: copied,
+                            successText: "Copied"
+                        )
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
