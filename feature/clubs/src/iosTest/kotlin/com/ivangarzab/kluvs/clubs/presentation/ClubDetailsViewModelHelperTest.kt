@@ -19,6 +19,7 @@ import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
@@ -101,6 +102,7 @@ class ClubDetailsViewModelHelperTest {
         viewModel = ClubDetailsViewModel(
             getClubDetails,
             getAvatarUrl = GetAvatarUrlUseCase(avatarRepository),
+            buildInviteLink = BuildInviteLinkUseCase("https://app.kluvs.xyz"),
             getCurrentMember = getCurrentMember, getSignedInUserId = getSignedInUserId,
             searchBooksUseCase = SearchBooksUseCase(bookRepository),
             registerBookUseCase = RegisterBookUseCase(bookRepository),

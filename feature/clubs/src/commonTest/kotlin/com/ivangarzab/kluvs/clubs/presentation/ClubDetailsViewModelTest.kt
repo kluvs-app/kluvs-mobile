@@ -22,6 +22,7 @@ import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
@@ -180,7 +181,7 @@ class ClubDetailsViewModelTest {
         toggleSessionParticipationUseCase = ToggleSessionParticipationUseCase(sessionRepository)
 
         viewModel = ClubDetailsViewModel(
-            getClubDetails, GetAvatarUrlUseCase(avatarRepository),
+            getClubDetails, GetAvatarUrlUseCase(avatarRepository), BuildInviteLinkUseCase(WEB_APP_URL),
             getCurrentMember, getSignedInUserId, searchBooksUseCase, registerBookUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
@@ -923,7 +924,7 @@ class ClubDetailsViewModelTest {
 
         assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertEquals(JoinPolicy.INVITE_LINK, viewModel.state.value.currentClubDetails?.joinPolicy)
-        assertEquals("tok-1", viewModel.state.value.currentClubDetails?.inviteToken)
+        assertEquals("$WEB_APP_URL/join/tok-1", viewModel.state.value.currentClubDetails?.inviteUrl)
     }
 
     @Test
@@ -982,7 +983,7 @@ class ClubDetailsViewModelTest {
         viewModel.onRotateInviteLink()
 
         assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
-        assertEquals("tok-new", viewModel.state.value.currentClubDetails?.inviteToken)
+        assertEquals("$WEB_APP_URL/join/tok-new", viewModel.state.value.currentClubDetails?.inviteUrl)
     }
 
     @Test
@@ -1488,6 +1489,7 @@ class ClubDetailsViewModelTest {
     }
 
     private companion object {
+        const val WEB_APP_URL = "https://app.kluvs.xyz"
         const val INVITE_URL = "https://app.kluvs.com/join/abc123"
     }
 

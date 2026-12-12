@@ -6,7 +6,8 @@ Repositories over remote (Supabase Edge Functions) and local (Room) data sources
 
 Data access only: fetch, cache, and map wire DTOs to `:core:model` domain types. Every repository
 method returns `Result<T>`. Business logic does not live here; it belongs in each feature's
-UseCases (`feature/*/domain/`).
+UseCases (`feature/*/domain/`), except those shared across features (`data/domain/`, e.g.
+`BuildInviteLinkUseCase`, `ParseInviteLinkUseCase`).
 
 ```
 Repository → RemoteDataSource → Service → Edge Function   (DTOs from :core:api)

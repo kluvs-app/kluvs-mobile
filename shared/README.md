@@ -22,7 +22,6 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
   presents the Join flow. After a signed-out join, it joins the pending invite once Home shows
   and opens the club through the `Navigator` (failures in `autoJoinFailures`).
 - **`ConnectivityCoordinator`**: forwards offline state to the shell for the "Working offline" banner.
-- **`InviteLink`**: builds and parses invite URLs.
 - **`initializeSentry()`**, **`SentryTrainer`**: crash reporting and the barK → Sentry bridge.
 - **`*CoordinatorHelper`** (iosMain): iOS bridges for the coordinators, consumed by
   `iosApp/iosApp/Helpers/*CoordinatorWrapper.swift`.

@@ -217,5 +217,5 @@ private let previewClubWithoutSession = Shared.ClubDetails(
     currentBook: nil,
     nextDiscussion: nil,
     joinPolicy: nil,
-    inviteToken: nil
+    inviteUrl: nil
 )

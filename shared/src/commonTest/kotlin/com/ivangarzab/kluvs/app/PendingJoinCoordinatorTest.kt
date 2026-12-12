@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.app
 
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
+import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.data.repositories.ThemeRepository
 import com.ivangarzab.kluvs.model.ThemePreference
 import kotlinx.coroutines.flow.flowOf
@@ -8,7 +9,6 @@ import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
 import com.ivangarzab.kluvs.data.repositories.ConfigRepository
 import com.ivangarzab.kluvs.data.repositories.JoinRepository
-import com.ivangarzab.kluvs.join.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.ClientConfig
 import com.ivangarzab.kluvs.model.User

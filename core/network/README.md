@@ -11,7 +11,7 @@ data layer exposes to the UI.
 ## Key Components
 
 - **`coreNetworkModule`**: Koin module creating `SupabaseClient`, `OfflineStatus` and `KluvsClient`.
-- **`BuildKonfig`** (generated): `SUPABASE_URL` / `SUPABASE_KEY` for the selected flavor
+- **`BuildKonfig`** (generated): `SUPABASE_URL` / `SUPABASE_KEY` / `WEB_APP_URL` for the selected flavor
   (`integration` by default, or `production` via `-Pbuildkonfig.flavor=production`), plus
   `TEST_SUPABASE_URL` / `TEST_SUPABASE_KEY` for integration tests. Values come from Gradle
   properties or env vars; never commit them.

@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.app.InviteLink
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.controls.ToggleControl
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
@@ -50,7 +49,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ShareClubBottomSheet(
     joinPolicy: JoinPolicy?,
-    inviteToken: String?,
+    inviteUrl: String?,
     canManage: Boolean,
     isOperationInProgress: Boolean,
     onTogglePolicy: (JoinPolicy) -> Unit,
@@ -60,8 +59,7 @@ fun ShareClubBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val isInviteActive = joinPolicy == JoinPolicy.INVITE_LINK && inviteToken != null
-    val inviteUrl = inviteToken?.let { InviteLink.build(it) }
+    val isInviteActive = joinPolicy == JoinPolicy.INVITE_LINK && inviteUrl != null
     var copied by remember { mutableStateOf(false) }
 
     BottomSheet(
@@ -149,7 +147,7 @@ fun ShareClubBottomSheet(
 fun Preview_ShareClubBottomSheet_Owner() = KluvsTheme {
     ShareClubBottomSheet(
         joinPolicy = JoinPolicy.INVITE_LINK,
-        inviteToken = "abc123",
+        inviteUrl = "https://app.kluvs.com/join/abc123",
         canManage = true,
         isOperationInProgress = false,
         onTogglePolicy = {},
@@ -165,7 +163,7 @@ fun Preview_ShareClubBottomSheet_Owner() = KluvsTheme {
 fun Preview_ShareClubBottomSheet_Admin() = KluvsTheme {
     ShareClubBottomSheet(
         joinPolicy = JoinPolicy.INVITE_LINK,
-        inviteToken = "abc123",
+        inviteUrl = "https://app.kluvs.com/join/abc123",
         canManage = false,
         isOperationInProgress = false,
         onTogglePolicy = {},

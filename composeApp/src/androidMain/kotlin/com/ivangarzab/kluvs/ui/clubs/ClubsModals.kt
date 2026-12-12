@@ -46,7 +46,7 @@ private fun ClubDetailsSheetHost(
 
         ClubDetailsSheet.ShareClub -> ShareClubBottomSheet(
             joinPolicy = state.currentClubDetails?.joinPolicy,
-            inviteToken = state.currentClubDetails?.inviteToken,
+            inviteUrl = state.currentClubDetails?.inviteUrl,
             canManage = state.userRole == Role.OWNER,
             isOperationInProgress = state.isOperationInProgress,
             onTogglePolicy = viewModel::onUpdateJoinPolicy,

@@ -1,10 +1,8 @@
-package com.ivangarzab.kluvs.join.domain
+package com.ivangarzab.kluvs.data.domain
 
 /**
- * Takes the invite token out of a Kluvs invite link. The one parser for invite links: the
- * deep-link entry (`PendingJoinCoordinator`) uses it, and the Join screen's code field through
- * [ParseInviteCodeUseCase]. Building links stays in `InviteLink` (`:shared`), since it needs the
- * build flavor's web origin.
+ * Takes the invite token out of a Kluvs invite link. The one parser for invite links; building
+ * them is [BuildInviteLinkUseCase].
  */
 class ParseInviteLinkUseCase {
 
@@ -39,7 +37,7 @@ class ParseInviteLinkUseCase {
 
         /**
          * Every origin whose invite links this app will accept, regardless of the flavor it was
-         * built with. `InviteLink.build` emits only the current flavor's origin, but parsing stays
+         * built with. [BuildInviteLinkUseCase] emits only the current flavor's origin, but parsing stays
          * permissive: the Android `applicationId` and iOS bundle ID are identical across
          * environments, so one install can legitimately be handed a link from either origin, and
          * quietly failing to parse a valid link is worse than joining via the other environment's

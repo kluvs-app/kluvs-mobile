@@ -15,7 +15,7 @@ import DesignSystem
 /// sees the current link read-only with just the copy/share actions, same as before.
 struct ShareClubFields: View {
     let joinPolicy: Shared.JoinPolicy?
-    let inviteToken: String?
+    let inviteUrl: String?
     let canManage: Bool
     let isOperationInProgress: Bool
     let onTogglePolicy: (Shared.JoinPolicy) -> Void
@@ -26,11 +26,7 @@ struct ShareClubFields: View {
     @State private var copied = false
 
     private var isInviteActive: Bool {
-        joinPolicy == Shared.JoinPolicy.inviteLink && inviteToken != nil
-    }
-
-    private var inviteUrl: String? {
-        inviteToken.map { InviteLink.shared.build(token: $0) }
+        joinPolicy == Shared.JoinPolicy.inviteLink && inviteUrl != nil
     }
 
     var body: some View {
@@ -98,7 +94,7 @@ struct ShareClubFields: View {
 #Preview {
     ShareClubFields(
         joinPolicy: Shared.JoinPolicy.inviteLink,
-        inviteToken: "abc123",
+        inviteUrl: "https://app.kluvs.com/join/abc123",
         canManage: true,
         isOperationInProgress: false,
         onTogglePolicy: { _ in },

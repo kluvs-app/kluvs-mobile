@@ -15,6 +15,7 @@ import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
+import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
@@ -50,6 +51,7 @@ import kotlin.time.TimeSource
 class ClubDetailsViewModel(
     private val getClubDetails: GetClubDetailsUseCase,
     private val getAvatarUrl: GetAvatarUrlUseCase,
+    private val buildInviteLink: BuildInviteLinkUseCase,
     private val getCurrentMember: GetCurrentMemberUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
     private val searchBooksUseCase: SearchBooksUseCase,
@@ -136,7 +138,7 @@ class ClubDetailsViewModel(
             val deferredMe = getSignedInUserId()?.let { uid -> async { getCurrentMember(uid, forceRefresh) } }
 
             val overviewResult = deferredOverview.await()
-            val detailsResult = overviewResult.map { it.toClubDetails() }
+            val detailsResult = overviewResult.map { it.toClubDetails(buildInviteLink::invoke) }
             val sessionResult = overviewResult.map { it.activeSession?.toActiveSessionDetails() }
             val membersResult = overviewResult.map { overview ->
                 overview.members.map { it.toMemberListItemInfo(getAvatarUrl::invoke) }
@@ -231,7 +233,7 @@ class ClubDetailsViewModel(
     /**
      * Toggles the club's join policy (invite link on/off). Owner-only.
      *
-     * [joinPolicy]/[com.ivangarzab.kluvs.clubs.presentation.ClubDetails.inviteToken] are
+     * [joinPolicy]/[com.ivangarzab.kluvs.clubs.presentation.ClubDetails.inviteUrl] are
      * never cached locally, so this triggers a force refresh on success like any other
      * mutation via [launchMutation] — the share sheet should also force-refresh on open
      * to avoid showing stale (absent) invite data from a cache hit.

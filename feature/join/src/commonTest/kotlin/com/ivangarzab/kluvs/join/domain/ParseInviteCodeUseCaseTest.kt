@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.join.domain
 
+import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
