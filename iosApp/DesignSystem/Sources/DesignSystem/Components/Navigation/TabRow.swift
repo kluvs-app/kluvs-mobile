@@ -23,31 +23,23 @@ public struct TabRow: View {
             ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
                 let isSelected = index == selectedIndex
                 Button(action: { selectedIndex = index }) {
-                    VStack(spacing: 8) {
-                        Text(title)
-                            .kluvsStyle(KluvsTheme.typography.label)
-                            .foregroundColor(isSelected ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
-                            .frame(maxWidth: .infinity)
-
-                        ZStack {
-                            Rectangle()
-                                .fill(Color.clear)
-                                .frame(height: 2)
+                    Text(title)
+                        .kluvsStyle(KluvsTheme.typography.label)
+                        .foregroundColor(isSelected ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
+                        .frame(maxWidth: .infinity, minHeight: 48) // component.tab-strip.height
+                        .overlay(alignment: .bottom) {
                             if isSelected {
                                 Rectangle()
                                     .fill(KluvsTheme.colors.accent)
-                                    .frame(height: 2)
+                                    .frame(height: 2) // component.tab-strip.indicator-height
                                     .matchedGeometryEffect(id: "indicator", in: indicatorNamespace)
                             }
                         }
-                    }
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        // M3's own `Tab` enforces a 48dp minimum row height; matching it here (top padding alone
-        // left this visibly thinner than Android's tab row).
-        .padding(.vertical, 12)
         .background(KluvsTheme.colors.background)
         .animation(.easeInOut(duration: 0.2), value: selectedIndex)
     }

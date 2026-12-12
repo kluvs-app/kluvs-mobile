@@ -39,6 +39,9 @@ data class KluvsColors(
     val successSubtle: Color,
     val offline: Color,
     val onOffline: Color,
+    /** Fill and text of the "+N" chip that ends an avatar stack. */
+    val avatarOverflow: Color,
+    val onAvatarOverflow: Color,
 )
 
 val kluvsColorsDark = KluvsColors(
@@ -63,6 +66,8 @@ val kluvsColorsDark = KluvsColors(
     successSubtle = statusSuccessSubtleDark,
     offline = statusWine,
     onOffline = statusOnWine,
+    avatarOverflow = warmDarkCard2,
+    onAvatarOverflow = foregroundWarmPrimary,
 )
 
 val kluvsColorsLight = KluvsColors(
@@ -87,6 +92,8 @@ val kluvsColorsLight = KluvsColors(
     successSubtle = statusSuccessSubtleLight,
     offline = statusWine,
     onOffline = statusOnWine,
+    avatarOverflow = lightAvatarOverflow,
+    onAvatarOverflow = foregroundLightSecondary,
 )
 
 val LocalKluvsColors = compositionLocalOf { kluvsColorsDark }

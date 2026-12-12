@@ -12,17 +12,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.toDrawableRes
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -30,6 +31,9 @@ import com.ivangarzab.kluvs.designsystem.theme.providerDiscordBg
 import com.ivangarzab.kluvs.designsystem.theme.providerDiscordText
 import com.ivangarzab.kluvs.designsystem.theme.providerGoogleBg
 import com.ivangarzab.kluvs.designsystem.theme.providerGoogleText
+
+/** `component.button.disabled.logo` */
+private val greyscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 /**
  * Fixed brand-branded button for OAuth sign-in (design-system "Social / OAuth" — see
@@ -50,25 +54,25 @@ fun SocialButton(
 ) {
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize() // component.button.primary.touch-target (48) around the 40 button
             .fillMaxWidth()
             .height(height)
             .clip(RoundedCornerShape(12.dp))
-            .background(color = backgroundColor)
-            .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.4f),
+            .background(color = if (enabled) backgroundColor else KluvsTheme.colors.divider)
+            .clickable(enabled = enabled, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         Image(
             painter = painterResource(icon.toDrawableRes()),
             contentDescription = null,
+            colorFilter = if (enabled) null else greyscale,
             modifier = Modifier.size(iconSize)
         )
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = text,
-            color = textColor,
-            fontSize = 16.sp,
+            color = if (enabled) textColor else KluvsTheme.colors.disabled,
             style = KluvsTheme.typography.label
         )
     }

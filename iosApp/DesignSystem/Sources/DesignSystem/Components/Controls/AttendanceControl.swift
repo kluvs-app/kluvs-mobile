@@ -46,7 +46,6 @@ public struct AttendanceControl: View {
         }
         .clipShape(Capsule())
         .overlay(Capsule().strokeBorder(KluvsTheme.colors.divider, lineWidth: 1))
-        .opacity(disabled ? 0.7 : 1)
     }
 }
 
@@ -58,7 +57,8 @@ private struct AttendanceSegment: View {
     let onTap: () -> Void
 
     private var background: Color {
-        switch (isSelected, option) {
+        if disabled { return isSelected ? KluvsTheme.colors.divider : KluvsTheme.colors.card }
+        return switch (isSelected, option) {
         case (true, .yes): KluvsTheme.colors.successSubtle
         case (true, .no): KluvsTheme.colors.dangerSubtle
         case (true, _): KluvsTheme.colors.cardAlt
@@ -67,7 +67,8 @@ private struct AttendanceSegment: View {
     }
 
     private var tint: Color {
-        switch (isSelected, option) {
+        if disabled { return KluvsTheme.colors.disabled }
+        return switch (isSelected, option) {
         case (true, .yes): KluvsTheme.colors.success
         case (true, .no): KluvsTheme.colors.danger
         case (true, _): KluvsTheme.colors.content
@@ -102,6 +103,7 @@ private struct AttendanceSegment: View {
                         Rectangle().fill(KluvsTheme.colors.divider).frame(width: 1)
                     }
                 }
+                .contentShape(TouchTarget(axes: .vertical))
         }
         .disabled(disabled)
     }

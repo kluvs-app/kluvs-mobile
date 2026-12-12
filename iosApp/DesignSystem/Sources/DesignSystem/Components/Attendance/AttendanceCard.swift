@@ -61,8 +61,7 @@ public struct AttendanceCard: View {
                     HStack(spacing: 8) {
                         AvatarStack(
                             members: attendees.stackOrder.map { AvatarStackMember(id: $0.id, name: $0.name, avatarUrl: $0.avatarUrl) },
-                            size: 24, // component.attendance.stack-avatar: md
-                            ringColor: KluvsTheme.colors.card
+                            size: 24 // component.attendance.stack-avatar: md
                         )
                         countText
                             .kluvsStyle(KluvsTheme.typography.caption)

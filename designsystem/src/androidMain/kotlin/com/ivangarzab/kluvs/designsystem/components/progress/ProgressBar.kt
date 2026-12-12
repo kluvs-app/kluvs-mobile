@@ -1,5 +1,7 @@
 package com.ivangarzab.kluvs.designsystem.components.progress
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,11 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.designsystem.theme.motionEasingDefault
+
+/** `component.progress-bar.fill.transition` */
+private const val FILL_TRANSITION_MS = 300
 
 /**
  * Determinate reading-progress bar (design-system "Reading Progress", see
@@ -29,13 +36,17 @@ fun ProgressBar(
     percent: Int,
     modifier: Modifier = Modifier,
 ) {
-    val fraction = (percent / 100f).coerceIn(0f, 1f)
+    val fraction by animateFloatAsState(
+        targetValue = (percent / 100f).coerceIn(0f, 1f),
+        animationSpec = tween(FILL_TRANSITION_MS, easing = motionEasingDefault),
+        label = "ProgressBarFill",
+    )
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(4.dp)
             .clip(RoundedCornerShape(50))
-            .background(KluvsTheme.colors.cardAlt),
+            .background(KluvsTheme.colors.divider),
     ) {
         Box(
             modifier = Modifier

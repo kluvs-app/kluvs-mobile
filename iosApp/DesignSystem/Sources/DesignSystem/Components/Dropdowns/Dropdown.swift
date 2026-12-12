@@ -40,8 +40,14 @@ public struct Dropdown<T: Equatable>: View {
         self.enabled = enabled
     }
 
-    private var tint: Color { selected != nil ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted }
-    private var borderColor: Color { selected != nil ? KluvsTheme.colors.accent : KluvsTheme.colors.divider }
+    /// How far the 48 tap area reaches past the 34 pill, above and below.
+    private let touchOverhang: CGFloat = (TouchTarget.size - 34) / 2
+
+    private var tint: Color {
+        if !enabled { return KluvsTheme.colors.disabled }
+        return selected != nil ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
+    }
+    private var borderColor: Color { enabled && selected != nil ? KluvsTheme.colors.accent : KluvsTheme.colors.divider }
 
     public var body: some View {
         Menu {
@@ -74,9 +80,13 @@ public struct Dropdown<T: Equatable>: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .overlay(Capsule().strokeBorder(borderColor, lineWidth: 1))
+            // A `Menu` only takes taps inside its own frame, so the frame really grows here and the
+            // negative padding below gives the space back
+            .padding(.vertical, touchOverhang)
+            .contentShape(Rectangle())
         }
+        .padding(.vertical, -touchOverhang)
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

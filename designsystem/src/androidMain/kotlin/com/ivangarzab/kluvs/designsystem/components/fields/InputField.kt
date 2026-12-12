@@ -3,11 +3,8 @@ package com.ivangarzab.kluvs.designsystem.components.fields
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +57,7 @@ fun InputField(
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    textStyle: TextStyle = LocalTextStyle.current,
+    textStyle: TextStyle = KluvsTheme.typography.body.medium,
     autosaveStatus: AutosaveStatus? = null,
     maxLength: Int? = null,
 ) {
@@ -126,24 +123,22 @@ private fun InputFieldBox(
     keyboardActions: KeyboardActions,
     textStyle: TextStyle,
 ) {
-    OutlinedTextField(
+    OutlinedFieldBox(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         textStyle = textStyle,
-        label = label?.let { { Text(it) } },
-        placeholder = placeholder?.let { { Text(it) } },
-        prefix = prefix?.let { { Text(it) } },
-        suffix = suffix?.let { { Text(it) } },
+        label = label,
+        placeholder = placeholder,
+        prefix = prefix,
+        suffix = suffix,
         isError = error != null || isOverLimit,
-        supportingText = (error ?: helperText)?.let { { Text(it) } },
+        supportingText = error ?: helperText,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        shape = RoundedCornerShape(8.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = KluvsTheme.colors.card,
             unfocusedContainerColor = KluvsTheme.colors.card,

@@ -216,7 +216,7 @@ struct ClubDetailView: View {
             if viewModel.isOperationInProgress {
                 ProgressView()
                     .progressViewStyle(LinearProgressViewStyle())
-                    .tint(.brandOrange)
+                    .tint(KluvsTheme.colors.accent)
             }
 
             // Masthead: eyebrow + back + club name + owner overflow, mirrors Android's TopAppBar

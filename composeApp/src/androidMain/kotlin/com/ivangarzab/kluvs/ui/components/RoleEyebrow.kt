@@ -11,12 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.designsystem.theme.roleAdmin
 import com.ivangarzab.kluvs.designsystem.theme.roleAdminOnDark
-import com.ivangarzab.kluvs.designsystem.theme.roleMemberLabel
 import com.ivangarzab.kluvs.designsystem.theme.roleOwner
 
 /**
@@ -51,10 +52,12 @@ fun RoleEyebrow(
     }
 }
 
+@Composable
 private fun roleColor(role: Role): Color = when (role) {
     Role.OWNER -> roleOwner
-    Role.ADMIN -> roleAdminOnDark
-    Role.MEMBER -> roleMemberLabel
+    // From the theme's colors, not isSystemInDarkTheme(): the app has its own theme setting
+    Role.ADMIN -> if (KluvsTheme.colors.background.luminance() < 0.5f) roleAdminOnDark else roleAdmin
+    Role.MEMBER -> KluvsTheme.colors.labelVariant
 }
 
 @PreviewLightDark

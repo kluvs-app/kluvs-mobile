@@ -13,16 +13,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 @Composable
 fun TextDivider(
     modifier: Modifier = Modifier,
     text: String,
-    color: Color = Color.Gray,
-    textColor: Color = color,
-    textStyle: TextStyle = TextStyle(fontSize = 14.sp),
+    color: Color = KluvsTheme.colors.divider,
+    textColor: Color = KluvsTheme.colors.contentMuted,
+    textStyle: TextStyle = KluvsTheme.typography.eyebrow,
     thickness: Dp = 1.dp
 ) {
     Row(

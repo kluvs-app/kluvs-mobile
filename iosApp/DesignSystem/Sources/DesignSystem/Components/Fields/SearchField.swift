@@ -47,6 +47,15 @@ public struct SearchField: View {
         }
     }
 
+    private func focusField() {
+        guard enabled else { return }
+        if let focus {
+            focus.wrappedValue = true
+        } else {
+            localFocus = true
+        }
+    }
+
     public var body: some View {
         HStack(spacing: 8) {
             Group {
@@ -69,6 +78,7 @@ public struct SearchField: View {
                 Button(action: { value = "" }) {
                     Icon(type: .close, contentDescription: "Clear search", tint: accentColor)
                         .frame(width: 18, height: 18)
+                        .contentShape(TouchTarget())
                 }
                 .disabled(!enabled)
             }
@@ -81,9 +91,12 @@ public struct SearchField: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 8)
+        .frame(minHeight: 40) // component.search-field.height
         .background(KluvsTheme.colors.card)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+        .contentShape(TouchTarget())
+        .onTapGesture(perform: focusField)
         .animation(.easeInOut(duration: 0.15), value: isFocused)
     }
 }

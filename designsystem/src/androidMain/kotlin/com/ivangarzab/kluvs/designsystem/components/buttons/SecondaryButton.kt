@@ -32,9 +32,10 @@ fun SecondaryButton(
         modifier = modifier,
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, buttonColor),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (enabled) buttonColor else KluvsTheme.colors.divider),
         colors = ButtonDefaults.outlinedButtonColors(
-            contentColor = buttonColor
+            contentColor = buttonColor,
+            disabledContentColor = KluvsTheme.colors.disabled,
         ),
     ) {
         Text(text = text, style = KluvsTheme.typography.label)

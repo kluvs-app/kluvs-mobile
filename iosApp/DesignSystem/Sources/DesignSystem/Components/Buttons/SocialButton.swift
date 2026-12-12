@@ -51,18 +51,19 @@ public struct SocialButton: View {
                     .renderingMode(.original)
                     .scaledToFit()
                     .frame(width: iconSize, height: iconSize)
+                    .grayscale(enabled ? 0 : 1)
 
                 Text(text)
                     .kluvsStyle(KluvsTheme.typography.label)
-                    .foregroundColor(textColor)
+                    .foregroundColor(enabled ? textColor : KluvsTheme.colors.disabled)
             }
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(backgroundColor)
+            .background(enabled ? backgroundColor : KluvsTheme.colors.divider)
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

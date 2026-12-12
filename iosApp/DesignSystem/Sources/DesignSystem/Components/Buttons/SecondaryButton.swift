@@ -34,17 +34,17 @@ public struct SecondaryButton: View {
         Button(action: action) {
             Text(text)
                 .kluvsStyle(KluvsTheme.typography.label)
-                .foregroundColor(buttonColor)
-                .padding(.vertical, 12)
+                .foregroundColor(enabled ? buttonColor : KluvsTheme.colors.disabled)
+                .padding(.vertical, 8)
                 .padding(.horizontal, 24)
-                .frame(maxWidth: fillWidth ? .infinity : nil)
+                .frame(maxWidth: fillWidth ? .infinity : nil, minHeight: 40)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
-                        .strokeBorder(buttonColor, lineWidth: 1)
+                        .strokeBorder(enabled ? buttonColor : KluvsTheme.colors.divider, lineWidth: 1)
                 )
+                .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -48,8 +47,7 @@ fun AttendanceControl(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50))
-            .alpha(if (disabled) 0.7f else 1f),
+            .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SEGMENTS.forEachIndexed { index, option ->
@@ -73,6 +71,7 @@ private fun AttendanceSegment(
     onClick: () -> Unit
 ) {
     val (background, tint) = when {
+        disabled -> (if (isSelected) KluvsTheme.colors.divider else KluvsTheme.colors.card) to KluvsTheme.colors.disabled
         isSelected && option == AttendanceOption.YES -> KluvsTheme.colors.successSubtle to KluvsTheme.colors.success
         isSelected && option == AttendanceOption.NO -> KluvsTheme.colors.dangerSubtle to KluvsTheme.colors.danger
         isSelected -> KluvsTheme.colors.cardAlt to KluvsTheme.colors.content

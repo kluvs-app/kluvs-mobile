@@ -33,8 +33,6 @@ import com.ivangarzab.kluvs.clubs.presentation.MemberAvatarInfo
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.state.ScreenState
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.brandOnPrimary
-import com.ivangarzab.kluvs.designsystem.theme.brandPrimary
 import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlaceholder
 import com.ivangarzab.kluvs.designsystem.components.avatars.AvatarStack
@@ -115,9 +113,9 @@ fun ClubsListScreen(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .padding(16.dp),
-                    shape = RoundedCornerShape(18.dp),
-                    containerColor = brandPrimary,
-                    contentColor = brandOnPrimary
+                    shape = RoundedCornerShape(16.dp),
+                    containerColor = KluvsTheme.colors.accent,
+                    contentColor = KluvsTheme.colors.onAccent
                 ) {
                     Icon(
                         type = IconType.Add,

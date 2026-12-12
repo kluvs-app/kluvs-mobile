@@ -63,7 +63,7 @@ struct ConfirmationDialog: View {
         }
         .background(KluvsTheme.colors.bar)
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .frame(maxWidth: 400)
+        .frame(minWidth: 280, maxWidth: 560) // component.dialog
     }
 }
 

@@ -33,7 +33,8 @@ fun TextButton(
                 destructive -> KluvsTheme.colors.danger
                 emphasized -> KluvsTheme.colors.accent
                 else -> KluvsTheme.colors.contentMuted
-            }
+            },
+            disabledContentColor = KluvsTheme.colors.disabled,
         ),
     ) {
         Text(text = text, style = KluvsTheme.typography.label)

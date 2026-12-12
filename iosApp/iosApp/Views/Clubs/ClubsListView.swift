@@ -42,10 +42,10 @@ struct ClubsFAB: View {
 
     var body: some View {
         Button(action: action) {
-            Icon(type: .add, contentDescription: "New club", tint: .brandOnPrimary)
+            Icon(type: .add, contentDescription: "New club", tint: KluvsTheme.colors.onAccent)
                 .frame(width: 24, height: 24)
                 .frame(width: 56, height: 56)
-                .background(Color.brandOrange)
+                .background(KluvsTheme.colors.accent)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(radius: 4)
         }

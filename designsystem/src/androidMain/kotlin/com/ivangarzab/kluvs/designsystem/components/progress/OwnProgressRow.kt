@@ -68,7 +68,7 @@ fun OwnProgressRow(
             Text(
                 text = statusLabel ?: "Not started",
                 color = KluvsTheme.colors.accent,
-                style = KluvsTheme.typography.caption
+                style = KluvsTheme.typography.finePrint
             )
         }
     }

@@ -132,7 +132,6 @@ struct DiscussionTimelineItem: View {
 
                     HStack(spacing: 2) {
                         IconType.location.image
-                            .font(.caption)
                         Text(discussion.location)
                             .kluvsStyle(KluvsTheme.typography.body.medium)
                     }
@@ -163,7 +162,7 @@ struct DiscussionTimelineItem: View {
         ZStack {
             if discussion.isNext {
                 Circle()
-                    .fill(Color.brandOrange.opacity(0.10))
+                    .fill(KluvsTheme.colors.accent.opacity(0.10))
                     .frame(width: 34, height: 34)
             }
             ZStack {
@@ -188,8 +187,8 @@ struct DiscussionTimelineItem: View {
     }
 
     private var dotFillColor: Color {
-        if discussion.isPast { return .avatarStackOverflowBg }
-        if discussion.isNext { return .brandOrange }
+        if discussion.isPast { return KluvsTheme.colors.disabled }
+        if discussion.isNext { return KluvsTheme.colors.accent }
         return .clear
     }
 }

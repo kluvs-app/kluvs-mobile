@@ -34,7 +34,12 @@ fun IconButton(
         modifier = modifier,
         enabled = enabled,
     ) {
-        Icon(type = type, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
+        Icon(
+            type = type,
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else KluvsTheme.colors.disabled,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }
 
