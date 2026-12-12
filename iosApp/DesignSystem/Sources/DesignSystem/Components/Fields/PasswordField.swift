@@ -37,8 +37,15 @@ public struct PasswordField: View {
         self.onSubmit = onSubmit
     }
 
-    private var borderColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
-    private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
+    private var borderColor: Color {
+        if error != nil { return KluvsTheme.colors.danger }
+        return focused ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
+    }
+    private var borderWidth: CGFloat { focused ? 2 : 1 } // component.input-field.border-width
+    private var labelColor: Color {
+        if error != nil { return KluvsTheme.colors.danger }
+        return focused ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
+    }
 
     @ViewBuilder
     private var inputView: some View {
@@ -93,7 +100,7 @@ public struct PasswordField: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: fieldHeight)
                 .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: borderWidth))
                 .contentShape(Rectangle())
                 .onTapGesture { if enabled { focused = true } }
 

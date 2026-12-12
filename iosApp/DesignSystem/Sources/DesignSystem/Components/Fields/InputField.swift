@@ -108,8 +108,15 @@ public struct InputField: View {
 
     /// Over `maxLength`, counted in UTF-16 units like the backend and Kotlin's `String.length`.
     private var isOverLimit: Bool { maxLength.map { value.utf16.count > $0 } ?? false }
-    private var borderColor: Color { error != nil || isOverLimit ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
-    private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
+    private var borderColor: Color {
+        if error != nil || isOverLimit { return KluvsTheme.colors.danger }
+        return isFocused ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
+    }
+    private var borderWidth: CGFloat { isFocused ? 2 : 1 } // component.input-field.border-width
+    private var labelColor: Color {
+        if error != nil { return KluvsTheme.colors.danger }
+        return isFocused ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
+    }
 
     private var prompt: Text? {
         placeholder.map { Text($0).foregroundColor(KluvsTheme.colors.placeholder) }
@@ -157,7 +164,7 @@ public struct InputField: View {
             .padding(.vertical, 12)
             .frame(minHeight: fieldHeight)
             .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: borderWidth))
             .contentShape(Rectangle())
             .onTapGesture { if enabled { isFocused = true } }
 

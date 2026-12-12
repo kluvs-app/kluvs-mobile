@@ -24,7 +24,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.toDrawableRes
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -74,7 +73,6 @@ fun SocialButton(
         Text(
             text = text,
             color = if (enabled) textColor else KluvsTheme.colors.disabled,
-            fontSize = 16.sp,
             style = KluvsTheme.typography.label
         )
     }
