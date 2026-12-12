@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -21,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
 import com.ivangarzab.kluvs.R
+import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverCorner
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlaceholder
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.ShelfSource
@@ -28,7 +28,7 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.presentation.util.formatBookYear
 
 /**
- * A single book tile: cover (with a read-ribbon badge for Kluvs-session books), title,
+ * A single book tile: cover (with the Corner for Kluvs-session books), title,
  * author, and year. Purely a browsing tile — tapping navigates to the book detail screen,
  * where shelf/like functionality actually lives.
  */
@@ -47,25 +47,20 @@ fun BookCard(
             modifier = Modifier,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Box {
+            Box(modifier = Modifier.clip(RoundedCornerShape(4.dp))) { // radius.sm — design-system/docs/book-cover.md
                 SubcomposeAsyncImage(
                     model = book.imageUrl,
                     contentDescription = book.title,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(4.dp)), // radius.sm — design-system/docs/book-cover.md
+                        .aspectRatio(2f / 3f),
                     contentScale = ContentScale.Crop,
                     loading = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
                     error = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) }
                 )
 
                 if (shelfSource == ShelfSource.SESSION) {
-                    ReadRibbon(
-                        modifier = Modifier.align(Alignment.TopEnd),
-                        size = ReadRibbonSize.LG,
-                        contentDescription = stringResource(R.string.kluvs_read_ribbon)
-                    )
+                    BookCoverCorner(contentDescription = stringResource(R.string.kluvs_read_corner))
                 }
             }
 

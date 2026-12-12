@@ -6,7 +6,7 @@ import Shared
 //
 import DesignSystem
 
-/// A single book tile: cover (with a read-ribbon badge for Kluvs-session books), title,
+/// A single book tile: cover (with the Corner for Kluvs-session books), title,
 /// author, and year. Purely a browsing tile — tapping navigates to the book detail screen,
 /// where shelf/like functionality actually lives.
 struct BookCard: View {
@@ -16,20 +16,19 @@ struct BookCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            ZStack(alignment: .topTrailing) {
-                // Explicit frame, not `.aspectRatio(_, contentMode: .fit)` — `.fit` sizes off
-                // whichever branch of `coverView` is active (loaded image vs. placeholder) instead
-                // of always landing on exactly 120x180, which is what made cards look inconsistently
-                // sized card-to-card. Mirrors Android's `fillMaxWidth().aspectRatio(2f/3f)`, which
-                // pins the width first rather than letting content dictate the frame.
-                coverView
-                    .frame(width: 120, height: 180)
-                    .clipShape(RoundedRectangle(cornerRadius: 4)) // radius.sm — design-system/docs/book-cover.md
-
-                if shelfSource == .session {
-                    ReadRibbon(size: .lg, contentDescription: String(localized: "kluvs_read_ribbon"))
+            // Explicit frame, not `.aspectRatio(_, contentMode: .fit)` — `.fit` sizes off
+            // whichever branch of `coverView` is active (loaded image vs. placeholder) instead
+            // of always landing on exactly 120x180, which is what made cards look inconsistently
+            // sized card-to-card. Mirrors Android's `fillMaxWidth().aspectRatio(2f/3f)`, which
+            // pins the width first rather than letting content dictate the frame.
+            coverView
+                .frame(width: 120, height: 180)
+                .overlay {
+                    if shelfSource == .session {
+                        BookCoverCorner(contentDescription: String(localized: "kluvs_read_corner"))
+                    }
                 }
-            }
+                .clipShape(RoundedRectangle(cornerRadius: 4)) // radius.sm — design-system/docs/book-cover.md
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.title)
