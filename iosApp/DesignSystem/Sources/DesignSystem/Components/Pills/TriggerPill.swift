@@ -26,19 +26,23 @@ public struct TriggerPill: View {
         self.enabled = enabled
     }
 
-    private var tint: Color { success ? KluvsTheme.colors.success : KluvsTheme.colors.contentMuted }
+    private var tint: Color {
+        if !enabled { return KluvsTheme.colors.disabled }
+        return success ? KluvsTheme.colors.success : KluvsTheme.colors.contentMuted
+    }
+    private var borderColor: Color { enabled && success ? KluvsTheme.colors.success : KluvsTheme.colors.divider }
 
     public var body: some View {
         Button(action: action) {
             Text(success ? successText : text)
-                .kluvsStyle(KluvsTheme.typography.finePrint)
+                .pillLabelStyle()
                 .foregroundColor(tint)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 8)
-                .overlay(Capsule().strokeBorder(tint, lineWidth: 1))
+                .frame(minHeight: 32) // component.button.pill.height
+                .overlay(Capsule().strokeBorder(borderColor, lineWidth: 1))
+                .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

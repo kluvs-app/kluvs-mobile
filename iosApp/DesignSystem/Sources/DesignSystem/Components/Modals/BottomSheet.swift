@@ -27,7 +27,7 @@ struct BottomSheetContent<Content: View, Footer: View>: View {
         VStack(spacing: 0) {
             Capsule()
                 .fill(KluvsTheme.colors.divider)
-                .frame(width: 36, height: 5)
+                .frame(width: 32, height: 4)
                 .padding(.top, 8)
                 .padding(.bottom, 12)
 

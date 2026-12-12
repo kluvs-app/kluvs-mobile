@@ -19,6 +19,7 @@ public struct TextButton: View {
     }
 
     private var color: Color {
+        if !enabled { return KluvsTheme.colors.disabled }
         if destructive { return KluvsTheme.colors.danger }
         return emphasized ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
     }
@@ -28,9 +29,12 @@ public struct TextButton: View {
             Text(text)
                 .kluvsStyle(KluvsTheme.typography.label)
                 .foregroundColor(color)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 40)
+                .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

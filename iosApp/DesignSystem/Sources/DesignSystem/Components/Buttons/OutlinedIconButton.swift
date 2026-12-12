@@ -25,16 +25,16 @@ public struct OutlinedIconButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Icon(type: type, contentDescription: contentDescription, tint: tint)
+            Icon(type: type, contentDescription: contentDescription, tint: enabled ? tint : KluvsTheme.colors.disabled)
                 .frame(width: 20, height: 20)
                 .frame(width: 40, height: 40)
                 .overlay(
                     RoundedRectangle(cornerRadius: 12)
                         .strokeBorder(KluvsTheme.colors.divider, lineWidth: 1)
                 )
+                .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

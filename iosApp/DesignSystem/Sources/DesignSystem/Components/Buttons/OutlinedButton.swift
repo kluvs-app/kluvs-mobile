@@ -19,27 +19,29 @@ public struct OutlinedButton: View {
         self.fillWidth = fillWidth
     }
 
+    private var contentColor: Color { enabled ? KluvsTheme.colors.contentMuted : KluvsTheme.colors.disabled }
+
     public var body: some View {
         Button(action: action) {
             HStack(spacing: 8) {
                 if let icon {
-                    Icon(type: icon, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
+                    Icon(type: icon, contentDescription: nil, tint: contentColor)
                         .frame(width: 18, height: 18)
                 }
                 Text(text)
                     .kluvsStyle(KluvsTheme.typography.label)
-                    .foregroundColor(KluvsTheme.colors.contentMuted)
+                    .foregroundColor(contentColor)
             }
-            .frame(maxWidth: fillWidth ? .infinity : nil)
             .padding(.vertical, 8)
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: fillWidth ? .infinity : nil, minHeight: 40)
             .overlay(
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(KluvsTheme.colors.divider, lineWidth: 1)
             )
+            .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

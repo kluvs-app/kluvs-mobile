@@ -7,11 +7,8 @@ import SwiftUI
 /// Deliberately does not override the icon/text color per-caller: `KluvsTheme.colors.onAccent`
 /// (white) already has correct, DS-canonical contrast against the copper fill in both themes.
 ///
-/// Disabled state mirrors M3's own `ButtonDefaults` disabled colors, which Android's
-/// `PrimaryButton` inherits for free by not overriding `colors:` — `disabledContainerColor` =
-/// `onSurface` at 12% alpha, `disabledContentColor` = `onSurface` at 38% alpha (`onSurface` is
-/// `KluvsTheme.colors.content` here, per Theme.kt's role mapping). A flat `.opacity()` dim of the
-/// full copper fill looked wrong because it kept the copper hue instead of Android's neutral gray.
+/// Disabled keeps the shape and size and drops to the `divider` fill and `disabled` text, with no
+/// transparency (docs/buttons.md § Disabled).
 public struct PrimaryButton: View {
     let text: String
     let action: () -> Void
@@ -38,11 +35,11 @@ public struct PrimaryButton: View {
     }
 
     private var containerColor: Color {
-        enabled ? KluvsTheme.colors.accent : KluvsTheme.colors.content.opacity(0.12)
+        enabled ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
     }
 
     private var contentColor: Color {
-        enabled ? KluvsTheme.colors.onAccent : KluvsTheme.colors.content.opacity(0.38)
+        enabled ? KluvsTheme.colors.onAccent : KluvsTheme.colors.disabled
     }
 
     public var body: some View {
@@ -55,11 +52,12 @@ public struct PrimaryButton: View {
                 Text(text).kluvsStyle(KluvsTheme.typography.label)
             }
             .foregroundColor(contentColor)
-            .padding(.vertical, 12)
+            .padding(.vertical, 8)
             .padding(.horizontal, 24)
-            .frame(maxWidth: fillWidth ? .infinity : nil)
+            .frame(maxWidth: fillWidth ? .infinity : nil, minHeight: 40)
             .background(containerColor)
             .clipShape(RoundedRectangle(cornerRadius: 12))
+            .contentShape(TouchTarget())
         }
         .disabled(!enabled)
     }

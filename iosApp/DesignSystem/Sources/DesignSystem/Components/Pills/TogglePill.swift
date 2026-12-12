@@ -58,16 +58,16 @@ public struct TogglePill: View {
     }
 
     private func iconPill(iconChecked: IconType, iconUnchecked: IconType, contentDescription: String?) -> some View {
-        let tint = checked ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
-        let borderColor = checked ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
+        let tint: Color = !enabled ? KluvsTheme.colors.disabled : (checked ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
+        let borderColor = enabled && checked ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
         return Button(action: onToggle) {
             Icon(type: checked ? iconChecked : iconUnchecked, contentDescription: contentDescription, tint: tint)
                 .frame(width: 16, height: 16)
                 .frame(width: 36, height: 36)
                 .overlay(Circle().strokeBorder(borderColor, lineWidth: 1))
+                .contentShape(TouchTarget()) // component.toggle-pill.touch-target
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 
     private func labelledPill(label: String, checkedLabel: String) -> some View {
@@ -76,13 +76,13 @@ public struct TogglePill: View {
         return Button(action: onToggle) {
             // Both states laid out in the same place, the inactive one invisible, so the width never changes
             ZStack {
-                pillLabel(label)
+                Text(label).pillLabelStyle()
                     .padding(.horizontal, 16)
                     .opacity(checked ? 0 : 1)
                 HStack(spacing: 6) {
                     Icon(type: .check, contentDescription: nil, tint: tint)
                         .frame(width: 16, height: 16)
-                    pillLabel(checkedLabel)
+                    Text(checkedLabel).pillLabelStyle()
                 }
                 .padding(.leading, 12)
                 .padding(.trailing, 16)
@@ -100,12 +100,12 @@ public struct TogglePill: View {
         .accessibilityValue(checked ? "On" : "Off")
         .accessibilityAddTraits(.isToggle)
     }
+}
 
-    /// component.button.pill.font-*: 12, medium, +0.04em.
-    private func pillLabel(_ text: String) -> some View {
-        Text(text)
-            .font(KluvsTheme.typography.finePrint.font.weight(.medium))
-            .tracking(0.48)
+extension Text {
+    /// component.button.pill.font-*: 12, medium, +0.04em. Shared by both pills.
+    func pillLabelStyle() -> Text {
+        font(KluvsTheme.typography.finePrint.font.weight(.medium)).tracking(0.48)
     }
 }
 

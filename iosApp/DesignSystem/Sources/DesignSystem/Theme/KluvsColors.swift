@@ -37,6 +37,10 @@ public enum KluvsTheme {
         public static var success: Color { adaptive(dark: .statusSuccessDark, light: .statusSuccessLight) }
         public static var successSubtle: Color { adaptive(dark: .statusSuccessSubtleDark, light: .statusSuccessSubtleLight) }
 
+        /// The Avatar Stack's "+N" chip.
+        public static var avatarOverflow: Color { adaptive(dark: .warmDarkCard2, light: .lightAvatarOverflow) }
+        public static var onAvatarOverflow: Color { adaptive(dark: .foregroundWarmPrimary, light: .foregroundLightSecondary) }
+
         // Brand and offline roles don't switch between dark/light — same values on both surfaces.
         public static let accent = Color.brandOrange
         public static let onAccent = Color.brandOnPrimary

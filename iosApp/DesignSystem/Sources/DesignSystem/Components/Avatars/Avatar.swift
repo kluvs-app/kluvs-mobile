@@ -69,7 +69,7 @@ public struct Avatar: View {
         ZStack {
             backgroundColor
             Text(Self.initials(of: name))
-                .font(.ebGaramondMedium(size: size * 0.3))
+                .font(.ebGaramondMedium(size: size * 0.4)) // component.avatar.initials-ratio
                 .foregroundColor(textColor)
         }
     }

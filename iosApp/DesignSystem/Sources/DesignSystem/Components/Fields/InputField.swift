@@ -4,6 +4,9 @@ import UIKit
 // design-system tokens.json § component.input-field.counter-threshold
 private let counterThreshold = 200
 
+/// tokens.json § component.input-field.height, shared with `PasswordField` and `PickerField`.
+let fieldHeight: CGFloat = 48
+
 /// "1,962 / 2,000" in Fine print, right-aligned under the field; `danger` once over the limit.
 private struct CharacterCounter: View {
     let count: Int
@@ -151,9 +154,12 @@ public struct InputField: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
+            .frame(minHeight: fieldHeight)
             .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+            .contentShape(Rectangle())
+            .onTapGesture { if enabled { isFocused = true } }
 
             if let supporting = error ?? helperText {
                 Text(supporting)

@@ -76,8 +76,9 @@ public struct PasswordField: View {
                 .onSubmit(onSubmit)
                 .disabled(!enabled)
                 .padding(.trailing, 36)
-                // Overlay (not a sibling) so the 44pt tap target doesn't make this field taller
-                // than `InputField`; the negative inset lets the glyph sit near the border.
+                // Overlay (not a sibling) so the 48 tap target plus the field's padding doesn't
+                // make this field taller than `InputField`; the negative inset lines the glyph up
+                // with the field's 16 side padding.
                 .overlay(alignment: .trailing) {
                     IconButton(
                         type: revealed ? .visibilityOff : .visibility,
@@ -89,9 +90,12 @@ public struct PasswordField: View {
                     .padding(.trailing, -12)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.vertical, 12)
+                .frame(minHeight: fieldHeight)
                 .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+                .contentShape(Rectangle())
+                .onTapGesture { if enabled { focused = true } }
 
             if let supporting = error ?? helperText {
                 Text(supporting)

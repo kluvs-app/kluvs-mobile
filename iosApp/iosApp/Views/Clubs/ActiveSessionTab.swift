@@ -188,7 +188,7 @@ struct DiscussionTimelineItem: View {
     }
 
     private var dotFillColor: Color {
-        if discussion.isPast { return .avatarStackOverflowBg }
+        if discussion.isPast { return .foregroundWarmDisabled }
         if discussion.isNext { return .brandOrange }
         return .clear
     }

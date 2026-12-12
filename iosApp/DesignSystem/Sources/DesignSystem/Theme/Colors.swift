@@ -74,8 +74,8 @@ extension Color {
         Color(hex: 0xF1EBE6), Color(hex: 0xF5E8DF), Color(hex: 0xF9E6D5), Color(hex: 0xEBE8D8),
         Color(hex: 0xF6E2DD), Color(hex: 0xEFE4D6), Color(hex: 0xEFE1D2), Color(hex: 0xF2E1DC),
     ]
-    /// Overflow-chip background for `AvatarStack` — matches web's hardcoded OVERFLOW_BG.
-    public static let avatarStackOverflowBg = Color(hex: 0x4D4033)
+    /// The Avatar Stack's "+N" chip on light (component.avatar-stack.light-surface.overflow-chip).
+    public static let lightAvatarOverflow = Color(hex: 0xF5F5F5)
 
     // MARK: - Adaptive screen surfaces (mirrors Android's MaterialTheme.colorScheme.background/surface)
     /// Screen background — warmDarkBase on dark, lightPage (cream) on light. Use this instead of
