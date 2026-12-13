@@ -15,7 +15,7 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
   (network, data, notifications, navigation, presentation, auth) and every feature module. A new feature module must be added
   here.
 - **`AppCoordinator`**: restores the session, checks for a required update, and switches the app
-  root to `Update`, `Login` or `Home` through the `Navigator` (the platforms start on `Splash`).
+  root to `Update`, `Login` or `Home` through the `Navigator` (a cold start begins on `Splash`).
   Exposes `currentRoot` and the signed-in `userId`, and implements `HomeNavigation` for
   `:core:notifications` (bound in `appModule`).
 - **`PendingJoinCoordinator`**: holds an invite token from a link until Login or Home shows, then

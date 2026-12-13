@@ -24,7 +24,7 @@ paths:
 - `exit()`: close the presented flow.
 - `present(destination)`: show its flow over everything, in place of any flow presented already.
 - `open(destination)`: from outside any stack (an auto-join, later deep links). Dismiss any presented flow, switch Home to the tab the chain leads through, and reset that tab's stack to the chain, keeping the tab's own first screen. Requires a parent. Never switches the app root.
-- `switchTo(destination)`: show it as its parent switcher's child (the app root when it has no parent). Does nothing if it already shows, so a re-sent switch after process death leaves the restored stacks alone. The platform starts on Splash, which is never sent.
+- `switchTo(destination)`: show it as its parent switcher's child (the app root when it has no parent). Does nothing if it already shows, so a re-sent switch after process death leaves the restored stacks alone. Splash is never sent: a cold start begins on it. Android starts a new Activity on `AppCoordinator.currentRoot`, since Back can destroy the Activity while the process lives on and the switch isn't sent again.
 
 ## Rules
 - Every screen-to-screen move is decided by a ViewModel, plain taps included. Screens send intents (`onDiscussionClicked(id)`); the ViewModel calls one of the moves. No Composable or SwiftUI view decides where to go. The bottom bar is the one exception: tab taps are platform chrome.
@@ -41,7 +41,7 @@ paths:
 ## Platforms
 - Each platform keeps its stack rules in one plain class that applies `NavCommand`s: `AppBackStacks` on Android (`ui/navigation/AppBackStacks.kt`) and on iOS (`iosApp/iosApp/Navigation/AppBackStacks.swift`). Change both together; `AppBackStacksTest` covers Android's.
 - Each platform maps a destination to its screen in one place: `DestinationScreen` on Android, `DestinationView` on iOS. Every stack renders through it. A new destination adds a case to both.
-- Android: `MainNavHost` switches on `AppBackStacks.root` and shows the presented flow over it. Each stack is its own `NavDisplay` (Navigation 3), keyed by `ScreenKey(destination)`.
+- Android: `MainNavHost` gets the app-level coordinators with `koinInject()`, never `koinViewModel()`: they're singletons, and an Activity that owned them would cancel their scopes for good when Back destroys it. It switches on `AppBackStacks.root` and shows the presented flow over it. Each stack is its own `NavDisplay` (Navigation 3), keyed by `ScreenKey(destination)`.
 - iOS: `ContentView` switches on `AppBackStacks.root`. Login's stack and the showing tab's stack (inside `HomeView`, above the bottom bar) are each a `NavigationStack`; a presented flow gets its own in a `fullScreenCover`. Only one `NavigationStack` per presentation: never nest one inside another, since SwiftUI merges nested stacks into one path, and with typed paths that shows blank screens or crashes (`comparisonTypeMismatch`). A `NavigationStack`'s path holds the screens above its first one.
 
 ### Adding a destination

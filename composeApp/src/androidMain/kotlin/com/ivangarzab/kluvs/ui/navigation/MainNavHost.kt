@@ -44,7 +44,6 @@ import com.ivangarzab.kluvs.ui.components.LocalRootSnackbars
 import com.ivangarzab.kluvs.ui.components.rememberRootSnackbars
 import com.ivangarzab.kluvs.ui.update.ForceUpdateScreen
 import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
 
 // Material 3's NavigationBar height (not public in Material 3 1.3)
 private val BottomBarHeight = 80.dp
@@ -58,9 +57,11 @@ private val SnackbarBottomGap = 24.dp
  */
 @Composable
 fun MainNavHost(modifier: Modifier = Modifier) {
-    val appCoordinator: AppCoordinator = koinViewModel()
-    val pendingJoinCoordinator: PendingJoinCoordinator = koinViewModel()
-    val connectivityCoordinator: ConnectivityCoordinator = koinViewModel()
+    // Injected, not koinViewModel(): the Activity would own these singletons and cancel their scopes
+    // for the rest of the process when Back destroys it
+    val appCoordinator: AppCoordinator = koinInject()
+    val pendingJoinCoordinator: PendingJoinCoordinator = koinInject()
+    val connectivityCoordinator: ConnectivityCoordinator = koinInject()
     val navigator: Navigator = koinInject()
     val userId by appCoordinator.userId.collectAsState()
     // Lifecycle-aware on purpose: observing this is what keeps the background connectivity probe
@@ -68,7 +69,7 @@ fun MainNavHost(modifier: Modifier = Modifier) {
     // probing while backgrounded).
     val isOffline by connectivityCoordinator.isOffline.collectAsStateWithLifecycle()
     val snackbars = rememberRootSnackbars()
-    val stacks = rememberAppBackStacks()
+    val stacks = rememberAppBackStacks(startRoot = appCoordinator.currentRoot.value)
 
     // Every move, the app root's switches included
     LaunchedEffect(stacks) {
