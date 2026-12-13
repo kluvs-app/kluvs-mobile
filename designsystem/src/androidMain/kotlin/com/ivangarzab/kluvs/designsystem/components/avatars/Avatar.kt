@@ -8,11 +8,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -21,7 +24,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.brandOnPrimary
@@ -30,8 +32,8 @@ import com.ivangarzab.kluvs.designsystem.theme.ebGaramond
 import kotlin.math.abs
 
 /**
- * Circular, generated member avatar: shows an uploaded image if present, otherwise
- * initials on a deterministic hue background. Mirrors web's `Avatar` component.
+ * Circular, generated member avatar: shows an uploaded image once it has loaded, otherwise
+ * initials on a deterministic hue background (copper when [isOwn]). Mirrors web's `Avatar` component.
  *
  * Role is never shown here — no ring, no badge. Use [RoleEyebrow] for role display.
  *
@@ -70,16 +72,10 @@ fun Avatar(
         modifier = baseModifier.clip(CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        if (avatarUrl != null) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = contentDescription,
-                modifier = Modifier.matchParentSize(),
-                placeholder = painterResource(R.drawable.img_fallback),
-                fallback = painterResource(R.drawable.img_fallback),
-                contentScale = ContentScale.Crop
-            )
-        } else {
+        // Initials stay up until the image has loaded, and remain if it fails
+        var isImageLoaded by remember(avatarUrl) { mutableStateOf(false) }
+
+        if (!isImageLoaded) {
             val hues = KluvsTheme.colors.avatarHues
             val backgroundColor = if (isOwn) brandPrimary else hues[hue?.mod(hues.size) ?: hueIndex(memberId, hues.size)]
             val textColor = if (isOwn) brandOnPrimary else KluvsTheme.colors.labelVariant
@@ -106,6 +102,16 @@ fun Avatar(
                     )
                 )
             }
+        }
+
+        if (!avatarUrl.isNullOrEmpty()) {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = contentDescription,
+                modifier = Modifier.matchParentSize(),
+                onSuccess = { isImageLoaded = true },
+                contentScale = ContentScale.Crop
+            )
         }
 
         if (isLoading) {
