@@ -172,10 +172,14 @@ private fun childSaver(children: List<Destination>) = Saver<MutableState<Destina
     restore = { mutableStateOf(children[it]) }
 )
 
-/** The app's navigation state, saved across configuration changes and process death. */
+/**
+ * The app's navigation state, saved across configuration changes and process death. With nothing
+ * saved it starts on [startRoot]: a new Activity in a live process (after leaving with Back) isn't
+ * sent the switch to the root child already showing.
+ */
 @Composable
-fun rememberAppBackStacks(): AppBackStacks {
-    val root = rememberSaveable(saver = childSaver(RootChildren)) { mutableStateOf(Destination.Splash) }
+fun rememberAppBackStacks(startRoot: Destination): AppBackStacks {
+    val root = rememberSaveable(saver = childSaver(RootChildren)) { mutableStateOf(startRoot) }
     val auth = rememberNavBackStack(ScreenKey(Destination.Login))
     val me = rememberNavBackStack(ScreenKey(Destination.Me))
     val clubs = rememberNavBackStack(ScreenKey(Destination.Clubs))

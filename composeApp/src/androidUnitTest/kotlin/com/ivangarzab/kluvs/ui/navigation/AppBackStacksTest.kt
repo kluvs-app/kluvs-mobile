@@ -22,14 +22,16 @@ class AppBackStacksTest {
 
     @BeforeTest
     fun setup() {
-        stacks = AppBackStacks(
-            root = mutableStateOf(Destination.Splash),
-            auth = mutableListOf(ScreenKey(Destination.Login)),
-            tabs = HomeTabs.associateWith { mutableListOf<NavKey>(ScreenKey(it)) },
-            currentTab = mutableStateOf(Destination.Me),
-            presented = mutableListOf(),
-        )
+        stacks = stacksStartingOn(Destination.Splash)
     }
+
+    private fun stacksStartingOn(root: Destination) = AppBackStacks(
+        root = mutableStateOf(root),
+        auth = mutableListOf(ScreenKey(Destination.Login)),
+        tabs = HomeTabs.associateWith { mutableListOf<NavKey>(ScreenKey(it)) },
+        currentTab = mutableStateOf(Destination.Me),
+        presented = mutableListOf(),
+    )
 
     private fun List<NavKey>.destinations() = map { (it as ScreenKey).destination }
 
@@ -43,6 +45,26 @@ class AppBackStacksTest {
     fun `the app starts on the splash`() {
         assertEquals(Destination.Splash, stacks.root)
         assertFalse(stacks.showsBottomBar)
+    }
+
+    @Test
+    fun `starting on Home shows the Me tab with the bottom bar`() {
+        stacks = stacksStartingOn(Destination.Home)
+
+        assertEquals(Destination.Home, stacks.root)
+        assertEquals(Destination.Me, stacks.currentTab)
+        assertTrue(stacks.showsBottomBar)
+    }
+
+    @Test
+    fun `a switch to the root child the app started on does nothing`() {
+        stacks = stacksStartingOn(Destination.Home)
+        stacks.apply(NavCommand.Navigate(club))
+
+        stacks.apply(NavCommand.SwitchTo(Destination.Home))
+
+        assertEquals(Destination.Home, stacks.root)
+        assertEquals(listOf(Destination.Me, club), stacks.tabDestinations(Destination.Me))
     }
 
     @Test

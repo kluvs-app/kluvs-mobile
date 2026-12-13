@@ -31,8 +31,9 @@ import kotlinx.coroutines.launch
  * - Authentication state (signed in or out)
  * - Future: Onboarding, etc.
  *
- * The platform starts on [Destination.Splash], so it's never sent. Every other change is sent once;
- * the platform ignores a switch to the child already showing, so a re-sent switch after a restore
+ * A cold start begins on [Destination.Splash], so it's never sent. Every other change is sent once,
+ * so a platform root recreated while the process lives starts on [currentRoot] instead. The platform
+ * ignores a switch to the child already showing, so a re-sent switch after a restore
  * is harmless.
  */
 class AppCoordinator(
