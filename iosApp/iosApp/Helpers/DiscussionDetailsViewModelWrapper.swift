@@ -87,6 +87,18 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
 
     func onSetAttendance(_ status: Shared.AttendanceStatus) { helper.onSetAttendance(status: status) }
 
+    /// "Yes" on the notification pre-prompt, then the system permission prompt, whose answer goes
+    /// back to the ViewModel.
+    func onAcceptNotificationPrompt() {
+        helper.onAcceptNotificationPrompt()
+        PushNotificationDelegate.shared.requestAuthorization { [helper] granted in
+            helper.onNotificationPermissionAnswered(granted: granted)
+        }
+    }
+
+    /// "Not now" on the notification pre-prompt, or closing it.
+    func onDeclineNotificationPrompt() { helper.onDeclineNotificationPrompt() }
+
     // Board
     func onRetryBoard() { helper.onRetryBoard() }
     func onLoadMoreBoard() { helper.onLoadMoreBoard() }

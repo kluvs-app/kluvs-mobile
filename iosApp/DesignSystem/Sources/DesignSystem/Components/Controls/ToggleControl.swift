@@ -26,8 +26,10 @@ public struct ToggleControl<T: Equatable>: View {
                         .kluvsStyle(KluvsTheme.typography.label)
                         .foregroundColor(isSelected ? KluvsTheme.colors.onAccent : KluvsTheme.colors.contentMuted)
                         .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                         .background(isSelected ? KluvsTheme.colors.accent : Color.clear)
+                        .contentShape(TouchTarget(axes: .vertical))
                 }
                 .overlay(alignment: .leading) {
                     if index != 0 {

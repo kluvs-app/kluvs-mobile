@@ -55,8 +55,8 @@ class ClubsViewModelWrapper: ObservableObject {
     func loadUserClubs(userId: String, forceRefresh: Bool = false) { helper.loadUserClubs(userId: userId, forceRefresh: forceRefresh) }
     func onCreateClub(userId: String, name: String) { helper.onCreateClub(userId: userId, name: name) }
     func onClubClicked(_ clubId: String) { helper.onClubClicked(clubId: clubId) }
-    /// The Join sheet joined `clubId`: closes the sheet and opens the club.
-    func onClubJoined(_ clubId: String) { helper.onClubJoined(clubId: clubId) }
+    /// "Join with a code": presents the Join flow with an empty code field.
+    func onJoinWithCodeClicked() { helper.onJoinWithCodeClicked() }
 
     // Sheets
     func onOpenModal(_ modal: Shared.ClubsModal) { helper.onOpenModal(modal: modal) }

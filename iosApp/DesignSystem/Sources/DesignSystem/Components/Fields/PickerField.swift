@@ -31,33 +31,32 @@ public struct PickerField: View {
         self.enabled = enabled
     }
 
-    private var borderColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
-    private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
+    private var colors: FieldColors { FieldColors(enabled: enabled, isError: error != nil) }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .kluvsStyle(KluvsTheme.typography.caption)
-                .foregroundColor(labelColor)
+                .kluvsStyle(fieldLabelStyle)
+                .foregroundColor(colors.label)
 
             Text(value)
                 .kluvsStyle(KluvsTheme.typography.body.medium)
-                .foregroundColor(KluvsTheme.colors.content)
+                .foregroundColor(colors.text)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+                .padding(.vertical, 12)
+                .frame(minHeight: fieldHeight)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.border, lineWidth: 1))
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onTap)
 
             if let supporting = error ?? helperText {
                 Text(supporting)
                     .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
+                    .foregroundColor(colors.supporting)
             }
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

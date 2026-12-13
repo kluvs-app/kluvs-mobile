@@ -91,13 +91,13 @@ android {
         applicationId = "com.ivangarzab.kluvs"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 12
-        versionName = "0.2.0"
+        versionCode = 13
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Host this build claims for invite App Links (see AndroidManifest.xml). Keyed off the
         // BuildKonfig flavor rather than the build type so the verified host can never disagree
-        // with InviteLink.build()'s origin — they are derived from the same switch.
+        // with BuildInviteLinkUseCase's origin — they are derived from the same switch.
         //
         // Deliberately one host per build, not both: minSdk is 24, and on pre-Android 12 devices
         // a single unverifiable host fails App Links verification for the *whole* app — declaring

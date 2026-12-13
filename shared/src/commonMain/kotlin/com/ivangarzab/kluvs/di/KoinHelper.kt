@@ -12,11 +12,15 @@ import com.ivangarzab.kluvs.join.di.joinFeatureModule
 import com.ivangarzab.kluvs.member.di.memberFeatureModule
 import com.ivangarzab.kluvs.settings.di.settingsFeatureModule
 import com.ivangarzab.kluvs.network.di.coreNetworkModule
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.di.coreNavigationModule
+import com.ivangarzab.kluvs.notifications.di.coreNotificationsModule
 import com.ivangarzab.kluvs.presentation.di.corePresentationModule
+import com.ivangarzab.kluvs.storage.di.coreStorageModule
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.context.startKoin
+import org.koin.core.module.dsl.bind
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
@@ -30,7 +34,9 @@ fun initKoin(appDeclaration: KoinAppDeclaration = {}) = startKoin {
         appModule,
         // core modules
         coreNetworkModule,
+        coreStorageModule,
         coreDataModule,
+        coreNotificationsModule,
         coreNavigationModule,
         corePresentationModule,
         coreAuthModule,
@@ -52,7 +58,8 @@ private val appModule = module {
     }
     // Cross-platform navigation ViewModel
     // Singleton - survives navigation
-    singleOf(::AppCoordinator)
+    // Also tells push notifications when a tapped one's screen can open (Home shows)
+    singleOf(::AppCoordinator) { bind<HomeNavigation>() }
     // Singleton - survives navigation, needed to resume a join after sign-in
     singleOf(::PendingJoinCoordinator)
     // Singleton - forwards connectivity state to the shell (offline banner)

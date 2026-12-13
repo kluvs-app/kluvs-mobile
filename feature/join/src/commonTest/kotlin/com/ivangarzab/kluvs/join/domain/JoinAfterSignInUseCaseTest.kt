@@ -21,4 +21,11 @@ class JoinAfterSignInUseCaseTest {
         verify { joinRepository.setPendingInvite("token-1") }
         verifySuspend(mode = VerifyMode.not) { joinRepository.joinClub(any()) }
     }
+
+    @Test
+    fun `invoke ignores spaces around the code`() {
+        useCase(" token-1 ")
+
+        verify { joinRepository.setPendingInvite("token-1") }
+    }
 }

@@ -15,8 +15,9 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
   intents for every action. Its sheets and dialogs are `ClubDetailsModal` cases, opened and
   closed through the base's `activeModal`.
 - **UseCases** (`domain/`), e.g.:
-  - `GetClubDetailsUseCase`, `GetActiveSessionUseCase`, `GetMemberClubsUseCase`
-  - `GetClubMembersUseCase`: members sorted by role (owners, then admins, then members)
+  - `GetClubDetailsUseCase`: one club fetch for the whole club screen (club, members sorted by role, active session timeline)
+  - `GetMemberClubsUseCase`
+  - `GetClubMembersUseCase`: members sorted by role (owners, then admins, then members), for the discussion screen
   - `CreateClubUseCase`, `CreateSessionUseCase`, `FinishSessionUseCase`, `UpdateJoinPolicyUseCase`
   - `SetAttendanceUseCase`, `SaveDiscussionNoteUseCase`, `UpdateMemberRoleUseCase`
 - **`BaseAdminUseCase`**: role-gated base class; fails with `UnauthorizedException` when the
@@ -25,6 +26,8 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
   `MemberListItemInfo`, `DiscussionTimelineItemInfo`.
 - **`ClubDetailsViewModelHelper`** (iosMain): iOS bridge, consumed by
   `iosApp/iosApp/Helpers/ClubDetailsViewModelWrapper.swift`.
+- **Notification pre-prompt**: `DiscussionDetailsViewModel` asks after an RSVP, through
+  `ShouldPromptForNotificationsUseCase` and the `Record*AnswerUseCase`s from `:core:notifications`.
 - `clubsFeatureModule`: Koin wiring.
 
 ## Dependencies
@@ -32,6 +35,7 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
 - `:core:model`
 - `:core:data`
 - `:core:auth`
+- `:core:notifications`
 - `:core:presentation`
 
 ## Usage

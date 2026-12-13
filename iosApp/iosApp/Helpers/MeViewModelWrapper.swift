@@ -67,10 +67,6 @@ class MeViewModelWrapper: ObservableObject {
     func onUpNextClicked() { helper.onUpNextClicked() }
     func onSettingsClicked() { helper.onSettingsClicked() }
 
-    func onSignOutDialogConfirmed() {
-        helper.confirmLogout()
-    }
-
     /// `percentComplete` is a plain Int (0-100) — the KMP helper converts it to Float internally.
     func onSaveProgress(sessionId: String, type: Shared.ProgressType, currentPage: Int32?, percentComplete: Int32?, markFinished: Bool) {
         helper.onSaveProgress(

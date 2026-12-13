@@ -37,8 +37,8 @@ public struct PasswordField: View {
         self.onSubmit = onSubmit
     }
 
-    private var borderColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
-    private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
+    private var colors: FieldColors { FieldColors(enabled: enabled, isError: error != nil, isFocused: focused) }
+    private var borderWidth: CGFloat { focused ? 2 : 1 } // component.input-field.border-width
 
     @ViewBuilder
     private var inputView: some View {
@@ -64,20 +64,21 @@ public struct PasswordField: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .kluvsStyle(KluvsTheme.typography.caption)
-                .foregroundColor(labelColor)
+                .kluvsStyle(fieldLabelStyle)
+                .foregroundColor(colors.label)
 
             inputView
                 .kluvsStyle(KluvsTheme.typography.body.medium)
-                .foregroundColor(KluvsTheme.colors.content)
+                .foregroundColor(colors.text)
                 .tint(KluvsTheme.colors.accent)
                 .focused($focused)
                 .submitLabel(submitLabel)
                 .onSubmit(onSubmit)
                 .disabled(!enabled)
                 .padding(.trailing, 36)
-                // Overlay (not a sibling) so the 44pt tap target doesn't make this field taller
-                // than `InputField`; the negative inset lets the glyph sit near the border.
+                // Overlay (not a sibling) so the 48 tap target plus the field's padding doesn't
+                // make this field taller than `InputField`; the negative inset lines the glyph up
+                // with the field's 16 side padding.
                 .overlay(alignment: .trailing) {
                     IconButton(
                         type: revealed ? .visibilityOff : .visibility,
@@ -89,14 +90,17 @@ public struct PasswordField: View {
                     .padding(.trailing, -12)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.vertical, 12)
+                .frame(minHeight: fieldHeight)
                 .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.border, lineWidth: borderWidth))
+                .contentShape(Rectangle())
+                .onTapGesture { if enabled { focused = true } }
 
             if let supporting = error ?? helperText {
                 Text(supporting)
                     .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
+                    .foregroundColor(colors.supporting)
             }
         }
     }

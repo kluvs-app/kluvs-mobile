@@ -12,16 +12,16 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
 ## Key Components
 
 - **`initKoin()`** (`di/KoinHelper.kt`): starts Koin with the app module, the core modules
-  (network, data, presentation, auth) and every feature module. A new feature module must be added
+  (network, data, notifications, navigation, presentation, auth) and every feature module. A new feature module must be added
   here.
 - **`AppCoordinator`**: restores the session, checks for a required update, and switches the app
-  root to `Update`, `Login` or `Home` through the `Navigator` (the platforms start on `Splash`).
-  Exposes `currentRoot` and the signed-in `userId`.
+  root to `Update`, `Login` or `Home` through the `Navigator` (a cold start begins on `Splash`).
+  Exposes `currentRoot` and the signed-in `userId`, and implements `HomeNavigation` for
+  `:core:notifications` (bound in `appModule`).
 - **`PendingJoinCoordinator`**: holds an invite token from a link until Login or Home shows, then
   presents the Join flow. After a signed-out join, it joins the pending invite once Home shows
   and opens the club through the `Navigator` (failures in `autoJoinFailures`).
 - **`ConnectivityCoordinator`**: forwards offline state to the shell for the "Working offline" banner.
-- **`InviteLink`**: builds and parses invite URLs.
 - **`initializeSentry()`**, **`SentryTrainer`**: crash reporting and the barK → Sentry bridge.
 - **`*CoordinatorHelper`** (iosMain): iOS bridges for the coordinators, consumed by
   `iosApp/iosApp/Helpers/*CoordinatorWrapper.swift`.
@@ -30,13 +30,15 @@ App integration module: Koin setup, app-level coordinators, and the iOS framewor
 
 ## iOS framework exports
 
-`:core:model`, `:core:auth`, `:core:data`, `:core:presentation`, and all six features
+`:core:model`, `:core:navigation`, `:core:auth`, `:core:data`, `:core:notifications`,
+`:core:presentation`, and all six features
 (`:feature:auth`, `:feature:clubs`, `:feature:member`, `:feature:settings`, `:feature:books`,
 `:feature:join`), plus barK.
 
 ## Dependencies
 
-- `:core:model`, `:core:auth`, `:core:data`, `:core:presentation` (api)
+- `:core:model`, `:core:navigation`, `:core:auth`, `:core:data`, `:core:notifications`,
+  `:core:presentation` (api)
 - `:core:network`
 - `:feature:auth`, `:feature:clubs`, `:feature:member`, `:feature:settings`, `:feature:books`,
   `:feature:join` (api)
@@ -50,5 +52,5 @@ initKoin { androidContext(this@App) }
 
 ```swift
 // iOS: iosApp/iosApp/iOSApp.swift
-KoinHelperKt.doInitKoin()
+KoinHelper_iosKt.doInitKoin(pushProviderCallbacks: PushNotificationDelegate.shared)
 ```

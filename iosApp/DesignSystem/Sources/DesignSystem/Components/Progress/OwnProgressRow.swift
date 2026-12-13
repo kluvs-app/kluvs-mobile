@@ -52,7 +52,7 @@ public struct OwnProgressRow: View {
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 Spacer()
                 Text(statusLabel ?? "Not started")
-                    .kluvsStyle(KluvsTheme.typography.caption)
+                    .kluvsStyle(KluvsTheme.typography.finePrint)
                     .foregroundColor(KluvsTheme.colors.accent)
             }
         }

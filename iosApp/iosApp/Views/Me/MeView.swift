@@ -27,8 +27,7 @@ struct MeView: View {
         VStack(spacing: 0) {
             MeTopBar(
                 onReadingLogClick: { viewModel.onOpenModal(MeSheet.ReadingLog.shared) },
-                onSettingsClick: { viewModel.onSettingsClicked() },
-                onSignOutClick: { viewModel.onOpenModal(MeDialog.SignOut.shared) }
+                onSettingsClick: { viewModel.onSettingsClicked() }
             )
 
             ZStack {
@@ -136,16 +135,6 @@ struct MeView: View {
         .onAppear {
             viewModel.loadUserData(userId: userId)
         }
-        .kluvsConfirmationDialog(
-            isPresented: Binding(get: { viewModel.activeModal == MeDialog.SignOut.shared }, set: { _ in }),
-            title: NSLocalizedString("logout_confirmation_title", comment: ""),
-            message: NSLocalizedString("logout_confirmation_message", comment: ""),
-            confirmLabel: NSLocalizedString("yes", comment: ""),
-            dismissLabel: NSLocalizedString("no", comment: ""),
-            isDestructive: true,
-            onDismiss: { viewModel.onDismissModal() },
-            onConfirm: { viewModel.onSignOutDialogConfirmed() }
-        )
         .kluvsBottomSheet(item: editingShelfItem, header: progressSheetHeader) { item in
             ReadingProgressFields(
                 bookTitle: item.bookTitle,

@@ -3,8 +3,7 @@ import SwiftUI
 /// A tappable icon — nothing more, no container/border/background, unlike the rest of the
 /// button family. Mirrors Android's `IconButton`.
 ///
-/// Minimum tap target is 44x44pt (iOS HIG), not Android's 48dp — a real, deliberate platform
-/// difference, not a mismatch to reconcile.
+/// 24 icon in a 48 tap target (tokens.json § component.button.icon).
 public struct IconButton: View {
     let type: IconType
     let contentDescription: String?
@@ -31,13 +30,12 @@ public struct IconButton: View {
 
     public var body: some View {
         Button(action: action) {
-            Icon(type: type, contentDescription: contentDescription, tint: tint)
+            Icon(type: type, contentDescription: contentDescription, tint: enabled ? tint : KluvsTheme.colors.disabled)
                 .frame(width: iconSize, height: iconSize)
-                .frame(minWidth: 44, minHeight: 44)
+                .frame(minWidth: TouchTarget.size, minHeight: TouchTarget.size)
                 .contentShape(Rectangle())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 

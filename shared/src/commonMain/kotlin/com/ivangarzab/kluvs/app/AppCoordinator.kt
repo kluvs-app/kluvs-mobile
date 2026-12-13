@@ -5,16 +5,23 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.domain.CheckUpdateRequiredUseCase
+import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
+import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.navigation.Destination
+import com.ivangarzab.kluvs.navigation.HomeNavigation
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.EffectChannel
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
@@ -24,16 +31,18 @@ import kotlinx.coroutines.launch
  * - Authentication state (signed in or out)
  * - Future: Onboarding, etc.
  *
- * The platform starts on [Destination.Splash], so it's never sent. Every other change is sent once;
- * the platform ignores a switch to the child already showing, so a re-sent switch after a restore
+ * A cold start begins on [Destination.Splash], so it's never sent. Every other change is sent once,
+ * so a platform root recreated while the process lives starts on [currentRoot] instead. The platform
+ * ignores a switch to the child already showing, so a re-sent switch after a restore
  * is harmless.
  */
 class AppCoordinator(
     private val authRepository: AuthRepository,
     private val checkUpdateRequired: CheckUpdateRequiredUseCase,
+    observeThemePreference: ObserveThemePreferenceUseCase,
     private val navigator: Navigator,
     platformEffectHandler: PlatformEffectHandler
-) : ViewModel() {
+) : ViewModel(), HomeNavigation {
 
     private val platformEffects = EffectChannel<PlatformEffect>().apply { handleWith(viewModelScope, platformEffectHandler::handle) }
 
@@ -52,6 +61,15 @@ class AppCoordinator(
      * switch.
      */
     val currentRoot: StateFlow<Destination> = _currentRoot.asStateFlow()
+
+    override val isHomeShown: Flow<Boolean> = currentRoot.map { it == Destination.Home }
+
+    /**
+     * The member's theme choice from Settings, which each platform's app root applies.
+     * [ThemePreference.SYSTEM] until it's read.
+     */
+    val themePreference: StateFlow<ThemePreference> = observeThemePreference()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemePreference.SYSTEM)
 
     init {
         Bark.d("Initializing app coordinator")

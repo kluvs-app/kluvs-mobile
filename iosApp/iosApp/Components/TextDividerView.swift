@@ -5,6 +5,7 @@
 //  "OR" divider with horizontal lines
 //
 import SwiftUI
+import DesignSystem
 
 struct TextDividerView: View {
     let text: String
@@ -12,17 +13,17 @@ struct TextDividerView: View {
     var body: some View {
         HStack(spacing: 16) {
             Rectangle()
-                .fill(Color.gray.opacity(0.3))
+                .fill(KluvsTheme.colors.divider)
                 .frame(height: 1)
 
-            Text(text)
-                .font(.caption)
-                .foregroundColor(.gray)
+            Text(text.uppercased())
+                .kluvsStyle(KluvsTheme.typography.eyebrow)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
                 .fixedSize(horizontal: true, vertical: false)
                 .lineLimit(1)
 
             Rectangle()
-                .fill(Color.gray.opacity(0.3))
+                .fill(KluvsTheme.colors.divider)
                 .frame(height: 1)
         }
     }

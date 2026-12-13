@@ -22,10 +22,11 @@ public struct ProgressBar: View {
     public var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(KluvsTheme.colors.cardAlt)
+                Capsule().fill(KluvsTheme.colors.divider)
                 Capsule()
                     .fill(KluvsTheme.colors.accent)
                     .frame(width: geometry.size.width * fraction)
+                    .animation(KluvsTheme.motion.easingDefault(duration: 0.3), value: fraction) // component.progress-bar.fill.transition
             }
         }
         .frame(height: 4)

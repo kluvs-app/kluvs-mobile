@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.auth.remote
 
+import io.github.jan.supabase.auth.user.Identity
 import io.github.jan.supabase.auth.user.UserInfo
 import io.github.jan.supabase.auth.user.UserSession
 
@@ -87,6 +88,38 @@ interface AuthService {
      * @throws Exception if the update fails (e.g., weak password, no active session)
      */
     suspend fun updatePassword(newPassword: String)
+
+    /**
+     * The signed-in user's linked identities.
+     *
+     * @param refresh If true, reads them from the server and updates the local session's user
+     *   with them; otherwise reads the local session's user, with no request
+     * @throws Exception if the request fails or no user is signed in
+     */
+    suspend fun getIdentities(refresh: Boolean): List<Identity>
+
+    /**
+     * Generates the URL that links an OAuth provider to the signed-in user. Opened in the
+     * browser, it ends at the same callback as an OAuth sign in ([handleOAuthCallback]).
+     *
+     * @param provider The provider name ("discord", "google", "apple")
+     * @throws Exception if the URL can't be generated (e.g. manual linking is off on the server)
+     */
+    suspend fun getIdentityLinkUrl(provider: String): String
+
+    /**
+     * Links Apple to the signed-in user with an ID token from native Apple Sign In (iOS).
+     *
+     * @throws Exception if linking fails (e.g. that Apple account belongs to another user)
+     */
+    suspend fun linkAppleIdToken(idToken: String)
+
+    /**
+     * Unlinks the identity [identityId] from the signed-in user.
+     *
+     * @throws Exception if unlinking fails (e.g. it's the user's only identity)
+     */
+    suspend fun unlinkIdentity(identityId: String)
 
     /**
      * Signs out the current user.

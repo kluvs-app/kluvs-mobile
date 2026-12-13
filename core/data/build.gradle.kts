@@ -10,8 +10,8 @@ kotlin {
             api(project(":core:model"))
             implementation(project(":core:network"))
             implementation(project(":core:database"))
-            implementation(project(":core:auth"))
             implementation(project(":core:api"))
+            implementation(project(":core:storage"))
 
             implementation(libs.ktor.client.core)
             implementation(libs.supabase.functions)
@@ -34,7 +34,6 @@ kotlin {
             implementation(libs.supabase.auth)
         }
         androidMain.dependencies {
-
 
         }
         iosMain.dependencies {

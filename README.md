@@ -111,7 +111,30 @@ None of this is needed to build and run the app locally.
 - **Firebase App Distribution:** a service-account JSON at `~/.config/firebase/kluvs-app-distribution.json`, or point `FIREBASE_CREDENTIALS_FILE` at it. Used by the `appDistributionUpload*` tasks (the `Distribute` run configurations). `composeApp/google-services.json` is checked in.
 - **Play Console upload:** `bundle install`, then `bundle exec fastlane deploy_internal aab_path:<path>`. This needs a Play Store JSON key (CI secret `PLAY_STORE_JSON_KEY`).
 - **Sentry (dSYM upload):** an Xcode build phase runs `sentry-cli` (installed via Homebrew if missing). If `sentry.properties` doesn't exist at the project root, the phase creates it from `SENTRY_ORG`, `SENTRY_PROJECT` and `SENTRY_AUTH_TOKEN`; if it already exists, it's used as-is. The file is gitignored and holds a secret (the auth token), so it won't come with a fresh clone: on a new machine, either export those variables before the first iOS build or copy the file over manually from your old machine. Create the auth token in Sentry (Settings → Auth Tokens) with permission to upload debug files.
+- **Manual iOS release:** see [Archiving iOS by hand](#archiving-ios-by-hand) below.
 - **CI secrets (GitHub Actions):** `SUPABASE_*`, `SUPABASE_INTEGRATION_*`, `TEST_SUPABASE_*`, `SENTRY_DNS`, `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, `FIREBASE_APP_DISTRIBUTION_CREDENTIALS_JSON`, `PLAY_STORE_JSON_KEY`, `CODECOV_TOKEN`, `BACKEND_READ_TOKEN`, `API_SPEC_FETCH_PAT`.
+
+### Archiving iOS by hand
+
+iOS releases normally ship through Xcode Cloud's *Distribute Release Candidate* workflow. When that workflow can't run, archive locally and upload from Xcode:
+
+```bash
+git checkout 0.2.0            # the release tag
+tools/ios-archive.sh 243      # the build number
+```
+
+The script:
+
+1. Refuses to run if the working tree has uncommitted changes, and warns if HEAD isn't a tag matching the app version.
+2. Archives the `iosApp` scheme in the **Release** configuration. Release builds the shared framework with `buildkonfig.flavor=production`, so the archive points at production.
+3. Stamps the build number in as `CURRENT_PROJECT_VERSION`. The Release target leaves it empty because Xcode Cloud normally fills it in.
+4. Saves the archive in `~/Library/Developer/Xcode/Archives/`, checks its version, build number and flavor, and opens it in the Organizer.
+
+It never uploads. In the Organizer, click **Distribute App → App Store Connect → Upload** yourself. The full `xcodebuild` log is in `build/ios-archive/`.
+
+**Choosing the build number.** Xcode Cloud numbers every run from one counter, and canceled and failed runs use up numbers too. Use Xcode Cloud's latest build number + 1. After uploading, set **App Store Connect → Xcode Cloud → Settings → Build Number** to your number + 1, so the next Xcode Cloud release doesn't reuse it and get rejected as a duplicate.
+
+In Claude Code, `/ios-archive` looks up the build number in Xcode Cloud, runs the script, and reminds you of both manual steps. Pass a number (`/ios-archive 250`) to override the lookup.
 
 ## 🧪 Testing
 

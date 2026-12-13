@@ -17,16 +17,11 @@ data class MeState(
     val isReadingLogLoading: Boolean = false,
 )
 
-/** The Me screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
+/** The Me screen's modals, all bottom sheets. At most one is open at a time. */
 sealed class MeModal
 
 /** Bottom sheets on the Me screen. */
 sealed class MeSheet : MeModal() {
     data class UpdateProgress(val sessionId: String) : MeSheet()
     data object ReadingLog : MeSheet()
-}
-
-/** Confirmation dialogs on the Me screen. */
-sealed class MeDialog : MeModal() {
-    data object SignOut : MeDialog()
 }

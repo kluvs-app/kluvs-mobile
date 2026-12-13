@@ -41,6 +41,7 @@ import kotlinx.serialization.encoding.*
  * @param endedAt When the session was finished. Null while the session is active.
  * @param discussions 
  * @param club 
+ * @param createdBy Member ID who created the session. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed).
  * @param members Participation roster, as embedded within a club response's active_session.
  */
 @Serializable
@@ -71,6 +72,9 @@ data class GetSessions200ResponseDto (
     @SerialName(value = "discussions") @Required val discussions: kotlin.collections.List<DiscussionDto>,
 
     @SerialName(value = "club") val club: SessionClubDto? = null,
+
+    /* Member ID who created the session. Server-set from the caller on insert; null when the creator is unknown (e.g. bot-created or created before this field existed). */
+    @SerialName(value = "created_by") val createdBy: kotlin.Int? = null,
 
     /* Participation roster, as embedded within a club response's active_session. */
     @SerialName(value = "members") val members: kotlin.collections.List<SessionParticipantSummaryDto>? = null

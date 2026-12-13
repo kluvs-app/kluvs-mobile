@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Book cover thumbnail with the design system's hexagon-grid fallback (`BookCoverPlaceholder`).
+/// Book cover thumbnail with the design system's no-cover fallback (`BookCoverPlaceholder`).
 /// Owns its own fixed frame + clip so callers don't have to juggle `.aspectRatio`/`.frame`
 /// ordering — a chained `.frame().aspectRatio(.fit)` on the container without an explicit
 /// height and `.clipped()` let the fill-mode image overflow/distort in earlier versions.

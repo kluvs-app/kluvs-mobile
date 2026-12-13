@@ -32,7 +32,7 @@ Source of truth for the module list: `settings.gradle.kts`. Each module has a `R
 ```
 composeApp/     Android UI (Compose): MainNavHost, MainActivity, HomeScreen (bottom nav: Me/Clubs/Books)
 iosApp/         iOS app (SwiftUI): Views/{Auth,Clubs,Books,Me,Join}, Helpers/ (ViewModel wrappers), DesignSystem/ Swift package
-shared/         iOS framework export, Koin setup (di/KoinHelper.kt), AppCoordinator, InviteLink
+shared/         iOS framework export, Koin setup (di/KoinHelper.kt), AppCoordinator
 designsystem/   Android Compose DS: KluvsTheme (typography + colors) and the component library
 core/
   model/        domain models (leaf)
@@ -40,8 +40,10 @@ core/
   api/          100% generated OpenAPI DTOs (never hand-edit)
   network/      Supabase client, BuildKonfig, connectivity
   database/     Room DB + DAOs (backs cache-first repositories)
+  storage/      on-device key-value storage: LocalStorage (DataStore) and SecureStorage (Keychain / EncryptedSharedPreferences)
   auth/         auth logic and repository
   data/         services, remote data sources, mappers, repositories
+  notifications/ push: token, permission, preferences, tapped notifications (PushNotificationManager)
   presentation/ shared UI utilities, error → display message
 feature/
   auth/ clubs/ books/ member/ settings/ join/   ViewModels + UseCases per area
@@ -71,6 +73,7 @@ Repo skills (`.claude/skills/`). Several load automatically based on context:
 | `bark-logging` | Any log statement or exception handling. |
 | `koin-watcher` | Adding injectable classes or wiring Koin modules. |
 | `migrate-room-db` | Room schema changes (`MigrationXToY.kt`). |
+| `ios-archive` | `/ios-archive [build-number]`: manual iOS release. Picks the build number from Xcode Cloud, runs `tools/ios-archive.sh`, opens the Organizer. Never uploads. |
 
 ## CI/CD
 - GitHub Actions (`.github/workflows/`) run Android CI, releases, and API-model regeneration. `unit-tests.yml` runs on PRs. `full-tests.yml` runs on pushes to `main`/`develop` against a local Supabase and uploads coverage to Codecov.

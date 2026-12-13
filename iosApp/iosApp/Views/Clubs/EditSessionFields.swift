@@ -17,10 +17,7 @@ struct EditSessionFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle("Set a due date", isOn: $hasDueDate)
-                .kluvsStyle(KluvsTheme.typography.body.medium)
-                .foregroundColor(KluvsTheme.colors.content)
-                .tint(KluvsTheme.colors.accent)
+            SwitchRow(label: "Set a due date", checked: $hasDueDate)
             if hasDueDate {
                 DatePicker(
                     "Due Date",

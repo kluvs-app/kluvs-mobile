@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.app
 
+import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.presentation.Closeable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
@@ -25,6 +26,12 @@ class AppCoordinatorHelper : KoinComponent {
      */
     fun observeUserId(callback: (String?) -> Unit): Closeable {
         val job = appCoordinator.userId.onEach { callback(it) }.launchIn(coroutineScope)
+        return Closeable { job.cancel() }
+    }
+
+    /** The theme the user picked in Settings; the app applies it as its color scheme. */
+    fun observeThemePreference(callback: (ThemePreference) -> Unit): Closeable {
+        val job = appCoordinator.themePreference.onEach { callback(it) }.launchIn(coroutineScope)
         return Closeable { job.cancel() }
     }
 

@@ -30,6 +30,7 @@ enum class IllustrationType(@DrawableRes internal val drawable: Int) {
     EMPTY_TRACKING(R.drawable.illustration_empty_tracking),
     ERROR(R.drawable.illustration_error),
     FORCE_UPDATE(R.drawable.illustration_force_update),
+    INVITE_INVALID(R.drawable.illustration_invite_invalid),
     NO_SESSION(R.drawable.illustration_no_session),
 }
 

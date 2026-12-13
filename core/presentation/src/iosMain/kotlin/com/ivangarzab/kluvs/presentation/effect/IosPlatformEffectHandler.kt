@@ -7,6 +7,7 @@ import platform.CoreGraphics.CGRectMake
 import platform.Foundation.NSURL
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenNotificationSettingsURLString
 import platform.UIKit.UIPasteboard
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindowScene
@@ -34,6 +35,10 @@ internal class IosPlatformEffectHandler : PlatformEffectHandler {
             is PlatformEffect.ShareText -> {
                 Bark.d("Opening share sheet")
                 shareText(effect.text)
+            }
+            PlatformEffect.OpenNotificationSettings -> {
+                Bark.i("Opening system notification settings")
+                openUrl(UIApplicationOpenNotificationSettingsURLString)
             }
         }
     }

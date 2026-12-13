@@ -1,7 +1,7 @@
 package com.ivangarzab.kluvs.auth.domain
 
-import com.ivangarzab.kluvs.auth.persistence.SecureStorage
 import com.ivangarzab.kluvs.auth.remote.AuthService
+import com.ivangarzab.kluvs.storage.SecureStorage
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.every
@@ -66,7 +66,7 @@ class AuthRepositoryImplTest {
 
     @Test
     @OptIn(ExperimentalTime::class)
-    fun `initialize with a saved session authenticates the user and removes legacy tokens`() = runTest {
+    fun `initialize with a saved session authenticates the user and removes legacy keys`() = runTest {
         // Given
         everySuspend { authService.restoreSession() } returns session(UserInfo(aud = "authenticated", id = "user-1"))
 
@@ -79,7 +79,8 @@ class AuthRepositoryImplTest {
         assertTrue(repository.isAuthenticated.value)
         verify { secureStorage.remove(SecureStorage.KEY_ACCESS_TOKEN) }
         verify { secureStorage.remove(SecureStorage.KEY_REFRESH_TOKEN) }
-        verify(VerifyMode.not) { secureStorage.remove(SecureStorage.KEY_USER_ID) }
+        verify { secureStorage.remove(SecureStorage.KEY_USER_ID) }
+        verify(VerifyMode.not) { secureStorage.save(any(), any()) }
     }
 
     @Test

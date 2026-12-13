@@ -1,8 +1,11 @@
 package com.ivangarzab.kluvs.designsystem.components.buttons
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -11,6 +14,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.components.icons.Icon
+import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /**
@@ -25,15 +30,23 @@ fun OutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    icon: IconType? = null,
 ) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = KluvsTheme.colors.contentMuted),
+        border = BorderStroke(1.dp, KluvsTheme.colors.divider),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = KluvsTheme.colors.contentMuted,
+            disabledContentColor = KluvsTheme.colors.disabled,
+        ),
     ) {
+        if (icon != null) {
+            Icon(type = icon, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+        }
         Text(text = text, style = KluvsTheme.typography.label)
     }
 }

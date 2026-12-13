@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
@@ -48,8 +49,9 @@ class ClubsViewModelHelperTest {
         testScope = CoroutineScope(testDispatcher + Job())
 
         viewModel = ClubsViewModel(
-            GetMemberClubsUseCase(memberRepository, clubRepository, avatarRepository),
-            CreateClubUseCase(clubRepository, memberRepository)
+            GetMemberClubsUseCase(memberRepository, clubRepository),
+            CreateClubUseCase(clubRepository, memberRepository),
+            GetAvatarUrlUseCase(avatarRepository)
         )
 
         startKoin {

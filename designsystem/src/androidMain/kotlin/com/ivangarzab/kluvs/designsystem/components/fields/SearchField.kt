@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -69,53 +70,57 @@ fun SearchField(
     )
     val accentColor = if (isFocused) KluvsTheme.colors.accent else KluvsTheme.colors.contentMuted
 
-    Row(
+    // The box is drawn inside the text field, so a tap anywhere on it focuses the field
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
         modifier = modifier
+            .minimumInteractiveComponentSize() // component.search-field.touch-target (48) around the 40 field
             .fillMaxWidth()
-            .background(KluvsTheme.colors.card, RoundedCornerShape(8.dp))
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(modifier = Modifier.weight(1f)) {
-            if (value.isEmpty()) {
-                Text(
-                    text = placeholder,
-                    style = KluvsTheme.typography.body.medium,
-                    color = KluvsTheme.colors.contentMuted,
+            .let { if (focusRequester != null) it.focusRequester(focusRequester) else it },
+        enabled = enabled,
+        singleLine = true,
+        textStyle = KluvsTheme.typography.body.medium.copy(color = KluvsTheme.colors.content),
+        interactionSource = interactionSource,
+        cursorBrush = SolidColor(KluvsTheme.colors.accent),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    ) { innerTextField ->
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(KluvsTheme.colors.card, RoundedCornerShape(8.dp))
+                .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                if (value.isEmpty()) {
+                    Text(
+                        text = placeholder,
+                        style = KluvsTheme.typography.body.medium,
+                        color = KluvsTheme.colors.contentMuted,
+                    )
+                }
+                innerTextField()
+            }
+
+            if (value.isNotEmpty()) {
+                Icon(
+                    type = IconType.Close,
+                    contentDescription = "Clear search",
+                    tint = accentColor,
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clickable(enabled = enabled) { onValueChange("") },
                 )
             }
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .let { if (focusRequester != null) it.focusRequester(focusRequester) else it },
-                enabled = enabled,
-                singleLine = true,
-                textStyle = KluvsTheme.typography.body.medium.copy(color = KluvsTheme.colors.content),
-                interactionSource = interactionSource,
-                cursorBrush = SolidColor(KluvsTheme.colors.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            )
-        }
 
-        if (value.isNotEmpty()) {
-            Icon(
-                type = IconType.Close,
-                contentDescription = "Clear search",
-                tint = accentColor,
-                modifier = Modifier
-                    .size(18.dp)
-                    .clickable(enabled = enabled) { onValueChange("") },
-            )
-        }
-
-        if (isLoading) {
-            LoadingSpinner(size = 16.dp)
-        } else {
-            Icon(type = IconType.Search, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
+            if (isLoading) {
+                LoadingSpinner(size = 16.dp)
+            } else {
+                Icon(type = IconType.Search, contentDescription = null, tint = accentColor, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }

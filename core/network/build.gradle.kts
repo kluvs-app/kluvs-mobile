@@ -62,6 +62,18 @@ buildkonfig {
             "TEST_SUPABASE_URL",
             testSupabaseUrl
         )
+
+        // Origin of the web app that hosts shareable invite links (/join/<token>) and the
+        // .well-known association files backing App Links / Universal Links. Non-secret, so
+        // it lives here as a literal rather than coming from gradle.properties.
+        //
+        // This default is the integration origin on purpose: an unflavored build gets the
+        // integration web app rather than silently pointing testers at production.
+        buildConfigField(
+            com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING,
+            "WEB_APP_URL",
+            "https://app.kluvs.xyz"
+        )
     }
 
     // Selected via the `buildkonfig.flavor` Gradle property (see gradle.properties),
@@ -104,6 +116,11 @@ buildkonfig {
             com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING,
             "SUPABASE_URL",
             supabaseUrl
+        )
+        buildConfigField(
+            com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING,
+            "WEB_APP_URL",
+            "https://app.kluvs.com"
         )
     }
 }

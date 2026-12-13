@@ -15,5 +15,4 @@ sealed class ClubsModal
 /** Bottom sheets on the Clubs list screen. */
 sealed class ClubsSheet : ClubsModal() {
     data object CreateClub : ClubsSheet()
-    data object JoinClub : ClubsSheet()
 }

@@ -3,12 +3,8 @@ package com.ivangarzab.kluvs.designsystem.components.fields
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +32,7 @@ import java.text.NumberFormat
  * @param label null for a field whose screen already names it (e.g. under a "My Notes" eyebrow).
  * @param helperText muted hint text below the field, distinct from [error] — ignored if
  * [error] is also set.
+ * @param placeholder hint shown inside the empty field, in the `placeholder` color.
  * @param autosaveStatus for a field with no Save button that saves itself: shows the
  * [AutosaveStatusLine] under the field.
  * @param maxLength a hard character limit: shows the [CharacterCounter] under the field within
@@ -52,13 +49,14 @@ fun InputField(
     suffix: String? = null,
     error: String? = null,
     helperText: String? = null,
+    placeholder: String? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
     maxLines: Int = if (singleLine) 1 else Int.MAX_VALUE,
     enabled: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
-    textStyle: TextStyle = LocalTextStyle.current,
+    textStyle: TextStyle = KluvsTheme.typography.body.medium,
     autosaveStatus: AutosaveStatus? = null,
     maxLength: Int? = null,
 ) {
@@ -73,6 +71,7 @@ fun InputField(
             error = error,
             isOverLimit = isOverLimit,
             helperText = helperText,
+            placeholder = placeholder,
             singleLine = singleLine,
             minLines = minLines,
             maxLines = maxLines,
@@ -114,6 +113,7 @@ private fun InputFieldBox(
     error: String?,
     isOverLimit: Boolean,
     helperText: String?,
+    placeholder: String?,
     singleLine: Boolean,
     minLines: Int,
     maxLines: Int,
@@ -122,34 +122,25 @@ private fun InputFieldBox(
     keyboardActions: KeyboardActions,
     textStyle: TextStyle,
 ) {
-    OutlinedTextField(
+    OutlinedFieldBox(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         textStyle = textStyle,
-        label = label?.let { { Text(it) } },
-        prefix = prefix?.let { { Text(it) } },
-        suffix = suffix?.let { { Text(it) } },
+        label = label,
+        placeholder = placeholder,
+        prefix = prefix,
+        suffix = suffix,
         isError = error != null || isOverLimit,
-        supportingText = (error ?: helperText)?.let { { Text(it) } },
+        supportingText = error ?: helperText,
         singleLine = singleLine,
         minLines = minLines,
         maxLines = maxLines,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        shape = RoundedCornerShape(8.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = KluvsTheme.colors.card,
-            unfocusedContainerColor = KluvsTheme.colors.card,
-            disabledContainerColor = KluvsTheme.colors.background,
-            errorContainerColor = KluvsTheme.colors.card,
-            focusedBorderColor = KluvsTheme.colors.accent,
-            unfocusedBorderColor = KluvsTheme.colors.divider,
-            errorBorderColor = KluvsTheme.colors.danger,
-            focusedLabelColor = KluvsTheme.colors.accent,
-            unfocusedLabelColor = KluvsTheme.colors.contentMuted,
-            cursorColor = KluvsTheme.colors.accent,
+        colors = fieldColors(
+            container = KluvsTheme.colors.card,
+            disabledContainer = KluvsTheme.colors.background,
         ),
     )
 }

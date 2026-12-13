@@ -15,7 +15,6 @@ token rotation.
   `handleOAuthCallback()`, native Apple sign-in, password reset/change, `signOut()`.
 - **`SignOutUseCase`**: signs out, then clears every table of the local `KluvsDatabase` cache.
 - **`AuthService`**: thin wrapper over the Supabase Auth client, used by the repository.
-- **`SecureStorage`** (expect/actual): Android `EncryptedSharedPreferences`, iOS Keychain.
 - **`AuthError`**: locale-agnostic auth error codes, mapped by `AuthExceptionMapper`.
 - `coreAuthModule`: Koin wiring.
 
@@ -24,6 +23,7 @@ token rotation.
 - `:core:model` (api)
 - `:core:network`
 - `:core:database`
+- `:core:storage` (`SecureStorage`, only to remove keys older app versions left there)
 
 ## Usage
 

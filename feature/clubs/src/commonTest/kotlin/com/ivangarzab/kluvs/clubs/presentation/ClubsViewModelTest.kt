@@ -2,11 +2,14 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubMember
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
@@ -71,8 +74,9 @@ class ClubsViewModelTest {
 
         // Use REAL UseCases with mocked repositories
         viewModel = ClubsViewModel(
-            GetMemberClubsUseCase(memberRepository, clubRepository, avatarRepository),
-            CreateClubUseCase(clubRepository, memberRepository)
+            GetMemberClubsUseCase(memberRepository, clubRepository),
+            CreateClubUseCase(clubRepository, memberRepository),
+            GetAvatarUrlUseCase(avatarRepository)
         )
     }
 
@@ -109,6 +113,19 @@ class ClubsViewModelTest {
         val state = viewModel.state.value
         assertFalse(state.isLoading)
         assertEquals(listOf("club-a", "club-b"), state.clubs.map { it.id })
+    }
+
+    @Test
+    fun `loadUserClubs marks the signed-in member in each club's avatars`() = runTest {
+        val members = listOf("m2" to "Bob", "m1" to "Alice").map { (id, name) ->
+            ClubMember(role = Role.MEMBER, member = Member(id = id, name = name))
+        }
+        memberOf(clubA.copy(members = members))
+
+        viewModel.loadUserClubs("u1")
+
+        val avatars = viewModel.state.value.clubs.single().memberAvatarUrls
+        assertEquals(listOf("m1"), avatars.filter { it.isOwn }.map { it.memberId })
     }
 
     @Test
@@ -218,14 +235,12 @@ class ClubsViewModelTest {
     }
 
     @Test
-    fun `onClubJoined opens the club and closes the Join sheet`() = runTest {
+    fun `onJoinWithCodeClicked presents the Join flow with no code`() = runTest {
         val commands = collectNavCommands()
-        viewModel.onOpenModal(ClubsSheet.JoinClub)
 
-        viewModel.onClubJoined("club-b")
+        viewModel.onJoinWithCodeClicked()
 
-        assertEquals(listOf<NavCommand>(NavCommand.Navigate(Destination.ClubDetails("club-b"))), commands)
-        assertNull(viewModel.activeModal.value)
+        assertEquals(listOf<NavCommand>(NavCommand.Present(Destination.Join())), commands)
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */

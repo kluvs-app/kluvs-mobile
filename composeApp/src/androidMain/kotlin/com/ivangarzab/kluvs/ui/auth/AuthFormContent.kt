@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.ui.auth
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -78,7 +76,7 @@ fun AuthFormContent(
                 ),
             )
 
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             SocialButton(
                 text = stringResource(R.string.continue_with_discord),
@@ -89,7 +87,7 @@ fun AuthFormContent(
                 onClick = { onOAuthSignIn(AuthProvider.DISCORD) }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             SocialButton(
                 text = stringResource(R.string.continue_with_google),
@@ -100,13 +98,10 @@ fun AuthFormContent(
                 onClick = { onOAuthSignIn(AuthProvider.GOOGLE) }
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             TextDivider(
                 text = stringResource(R.string.or_continue_with_email).uppercase(),
-                textStyle = KluvsTheme.typography.eyebrow,
-                color = KluvsTheme.colors.divider,
-                textColor = KluvsTheme.colors.contentMuted,
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -204,7 +199,9 @@ fun AuthFormContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                // Takes back most of the button's side padding, so the line reads as one sentence
+                horizontalArrangement = Arrangement.spacedBy((-8).dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = if (mode == AuthMode.LOGIN) {
@@ -215,19 +212,14 @@ fun AuthFormContent(
                     color = KluvsTheme.colors.contentMuted,
                     style = KluvsTheme.typography.body.medium,
                 )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    modifier = Modifier
-                        .clickable(
-                            onClick = onSwitchMode
-                        ),
+                TextButton(
                     text = if (mode == AuthMode.LOGIN) {
                         stringResource(R.string.sign_up)
                     } else {
                         stringResource(R.string.sign_in)
                     },
-                    color = KluvsTheme.colors.accent,
-                    style = KluvsTheme.typography.label,
+                    onClick = onSwitchMode,
+                    emphasized = true,
                 )
             }
 

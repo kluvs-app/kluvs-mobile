@@ -15,17 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.statusDanger
-import com.ivangarzab.kluvs.designsystem.theme.statusDangerSubtle
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccess
-import com.ivangarzab.kluvs.designsystem.theme.statusSuccessSubtle
 
 /** Hollow tri-state RSVP option — decoupled from the app's `AttendanceStatus` domain enum. */
 enum class AttendanceOption { YES, MAYBE, NO }
@@ -52,8 +47,7 @@ fun AttendanceControl(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50))
-            .alpha(if (disabled) 0.7f else 1f),
+            .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50)),
         verticalAlignment = Alignment.CenterVertically
     ) {
         SEGMENTS.forEachIndexed { index, option ->
@@ -77,8 +71,9 @@ private fun AttendanceSegment(
     onClick: () -> Unit
 ) {
     val (background, tint) = when {
-        isSelected && option == AttendanceOption.YES -> statusSuccessSubtle to statusSuccess
-        isSelected && option == AttendanceOption.NO -> statusDangerSubtle to statusDanger
+        disabled -> (if (isSelected) KluvsTheme.colors.divider else KluvsTheme.colors.card) to KluvsTheme.colors.disabled
+        isSelected && option == AttendanceOption.YES -> KluvsTheme.colors.successSubtle to KluvsTheme.colors.success
+        isSelected && option == AttendanceOption.NO -> KluvsTheme.colors.dangerSubtle to KluvsTheme.colors.danger
         isSelected -> KluvsTheme.colors.cardAlt to KluvsTheme.colors.content
         else -> KluvsTheme.colors.card to KluvsTheme.colors.contentMuted
     }

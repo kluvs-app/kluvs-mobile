@@ -17,6 +17,14 @@
 			</array>
 		</dict>
 	</array>
+	<!-- Push notifications: APNs/FCM delivery in the background (recommended by Firebase) -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
+	<!-- The APNs token is handed to Firebase Messaging by hand (AppDelegate), so no swizzling -->
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>EBGaramond-Regular.ttf</string>

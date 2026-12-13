@@ -35,6 +35,7 @@ private struct CharacterCounter: View {
 ///   - label: `nil` for a field whose screen already names it (e.g. under a "My Notes" eyebrow).
 ///   - helperText: muted hint text below the field, distinct from `error` — ignored if `error` is
 ///     also set.
+///   - placeholder: text shown in the empty field, in the placeholder color.
 ///   - textStyle: the typed text's type rung; Body M by default.
 ///   - autosaveStatus: for a field with no Save button that saves itself: shows the
 ///     `AutosaveStatusLine` under the field.
@@ -50,6 +51,7 @@ public struct InputField: View {
     var suffix: String?
     var error: String?
     var helperText: String?
+    var placeholder: String?
     var singleLine: Bool
     var enabled: Bool
     var keyboardType: UIKeyboardType
@@ -70,6 +72,7 @@ public struct InputField: View {
         suffix: String? = nil,
         error: String? = nil,
         helperText: String? = nil,
+        placeholder: String? = nil,
         singleLine: Bool = true,
         enabled: Bool = true,
         keyboardType: UIKeyboardType = .default,
@@ -87,6 +90,7 @@ public struct InputField: View {
         self.suffix = suffix
         self.error = error
         self.helperText = helperText
+        self.placeholder = placeholder
         self.singleLine = singleLine
         self.enabled = enabled
         self.keyboardType = keyboardType
@@ -101,36 +105,41 @@ public struct InputField: View {
 
     /// Over `maxLength`, counted in UTF-16 units like the backend and Kotlin's `String.length`.
     private var isOverLimit: Bool { maxLength.map { value.utf16.count > $0 } ?? false }
-    private var borderColor: Color { error != nil || isOverLimit ? KluvsTheme.colors.danger : KluvsTheme.colors.divider }
-    private var labelColor: Color { error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted }
+    private var colors: FieldColors { FieldColors(enabled: enabled, isError: error != nil, isFocused: isFocused) }
+    private var borderColor: Color { enabled && isOverLimit ? KluvsTheme.colors.danger : colors.border }
+    private var borderWidth: CGFloat { isFocused ? 2 : 1 } // component.input-field.border-width
+
+    private var prompt: Text? {
+        placeholder.map { Text($0).foregroundColor(colors.placeholder) }
+    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let label {
                 Text(label)
-                    .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(labelColor)
+                    .kluvsStyle(fieldLabelStyle)
+                    .foregroundColor(colors.label)
             }
 
             HStack(alignment: .top, spacing: 4) {
                 if let prefix {
                     Text(prefix)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                        .foregroundColor(colors.affix)
                 }
 
                 Group {
                     if singleLine {
-                        TextField("", text: $value)
+                        TextField("", text: $value, prompt: prompt)
                             .onSubmit(onSubmit)
                     } else {
-                        TextField("", text: $value, axis: .vertical)
+                        TextField("", text: $value, prompt: prompt, axis: .vertical)
                             .lineLimit(lineLimit)
                     }
                 }
                 .focused($isFocused)
                 .kluvsStyle(textStyle)
-                .foregroundColor(KluvsTheme.colors.content)
+                .foregroundColor(colors.text)
                 .tint(KluvsTheme.colors.accent)
                 .keyboardType(keyboardType)
                 .submitLabel(submitLabel)
@@ -139,18 +148,21 @@ public struct InputField: View {
                 if let suffix {
                     Text(suffix)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                        .foregroundColor(colors.affix)
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.vertical, 12)
+            .frame(minHeight: fieldHeight)
             .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: borderWidth))
+            .contentShape(Rectangle())
+            .onTapGesture { if enabled { isFocused = true } }
 
             if let supporting = error ?? helperText {
                 Text(supporting)
                     .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
+                    .foregroundColor(colors.supporting)
             }
 
             if let autosaveStatus {

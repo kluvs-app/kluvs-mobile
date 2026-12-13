@@ -14,7 +14,7 @@ struct ClubsListView: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Color.kluvsBackground.ignoresSafeArea()
+            KluvsTheme.colors.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -27,7 +27,7 @@ struct ClubsListView: View {
                     }
                 }
             }
-            .background(Color.kluvsBackground)
+            .background(KluvsTheme.colors.background)
             .kluvsPullToRefresh(isRefreshing: isRefreshing, onRefresh: onRefresh)
 
             ClubsFAB(action: onAddClub)
@@ -42,10 +42,10 @@ struct ClubsFAB: View {
 
     var body: some View {
         Button(action: action) {
-            Icon(type: .add, contentDescription: "New club", tint: .brandOnPrimary)
+            Icon(type: .add, contentDescription: "New club", tint: KluvsTheme.colors.onAccent)
                 .frame(width: 24, height: 24)
                 .frame(width: 56, height: 56)
-                .background(Color.brandOrange)
+                .background(KluvsTheme.colors.accent)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .shadow(radius: 4)
         }
@@ -79,7 +79,7 @@ private struct ClubListRow: View {
                 if !club.memberAvatarUrls.isEmpty {
                     AvatarStack(
                         members: club.memberAvatarUrls.map {
-                            AvatarStackMember(id: $0.memberId, name: $0.name, avatarUrl: $0.avatarUrl)
+                            AvatarStackMember(id: $0.memberId, name: $0.name, avatarUrl: $0.avatarUrl, isOwn: $0.isOwn)
                         },
                         size: 20
                     )

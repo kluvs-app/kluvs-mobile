@@ -66,7 +66,6 @@ struct MaterialNavBarItem: View {
 
                     // Icon
                     (isSelected ? selectedIcon : icon).image
-                        .font(.system(size: 24))
                         .foregroundColor(isSelected ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
                         .scaleEffect(isSelected ? 1.0 : 0.85)
                         .animation(.spring(response: 0.3, dampingFraction: 0.6), value: isSelected)
@@ -74,7 +73,7 @@ struct MaterialNavBarItem: View {
 
                 // Label
                 Text(label)
-                    .font(.caption)
+                    .kluvsStyle(KluvsTheme.typography.label)
                     .foregroundColor(isSelected ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
             }
             .frame(maxWidth: .infinity)

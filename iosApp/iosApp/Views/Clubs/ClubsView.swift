@@ -54,7 +54,6 @@ func formatPercent(_ value: Float) -> String {
 struct ClubsView: View {
     let userId: String
     @StateObject private var viewModel = ClubsViewModelWrapper()
-    @StateObject private var joinViewModel = JoinViewModelWrapper()
     @State private var newClubName = ""
 
     private var isEmptyScreenState: Bool {
@@ -69,7 +68,7 @@ struct ClubsView: View {
             TopAppBar(header: "Your", title: "Kluvs") {
                 // Empty state already shows its own "Join with a code" button.
                 if !isEmptyScreenState {
-                    OutlinedButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
+                    OutlinedButton(text: "Join with a code", action: { viewModel.onJoinWithCodeClicked() })
                 }
             }
 
@@ -88,7 +87,7 @@ struct ClubsView: View {
                             body: "Join a club or start your own to get things going.",
                             illustration: .emptyClubs
                         ) {
-                            SecondaryButton(text: "Join with a code", action: { viewModel.onOpenModal(ClubsSheet.JoinClub.shared) })
+                            SecondaryButton(text: "Join with a code", action: { viewModel.onJoinWithCodeClicked() })
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -117,27 +116,6 @@ struct ClubsView: View {
             viewModel.loadUserClubs(userId: userId)
         }
         .screenEffects(viewModel.screenEffectSource)
-        .onChange(of: joinViewModel.joinedClubId) { _, newValue in
-            if let clubId = newValue {
-                joinViewModel.onConsumeJoinedClubId()
-                // Joining runs in JoinViewModel; the list's ViewModel owns the sheet, closes it
-                // and opens the club
-                viewModel.onClubJoined(clubId)
-            }
-        }
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.JoinClub.shared), header: "Join with a Code") {
-            JoinFields(viewModel: joinViewModel)
-        } footer: {
-            let hasPreview = joinViewModel.preview != nil
-            BottomSheetFooter(
-                actionLabel: hasPreview ? (joinViewModel.isJoining ? "Joining…" : "Join") : "Preview",
-                onAction: hasPreview ? { joinViewModel.onJoinClicked() } : { joinViewModel.previewInvite() },
-                onCancel: { viewModel.onDismissModal() },
-                actionEnabled: hasPreview
-                    ? !joinViewModel.isJoining
-                    : !joinViewModel.tokenInput.trimmingCharacters(in: .whitespaces).isEmpty && !joinViewModel.isLoadingPreview
-            )
-        }
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.CreateClub.shared), header: "New Club") {
             CreateClubFields(name: $newClubName)
         } footer: {
@@ -162,7 +140,6 @@ struct ClubsView: View {
 /// The tabbed club detail screen (masthead + Overview/Discussions/Members), loaded from
 /// `clubId` alone. Deleting or leaving the club confirms it and closes the screen.
 struct ClubDetailView: View {
-    let userId: String
     let clubId: String
     @StateObject private var viewModel = ClubDetailsViewModelWrapper()
     @State private var selectedTab = 0
@@ -238,7 +215,7 @@ struct ClubDetailView: View {
             if viewModel.isOperationInProgress {
                 ProgressView()
                     .progressViewStyle(LinearProgressViewStyle())
-                    .tint(.brandOrange)
+                    .tint(KluvsTheme.colors.accent)
             }
 
             // Masthead: eyebrow + back + club name + owner overflow, mirrors Android's TopAppBar
@@ -337,7 +314,7 @@ struct ClubDetailView: View {
                     MembersTab(
                         members: viewModel.members,
                         participants: viewModel.activeSession?.participants ?? [],
-                        currentUserId: userId,
+                        currentMemberId: viewModel.currentMemberId,
                         userRole: viewModel.userRole,
                         onChangeRole: { memberId in
                             let member = viewModel.members.first { $0.memberId == memberId }
@@ -352,13 +329,13 @@ struct ClubDetailView: View {
                     .tag(2)
                 }
                 .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-                .background(Color.kluvsBackground)
+                .background(KluvsTheme.colors.background)
                 .kluvsPullToRefresh(isRefreshing: viewModel.isLoading) {
                     viewModel.refresh(forceRefresh: true)
                 }
             }
         }
-        .background(Color.kluvsBackground)
+        .background(KluvsTheme.colors.background)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .screenEffects(viewModel.screenEffectSource)
@@ -371,7 +348,7 @@ struct ClubDetailView: View {
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ShareClub.shared), header: "Share Club") {
             ShareClubFields(
                 joinPolicy: viewModel.clubDetails?.joinPolicy,
-                inviteToken: viewModel.clubDetails?.inviteToken,
+                inviteUrl: viewModel.clubDetails?.inviteUrl,
                 canManage: viewModel.userRole == .owner,
                 isOperationInProgress: viewModel.isOperationInProgress,
                 onTogglePolicy: { viewModel.onUpdateJoinPolicy($0) },

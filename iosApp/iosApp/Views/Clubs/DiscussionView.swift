@@ -135,7 +135,7 @@ struct DiscussionView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Color.kluvsBackground)
+        .background(KluvsTheme.colors.background)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { viewModel.load(discussionId: discussionId) }
         .screenEffects(viewModel.screenEffectSource)
@@ -200,6 +200,16 @@ struct DiscussionView: View {
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeletePost() }
+        )
+        // Notification pre-prompt, after an RSVP. Scrim taps count as "Not now".
+        .kluvsConfirmationDialog(
+            isPresented: viewModel.isShowing(Shared.DiscussionDetailsDialog.NotificationPrompt.shared),
+            title: String(localized: "notification_prompt_title"),
+            message: String(localized: "notification_prompt_message"),
+            confirmLabel: String(localized: "notification_prompt_accept"),
+            dismissLabel: String(localized: "notification_prompt_not_now"),
+            onDismiss: { viewModel.onDeclineNotificationPrompt() },
+            onConfirm: { viewModel.onAcceptNotificationPrompt() }
         )
     }
 

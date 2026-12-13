@@ -47,7 +47,7 @@ public struct ActionMenu: View {
         } label: {
             Icon(type: icon, contentDescription: contentDescription, tint: KluvsTheme.colors.contentMuted)
                 .frame(width: 24, height: 24)
-                .frame(minWidth: 44, minHeight: 44)
+                .frame(minWidth: TouchTarget.size, minHeight: TouchTarget.size)
                 .contentShape(Rectangle())
         }
     }

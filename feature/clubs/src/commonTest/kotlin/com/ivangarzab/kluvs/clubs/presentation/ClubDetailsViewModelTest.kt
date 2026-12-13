@@ -6,9 +6,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.FinishSessionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetActiveSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubDetailsUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
@@ -18,12 +16,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
-import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
-import com.ivangarzab.kluvs.presentation.progress.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
+import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.ToggleSessionParticipationUseCase
 import com.ivangarzab.kluvs.clubs.domain.TransferOwnershipUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateClubUseCase
@@ -57,7 +57,6 @@ import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.SessionMember
 import com.ivangarzab.kluvs.model.UserFacingException
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -103,8 +102,6 @@ class ClubDetailsViewModelTest {
     private lateinit var avatarRepository: AvatarRepository
     private lateinit var discussionRepository: DiscussionRepository
     private lateinit var getClubDetails: GetClubDetailsUseCase
-    private lateinit var getActiveSession: GetActiveSessionUseCase
-    private lateinit var getClubMembers: GetClubMembersUseCase
     private lateinit var authRepository: AuthRepository
     private lateinit var getCurrentMember: GetCurrentMemberUseCase
     private lateinit var getSignedInUserId: GetSignedInUserIdUseCase
@@ -134,7 +131,6 @@ class ClubDetailsViewModelTest {
     private val platformEffectHandler = mock<PlatformEffectHandler>(MockMode.autoUnit)
     private val navigator = Navigator()
 
-    private val formatDateTime = FormatDateTimeUseCase()
     private val testDispatcher = UnconfinedTestDispatcher()
 
     @BeforeTest
@@ -156,9 +152,7 @@ class ClubDetailsViewModelTest {
         bookRepository = mock<BookRepository>()
 
         // Use REAL UseCases with mocked repositories
-        getClubDetails = GetClubDetailsUseCase(clubRepository, formatDateTime)
-        getActiveSession = GetActiveSessionUseCase(clubRepository, formatDateTime)
-        getClubMembers = GetClubMembersUseCase(clubRepository, avatarRepository)
+        getClubDetails = GetClubDetailsUseCase(clubRepository)
         authRepository = mock<AuthRepository>()
         every { authRepository.currentUser } returns MutableStateFlow(
             User(id = "u1", email = null, displayName = null, avatarUrl = null, provider = AuthProvider.EMAIL)
@@ -187,8 +181,8 @@ class ClubDetailsViewModelTest {
         toggleSessionParticipationUseCase = ToggleSessionParticipationUseCase(sessionRepository)
 
         viewModel = ClubDetailsViewModel(
-            getClubDetails, getActiveSession, getClubMembers, getCurrentMember, getSignedInUserId,
-            searchBooksUseCase, registerBookUseCase,
+            getClubDetails, GetAvatarUrlUseCase(avatarRepository), BuildInviteLinkUseCase(WEB_APP_URL),
+            getCurrentMember, getSignedInUserId, searchBooksUseCase, registerBookUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
             updateSessionUseCase, deleteSessionUseCase, createDiscussionUseCase,
@@ -436,8 +430,8 @@ class ClubDetailsViewModelTest {
         viewModel.load(clubId)
         response.complete(Result.success(club))
 
-        // One load reads the club three times: details, active session and members
-        verifySuspend(VerifyMode.exactly(3)) { clubRepository.getClub(clubId) }
+        // One load reads the club once
+        verifySuspend(VerifyMode.exactly(1)) { clubRepository.getClub(clubId) }
     }
 
     @Test
@@ -930,7 +924,7 @@ class ClubDetailsViewModelTest {
 
         assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
         assertEquals(JoinPolicy.INVITE_LINK, viewModel.state.value.currentClubDetails?.joinPolicy)
-        assertEquals("tok-1", viewModel.state.value.currentClubDetails?.inviteToken)
+        assertEquals("$WEB_APP_URL/join/tok-1", viewModel.state.value.currentClubDetails?.inviteUrl)
     }
 
     @Test
@@ -989,7 +983,7 @@ class ClubDetailsViewModelTest {
         viewModel.onRotateInviteLink()
 
         assertEquals(SnackbarTone.SUCCESS, effects.lastSnackbar().tone)
-        assertEquals("tok-new", viewModel.state.value.currentClubDetails?.inviteToken)
+        assertEquals("$WEB_APP_URL/join/tok-new", viewModel.state.value.currentClubDetails?.inviteUrl)
     }
 
     @Test
@@ -1495,6 +1489,7 @@ class ClubDetailsViewModelTest {
     }
 
     private companion object {
+        const val WEB_APP_URL = "https://app.kluvs.xyz"
         const val INVITE_URL = "https://app.kluvs.com/join/abc123"
     }
 

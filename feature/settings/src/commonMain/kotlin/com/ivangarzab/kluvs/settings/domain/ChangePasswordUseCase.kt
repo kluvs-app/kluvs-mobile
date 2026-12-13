@@ -7,7 +7,7 @@ import com.ivangarzab.kluvs.auth.domain.AuthRepository
  * UseCase that changes the currently authenticated user's password.
  *
  * Field-level validation (blank, minimum length, confirmation match) is done by
- * [com.ivangarzab.kluvs.settings.presentation.SettingsViewModel] before this is invoked — this
+ * [com.ivangarzab.kluvs.settings.presentation.AccountSettingsViewModel] before this is invoked — this
  * UseCase only delegates to [AuthRepository].
  */
 class ChangePasswordUseCase(

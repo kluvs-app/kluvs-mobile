@@ -2,19 +2,20 @@ package com.ivangarzab.kluvs.designsystem.components.avatars
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -23,18 +24,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.ivangarzab.kluvs.designsystem.R
+import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.avatarHuesDark
-import com.ivangarzab.kluvs.designsystem.theme.avatarHuesLight
 import com.ivangarzab.kluvs.designsystem.theme.brandOnPrimary
 import com.ivangarzab.kluvs.designsystem.theme.brandPrimary
 import com.ivangarzab.kluvs.designsystem.theme.ebGaramond
 import kotlin.math.abs
 
 /**
- * Circular, generated member avatar: shows an uploaded image if present, otherwise
- * initials on a deterministic hue background. Mirrors web's `Avatar` component.
+ * Circular, generated member avatar: shows an uploaded image once it has loaded, otherwise
+ * initials on a deterministic hue background (copper when [isOwn]). Mirrors web's `Avatar` component.
  *
  * Role is never shown here — no ring, no badge. Use [RoleEyebrow] for role display.
  *
@@ -43,6 +42,8 @@ import kotlin.math.abs
  * @param avatarUrl The URL of the avatar image, or null to use the initials fallback
  * @param size The diameter of the circular avatar
  * @param isOwn When true, forces the copper "own user" background over the hue palette
+ * @param hue Palette position to use instead of hashing [memberId] (wraps around the 12 hues).
+ * For rows with no member IDs, e.g. [FillAvatarStack], which colors avatars by position.
  */
 @Composable
 fun Avatar(
@@ -52,6 +53,7 @@ fun Avatar(
     modifier: Modifier = Modifier,
     memberId: String = "",
     isOwn: Boolean = false,
+    hue: Int? = null,
     contentDescription: String? = null,
     onClick: (() -> Unit)? = null,
     isLoading: Boolean = false
@@ -70,18 +72,12 @@ fun Avatar(
         modifier = baseModifier.clip(CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        if (avatarUrl != null) {
-            AsyncImage(
-                model = avatarUrl,
-                contentDescription = contentDescription,
-                modifier = Modifier.matchParentSize(),
-                placeholder = painterResource(R.drawable.img_fallback),
-                fallback = painterResource(R.drawable.img_fallback),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            val hues = if (isSystemInDarkTheme()) avatarHuesDark else avatarHuesLight
-            val backgroundColor = if (isOwn) brandPrimary else hues[hueIndex(memberId)]
+        // Initials stay up until the image has loaded, and remain if it fails
+        var isImageLoaded by remember(avatarUrl) { mutableStateOf(false) }
+
+        if (!isImageLoaded) {
+            val hues = KluvsTheme.colors.avatarHues
+            val backgroundColor = if (isOwn) brandPrimary else hues[hue?.mod(hues.size) ?: hueIndex(memberId, hues.size)]
             val textColor = if (isOwn) brandOnPrimary else KluvsTheme.colors.labelVariant
             Box(
                 modifier = Modifier
@@ -89,7 +85,7 @@ fun Avatar(
                     .background(color = backgroundColor),
                 contentAlignment = Alignment.Center
             ) {
-                val initialsFontSize = (size.value * 0.3f).sp
+                val initialsFontSize = (size.value * 0.4f).sp // component.avatar.initials-ratio
                 Text(
                     text = initialsOf(name),
                     color = textColor,
@@ -108,6 +104,16 @@ fun Avatar(
             }
         }
 
+        if (!avatarUrl.isNullOrEmpty()) {
+            AsyncImage(
+                model = avatarUrl,
+                contentDescription = contentDescription,
+                modifier = Modifier.matchParentSize(),
+                onSuccess = { isImageLoaded = true },
+                contentScale = ContentScale.Crop
+            )
+        }
+
         if (isLoading) {
             Box(
                 modifier = Modifier
@@ -115,17 +121,14 @@ fun Avatar(
                     .background(KluvsTheme.colors.card.copy(alpha = 0.7f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(size * 0.5f),
-                    color = KluvsTheme.colors.accent
-                )
+                LoadingSpinner(size = size * 0.5f)
             }
         }
     }
 }
 
-private fun hueIndex(memberId: String): Int =
-    if (memberId.isEmpty()) 0 else abs(memberId.hashCode()) % avatarHuesDark.size
+private fun hueIndex(memberId: String, count: Int): Int =
+    if (memberId.isEmpty()) 0 else abs(memberId.hashCode()) % count
 
 private fun initialsOf(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }

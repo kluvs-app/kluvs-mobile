@@ -8,7 +8,7 @@ extension Color {
     public static let brandOrange = Color(hex: 0xD16D30)
     public static let brandOrangeHover = Color(hex: 0xB85A22)
     public static let brandOrangeLight = Color(hex: 0xE8944D)
-    /// Teal-green — success states, 'joined' indicators.
+    /// Teal-green — the accent in spot illustrations. Not for success; that is `statusSuccessDark`/`statusSuccessLight`.
     public static let brandGreen = Color(hex: 0x48A480)
     public static let brandGreenHover = Color(hex: 0x3A8A6A)
     /// Blue-teal — admin role color, info accents.
@@ -25,6 +25,8 @@ extension Color {
     public static let warmDarkCard2 = Color(hex: 0x332B24)
     /// Tinted warm fill for the highlighted Next Discussion card.
     public static let warmDarkAccentFill = Color(hex: 0x382112)
+    /// primary-subtle: the accent at 4% over the light page
+    public static let lightAccentFill = Color.brandOrange.opacity(0.04)
 
     // MARK: - Foreground on warm-dark surfaces
     /// Cream — label/variant/accent text on dark (wordmark, avatar initials, role label, input labels). NOT primary body text.
@@ -72,33 +74,34 @@ extension Color {
         Color(hex: 0xF1EBE6), Color(hex: 0xF5E8DF), Color(hex: 0xF9E6D5), Color(hex: 0xEBE8D8),
         Color(hex: 0xF6E2DD), Color(hex: 0xEFE4D6), Color(hex: 0xEFE1D2), Color(hex: 0xF2E1DC),
     ]
-    /// Overflow-chip background for `AvatarStack` — matches web's hardcoded OVERFLOW_BG.
-    public static let avatarStackOverflowBg = Color(hex: 0x4D4033)
+    /// The Avatar Stack's "+N" chip on light (component.avatar-stack.light-surface.overflow-chip).
+    public static let lightAvatarOverflow = Color(hex: 0xF5F5F5)
 
-    // MARK: - Adaptive screen surfaces (mirrors Android's MaterialTheme.colorScheme.background/surface)
-    /// Screen background — warmDarkBase on dark, lightPage (cream) on light. Use this instead of
-    /// the stock `Color(uiColor: .systemBackground)`, which ignores the Kluvs warm palette entirely.
-    public static var kluvsBackground: Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color.warmDarkBase) : UIColor(Color.lightPage) })
-    }
-    /// Card/elevated surface — warmDarkCard on dark, lightCard on light.
-    public static var kluvsSurface: Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color.warmDarkCard) : UIColor(Color.lightCard) })
-    }
+    // MARK: - Overlays
+    /// Behind sheets and dialogs on dark.
+    public static let overlayDark = Color.black.opacity(0.7)
+    /// Behind sheets and dialogs on light.
+    public static let overlayLight = Color.black.opacity(0.5)
+    /// The drop shadow of a Standard card on light: pair with radius 1, y 1 (CSS `0 1px 2px`).
+    public static let lightCardShadow = Color.black.opacity(0.05)
 
     // MARK: - Status
-    /// AA on dark (5.06:1). Known exception on light (3.76:1) — always paired with an "Error:" prefix.
-    public static let statusDanger = Color(hex: 0xEF4444)
-    public static let statusDangerHover = Color(hex: 0xDC2626)
-    public static let statusSuccess = Color(hex: 0x48A480)
+    /// The one red, per theme. Slightly under AA in a few spots on dark, accepted in design-system/docs/colors.md.
+    public static let statusDangerDark = Color(hex: 0xDB4A41)
+    public static let statusDangerLight = Color(hex: 0xB0342D)
+    /// The one green, per theme. White on the dark value is 3.21:1: icons only, no white text.
+    public static let statusSuccessDark = Color(hex: 0x7A9A48)
+    public static let statusSuccessLight = Color(hex: 0x4F6B2A)
     /// Deep wine — the offline banner fill. Same on dark and light; a state, never used for danger.
     public static let statusWine = Color(hex: 0x4F000C)
     /// Cream text on `statusWine` (13.5:1). Fixed on both themes — does not invert like the warm foreground does.
     public static let statusOnWine = Color(hex: 0xF2EDE5)
-    /// Pressed "yes" segment background in AttendanceControl.
-    public static let statusSuccessSubtle = Color(hex: 0x48A480, alpha: 0.15)
-    /// Pressed "no" segment background in AttendanceControl.
-    public static let statusDangerSubtle = Color(hex: 0xEF4444, alpha: 0.08)
+    /// Success at 15% — pressed "yes" segment background in AttendanceControl.
+    public static let statusSuccessSubtleDark = Color.statusSuccessDark.opacity(0.15)
+    public static let statusSuccessSubtleLight = Color.statusSuccessLight.opacity(0.15)
+    /// Danger at 8% — pressed "no" segment background in AttendanceControl, destructive warning boxes.
+    public static let statusDangerSubtleDark = Color.statusDangerDark.opacity(0.08)
+    public static let statusDangerSubtleLight = Color.statusDangerLight.opacity(0.08)
 
     // MARK: - OAuth provider brand colors
     public static let discordBlue = Color(hex: 0x5865F2)

@@ -11,8 +11,9 @@ import com.ivangarzab.kluvs.data.repositories.JoinRepository
 class JoinClubUseCase(
     private val joinRepository: JoinRepository
 ) {
+    /** @param token The code as typed: surrounding spaces are ignored. */
     suspend operator fun invoke(token: String): Result<String> {
         Bark.d("Joining club via use case")
-        return joinRepository.joinClub(token)
+        return joinRepository.joinClub(token.trim())
     }
 }

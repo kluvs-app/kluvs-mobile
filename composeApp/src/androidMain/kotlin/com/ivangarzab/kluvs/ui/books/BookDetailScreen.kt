@@ -41,6 +41,7 @@ import coil3.compose.SubcomposeAsyncImage
 import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.books.presentation.BookDetailsState
 import com.ivangarzab.kluvs.books.presentation.BookDetailsViewModel
+import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverCorner
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlaceholder
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.BookVolumeInfo
@@ -130,17 +131,24 @@ fun BookDetailScreenContent(
         ) {
             // Cover header
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SubcomposeAsyncImage(
-                    model = book.imageUrl,
-                    contentDescription = book.title,
+                Box(
                     modifier = Modifier
                         .width(120.dp)
                         .aspectRatio(2f / 3f)
-                        .clip(RoundedCornerShape(4.dp)),
-                    contentScale = ContentScale.Crop,
-                    loading = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
-                    error = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) }
-                )
+                        .clip(RoundedCornerShape(4.dp))
+                ) {
+                    SubcomposeAsyncImage(
+                        model = book.imageUrl,
+                        contentDescription = book.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop,
+                        loading = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
+                        error = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) }
+                    )
+                    if (state.shelfSource == ShelfSource.SESSION) {
+                        BookCoverCorner(contentDescription = stringResource(R.string.kluvs_read_corner))
+                    }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = book.title,

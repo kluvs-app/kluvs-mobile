@@ -5,7 +5,7 @@ import DesignSystem
 /// Share Club sheet body — presented via `.kluvsBottomSheet` at the call site (`ClubsView`), not
 /// as its own `View` wrapping a `.sheet`. Mirrors web's `ShareClubModal`: "Who can join?" segmented
 /// control (`ToggleControl`, matching web's Private/Invite Link pill row exactly, rather than
-/// keeping the previous single on/off Toggle), invite URL row with Copy, and a "Copied!" state.
+/// keeping the previous single on/off Toggle), invite URL row with Copy, and a "Copied" state.
 ///
 /// `onRotate`/"Rotate link" is a mobile-only addition beyond web's modal (web has no regenerate
 /// action) — kept as-is since it's pre-existing, already-wired functionality, not something this
@@ -15,7 +15,7 @@ import DesignSystem
 /// sees the current link read-only with just the copy/share actions, same as before.
 struct ShareClubFields: View {
     let joinPolicy: Shared.JoinPolicy?
-    let inviteToken: String?
+    let inviteUrl: String?
     let canManage: Bool
     let isOperationInProgress: Bool
     let onTogglePolicy: (Shared.JoinPolicy) -> Void
@@ -26,11 +26,7 @@ struct ShareClubFields: View {
     @State private var copied = false
 
     private var isInviteActive: Bool {
-        joinPolicy == Shared.JoinPolicy.inviteLink && inviteToken != nil
-    }
-
-    private var inviteUrl: String? {
-        inviteToken.map { InviteLink.shared.build(token: $0) }
+        joinPolicy == Shared.JoinPolicy.inviteLink && inviteUrl != nil
     }
 
     var body: some View {
@@ -53,7 +49,7 @@ struct ShareClubFields: View {
             if isOperationInProgress {
                 HStack {
                     Spacer()
-                    ProgressView()
+                    LoadingSpinner()
                     Spacer()
                 }
             } else if isInviteActive, let inviteUrl {
@@ -65,12 +61,16 @@ struct ShareClubFields: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Spacer()
-                        Button(copied ? "Copied!" : "Copy") {
-                            onCopy(inviteUrl)
-                            copied = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
-                        }
-                        .foregroundColor(copied ? KluvsTheme.colors.success : KluvsTheme.colors.accent)
+                        TriggerPill(
+                            text: "Copy",
+                            action: {
+                                onCopy(inviteUrl)
+                                copied = true
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
+                            },
+                            success: copied,
+                            successText: "Copied"
+                        )
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 12)
@@ -98,7 +98,7 @@ struct ShareClubFields: View {
 #Preview {
     ShareClubFields(
         joinPolicy: Shared.JoinPolicy.inviteLink,
-        inviteToken: "abc123",
+        inviteUrl: "https://app.kluvs.com/join/abc123",
         canManage: true,
         isOperationInProgress: false,
         onTogglePolicy: { _ in },

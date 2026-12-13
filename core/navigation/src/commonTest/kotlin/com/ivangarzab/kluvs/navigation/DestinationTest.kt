@@ -22,6 +22,7 @@ class DestinationTest {
         Destination.BookDetails(bookId = "b1"),
         Destination.Settings,
         Destination.Join(token = "invite-token"),
+        Destination.Join(),
     )
 
     @Test
@@ -32,7 +33,7 @@ class DestinationTest {
 
     @Test
     fun `app root children and presented flows have no parent`() {
-        listOf(Destination.Splash, Destination.Update, Destination.Login, Destination.Home, Destination.Join("t"))
+        listOf(Destination.Splash, Destination.Update, Destination.Login, Destination.Home, Destination.Join("t"), Destination.Join())
             .forEach { assertNull(it.parent, "$it") }
     }
 

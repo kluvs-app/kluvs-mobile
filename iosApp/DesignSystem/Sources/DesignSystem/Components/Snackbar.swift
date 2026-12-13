@@ -1,15 +1,15 @@
 import SwiftUI
 
 /// Which of the design-system-approved looks a snackbar renders in — see
-/// design-system/docs/states.md § Snackbar. Mirrors Android's `SnackbarVariant`. Each variant
-/// owns its own styling below (`backgroundColor`, `icon`) so adding a new case later means
+/// design-system/docs/states.md § Snackbar. Mirrors Android's `Snackbar.Variant`. Each variant
+/// owns its own styling below (`spineColor`, `icon`) so adding a new case later means
 /// adding one branch to each of those two, not threading a new boolean through `Snackbar`.
 public enum SnackbarVariant: Hashable {
     case success
     case danger
 
-    /// The solid fill color for this variant's snackbar surface.
-    var backgroundColor: Color {
+    /// The spine and border color for this variant; the cover is mixed from it.
+    var spineColor: Color {
         switch self {
         case .success: KluvsTheme.colors.success
         case .danger: KluvsTheme.colors.danger
@@ -25,7 +25,7 @@ public enum SnackbarVariant: Hashable {
     }
 }
 
-/// The content of a single snackbar message — mirrors Android's `KluvsSnackbarVisuals`. No
+/// The content of a single snackbar message — mirrors Android's `Snackbar.Visuals`. No
 /// action slot — nothing in this app currently needs one.
 public struct SnackbarData: Equatable, Hashable {
     public let message: String
@@ -38,14 +38,12 @@ public struct SnackbarData: Equatable, Hashable {
 }
 
 /// The design-system-branded snackbar surface — see design-system/docs/states.md § Snackbar.
-/// Mirrors Android's `KluvsSnackbar`. Not used directly by screens; apply `.snackbar(_:)` instead,
+/// Mirrors Android's `Snackbar`. Not used directly by screens; apply `.snackbar(_:)` instead,
 /// which owns show/auto-dismiss timing the way `SnackbarHostState` does on Android.
 ///
-/// Every variant uses a fully opaque fill with white (`onAccent`) text/icon — the same
-/// "white on saturated brand/status surface" token PrimaryButton uses for copper — not a
-/// translucent wash like `ErrorBanner`'s `dangerSubtle`. A subtle tint is legible sitting on a
-/// known, fixed background; a snackbar floats over arbitrary content and needs to read clearly
-/// regardless of what's behind it.
+/// Built like a book: a solid spine holds the icon, and the tinted cover beside it holds the
+/// message. The cover's tint sits on the page background, so it comes out opaque: a snackbar
+/// floats over arbitrary content and has to read clearly whatever is behind it.
 public struct Snackbar: View {
     public let data: SnackbarData
 
@@ -54,18 +52,25 @@ public struct Snackbar: View {
     }
 
     public var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             Icon(type: data.variant.icon, contentDescription: nil, tint: KluvsTheme.colors.onAccent)
                 .frame(width: 16, height: 16)
+                .frame(width: 36)
+                .frame(maxHeight: .infinity)
+                .background(data.variant.spineColor)
 
             Text(data.message)
                 .kluvsStyle(KluvsTheme.typography.caption)
-                .foregroundColor(KluvsTheme.colors.onAccent)
-                .lineLimit(1)
+                .foregroundColor(KluvsTheme.colors.content)
+                .lineLimit(2)
                 .truncationMode(.tail)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(minHeight: 38) // 40 with the border
         }
-        .padding(.horizontal, 12)
-        .frame(height: 54)
+        // Lets the spine fill the height the message ends up with, and no more
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(1)
         // Two-layer frame is deliberate, not redundant: `.frame(maxWidth: .infinity)` makes the
         // row greedy so it stretches to fill the available width (matching Android's
         // `fillMaxWidth()`); the second `.frame(maxWidth: 400)` then caps that at the design
@@ -75,8 +80,10 @@ public struct Snackbar: View {
         // leading edge like Android's `fillMaxWidth()` row.
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(maxWidth: 400, alignment: .leading)
-        .background(data.variant.backgroundColor)
+        .background(data.variant.spineColor.opacity(0.22))
+        .background(KluvsTheme.colors.background)
         .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(data.variant.spineColor, lineWidth: 1))
     }
 }
 
@@ -118,11 +125,20 @@ extension View {
 #Preview("Success") {
     Snackbar(data: SnackbarData(message: "Club created"))
         .padding(16)
-        .background(Color.warmDarkBase)
+        .background(KluvsTheme.colors.background)
 }
 
 #Preview("Danger") {
     Snackbar(data: SnackbarData(message: "Couldn't save changes. Please try again.", variant: .danger))
         .padding(16)
-        .background(Color.warmDarkBase)
+        .background(KluvsTheme.colors.background)
+}
+
+#Preview("Two lines") {
+    Snackbar(data: SnackbarData(
+        message: "Couldn't save changes. Check your connection and try again in a moment; anything past the second line is cut off.",
+        variant: .danger
+    ))
+    .padding(16)
+    .background(KluvsTheme.colors.background)
 }

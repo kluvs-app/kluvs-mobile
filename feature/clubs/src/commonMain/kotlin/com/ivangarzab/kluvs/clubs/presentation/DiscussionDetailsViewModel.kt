@@ -9,10 +9,10 @@ import com.ivangarzab.kluvs.clubs.domain.ClearReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.CreateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
-import com.ivangarzab.kluvs.clubs.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
@@ -20,6 +20,10 @@ import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetReadyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateBoardPostUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateDiscussionUseCase
+import com.ivangarzab.kluvs.notifications.domain.RecordNotificationPermissionAnswerUseCase
+import com.ivangarzab.kluvs.notifications.domain.SnoozeNotificationPromptUseCase
+import com.ivangarzab.kluvs.notifications.domain.ShouldPromptForNotificationsUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.error.toAppError
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.AttendanceResponse
@@ -36,7 +40,7 @@ import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
+import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -76,6 +80,7 @@ class DiscussionDetailsViewModel(
     private val getCachedDiscussionDetail: GetCachedDiscussionDetailUseCase,
     private val getClubMembers: GetClubMembersUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
+    private val getCurrentMember: GetCurrentMemberUseCase,
     private val setAttendanceUseCase: SetAttendanceUseCase,
     private val clearAttendanceUseCase: ClearAttendanceUseCase,
     private val updateDiscussionUseCase: UpdateDiscussionUseCase,
@@ -88,7 +93,9 @@ class DiscussionDetailsViewModel(
     private val setReady: SetReadyUseCase,
     private val clearReady: ClearReadyUseCase,
     private val getAvatarUrl: GetAvatarUrlUseCase,
-    private val formatDateTime: FormatDateTimeUseCase,
+    private val shouldPromptForNotifications: ShouldPromptForNotificationsUseCase,
+    private val snoozeNotificationPrompt: SnoozeNotificationPromptUseCase,
+    private val recordNotificationPermissionAnswer: RecordNotificationPermissionAnswerUseCase,
     private val appScope: CoroutineScope,
 ) : BaseViewModel<DiscussionDetailsState, DiscussionDetailsModal>(DiscussionDetailsState()) {
 
@@ -186,15 +193,17 @@ class DiscussionDetailsViewModel(
             getClubMembers.cached(detail.clubId).orEmpty()
         } else {
             getClubMembers(detail.clubId).getOrNull().orEmpty()
-        }
+        }.map { it.toMemberListItemInfo(getAvatarUrl::invoke) }
         val userId = getSignedInUserId()
         val loaded = LoadedDiscussion(
             role = detail.myRole,
             bookTitle = detail.book.title,
             roster = detail.attendance,
             members = clubMembers.associateBy { it.memberId },
+            // A club fetched from the server lists its members without their user IDs
             myMemberId = clubMembers.find { userId != null && it.userId == userId }?.memberId
-                ?: detail.myNote?.memberId,
+                ?: detail.myNote?.memberId
+                ?: userId?.let { getCurrentMember(it).getOrNull()?.id },
             savedNote = detail.myNote,
         )
         // Never replace what the member is typing with the server's copy
@@ -487,12 +496,50 @@ class DiscussionDetailsViewModel(
                 .onSuccess { newStatus ->
                     patchMyAttendance(newStatus)
                     reloadIfLoading()
+                    if (newStatus != null) promptForNotificationsIfDue()
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Set attendance. ${error.message}", error)
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }
         }
+    }
+
+    /**
+     * Right after an RSVP, offers notifications when [shouldPromptForNotifications] says so. Never
+     * replaces a modal the user opened meanwhile.
+     */
+    private fun promptForNotificationsIfDue() {
+        viewModelScope.launch {
+            if (shouldPromptForNotifications() && currentModal == null) {
+                onOpenModal(DiscussionDetailsDialog.NotificationPrompt)
+            }
+        }
+    }
+
+    /**
+     * "Yes" on the notification pre-prompt: the platform goes on to the system permission prompt,
+     * whose answer keeps the pre-prompt from showing again.
+     */
+    fun onAcceptNotificationPrompt() {
+        onDismissModal()
+    }
+
+    /**
+     * "Not now" on the notification pre-prompt, or closing it: it holds off for a while. Saved in
+     * [appScope], so it holds even if the screen closes meanwhile.
+     */
+    fun onDeclineNotificationPrompt() {
+        onDismissModal()
+        appScope.launch { snoozeNotificationPrompt() }
+    }
+
+    /**
+     * The member answered the system notification prompt that "Yes" led to. Runs in [appScope],
+     * so a grant still registers the device's push token if the screen closes meanwhile.
+     */
+    fun onNotificationPermissionAnswered(granted: Boolean) {
+        appScope.launch { recordNotificationPermissionAnswer(granted) }
     }
 
     /** Sets `my_status` and adds, updates or removes the member's own entry in the responses. */
@@ -666,7 +713,7 @@ class DiscussionDetailsViewModel(
         return DiscussionHeaderInfo(
             discussionId = id,
             title = title,
-            formattedDate = formatDateTime(date, DateTimeFormat.FULL),
+            formattedDate = date.toDisplayText(DateTimeFormat.FULL),
             rawDate = date,
             location = location?.takeIf { it.isNotBlank() },
             bookTitle = bookTitle,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -52,12 +52,17 @@ fun <T> Dropdown(
     enabled: Boolean = true,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val tint = if (selected != null) KluvsTheme.colors.accent else KluvsTheme.colors.contentMuted
-    val borderColor = if (selected != null) KluvsTheme.colors.accent else KluvsTheme.colors.divider
+    val tint = when {
+        !enabled -> KluvsTheme.colors.disabled
+        selected != null -> KluvsTheme.colors.accent
+        else -> KluvsTheme.colors.contentMuted
+    }
+    val borderColor = if (enabled && selected != null) KluvsTheme.colors.accent else KluvsTheme.colors.divider
     val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "DropdownChevronRotation")
 
     Row(
         modifier = modifier
+            .minimumInteractiveComponentSize() // component.dropdown.touch-target (48) around the 34 pill
             .border(1.dp, borderColor, CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -65,8 +70,7 @@ fun <T> Dropdown(
                 enabled = enabled,
                 onClick = { expanded = true },
             )
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .alpha(if (enabled) 1f else 0.4f),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

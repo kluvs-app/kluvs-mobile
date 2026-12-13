@@ -24,6 +24,9 @@ back stack) belongs here too. Rules:
 - **`Navigator`**: Koin singleton with one function per move (`navigate`, `back`, `exit`,
   `present`, `open`, `switchTo`). Queues each command, delivered once to the platform's root
   listener through `commands`, and held until that listener starts.
+- **`HomeNavigation`**: whether Home shows (`isHomeShown`), for senders outside `:shared` that
+  must wait for it before `open`ing a destination (a tapped notification). `AppCoordinator`
+  implements it.
 - `coreNavigationModule`: Koin wiring.
 
 ## Dependencies

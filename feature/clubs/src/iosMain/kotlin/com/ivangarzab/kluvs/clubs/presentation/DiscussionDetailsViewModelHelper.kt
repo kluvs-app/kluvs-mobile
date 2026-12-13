@@ -23,6 +23,10 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
 
     fun onSetAttendance(status: AttendanceStatus) = viewModel.onSetAttendance(status)
 
+    fun onAcceptNotificationPrompt() = viewModel.onAcceptNotificationPrompt()
+    fun onDeclineNotificationPrompt() = viewModel.onDeclineNotificationPrompt()
+    fun onNotificationPermissionAnswered(granted: Boolean) = viewModel.onNotificationPermissionAnswered(granted)
+
     // ── Board ─────────────────────────────────────────────────────────────────
 
     fun onRetryBoard() = viewModel.onRetryBoard()

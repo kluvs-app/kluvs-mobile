@@ -8,22 +8,33 @@ public struct TextButton: View {
     let action: () -> Void
     var enabled: Bool
     var emphasized: Bool
+    var destructive: Bool
 
-    public init(text: String, action: @escaping () -> Void, enabled: Bool = true, emphasized: Bool = false) {
+    public init(text: String, action: @escaping () -> Void, enabled: Bool = true, emphasized: Bool = false, destructive: Bool = false) {
         self.text = text
         self.action = action
         self.enabled = enabled
         self.emphasized = emphasized
+        self.destructive = destructive
+    }
+
+    private var color: Color {
+        if !enabled { return KluvsTheme.colors.disabled }
+        if destructive { return KluvsTheme.colors.danger }
+        return emphasized ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
     }
 
     public var body: some View {
         Button(action: action) {
             Text(text)
                 .kluvsStyle(KluvsTheme.typography.label)
-                .foregroundColor(emphasized ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted)
+                .foregroundColor(color)
+                .padding(.vertical, 8)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 40)
+                .contentShape(TouchTarget())
         }
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
     }
 }
 
@@ -32,6 +43,7 @@ public struct TextButton: View {
         TextButton(text: "Cancel", action: {})
         TextButton(text: "Forgot password?", action: {}, emphasized: true)
         TextButton(text: "Cancel", action: {}, enabled: false)
+        TextButton(text: "Delete Account", action: {}, destructive: true)
     }
     .padding()
 }

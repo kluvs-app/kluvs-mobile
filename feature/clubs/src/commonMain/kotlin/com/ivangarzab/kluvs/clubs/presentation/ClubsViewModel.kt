@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.clubs.domain.CreateClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
+import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
@@ -18,10 +19,12 @@ import kotlinx.coroutines.launch
  */
 class ClubsViewModel(
     private val getMemberClubsUseCase: GetMemberClubsUseCase,
-    private val createClubUseCase: CreateClubUseCase
+    private val createClubUseCase: CreateClubUseCase,
+    private val getAvatarUrl: GetAvatarUrlUseCase
 ) : BaseViewModel<ClubsState, ClubsModal>(ClubsState()) {
 
     private var currentUserId: String? = null
+    private var currentMemberId: String? = null
     private var loadClubsJob: Job? = null
 
     /**
@@ -39,9 +42,11 @@ class ClubsViewModel(
             if (!hasList || forceRefresh) updateState { it.copy(isLoading = true, error = null) }
 
             getMemberClubsUseCase(userId, forceRefresh)
-                .onSuccess { clubs ->
+                .onSuccess { (memberId, clubs) ->
+                    currentMemberId = memberId
                     Bark.i("Loaded ${clubs.size} club(s) for user (ID: $userId)")
-                    updateState { it.copy(isLoading = false, error = null, clubs = clubs) }
+                    val items = clubs.map { club -> club.toClubListItem(memberId, getAvatarUrl::invoke) }
+                    updateState { it.copy(isLoading = false, error = null, clubs = items) }
                 }
                 .onFailure { error ->
                     Bark.e("Failed to load member clubs for user (ID: $userId). Please retry.", error)
@@ -64,8 +69,8 @@ class ClubsViewModel(
 
     fun onClubClicked(clubId: String) = navigate(Destination.ClubDetails(clubId))
 
-    /** A club was joined with a code in the Join sheet: open it, which closes the sheet. */
-    fun onClubJoined(clubId: String) = navigate(Destination.ClubDetails(clubId))
+    /** "Join with a code": present the Join flow with an empty code field. */
+    fun onJoinWithCodeClicked() = present(Destination.Join())
 
     /** Creates a new club, then opens it. */
     fun onCreateClub(userId: String, name: String) {
@@ -74,7 +79,8 @@ class ClubsViewModel(
         viewModelScope.launch {
             updateState { it.copy(isOperationInProgress = true) }
             createClubUseCase(CreateClubUseCase.Params(userId, name))
-                .onSuccess { newClub ->
+                .onSuccess { club ->
+                    val newClub = club.toClubListItem(currentMemberId, getAvatarUrl::invoke)
                     updateState { it.copy(isOperationInProgress = false, clubs = it.clubs + newClub) }
                     send(ScreenEffect.ShowSnackbar.success("Club created"))
                     // Leaving for the new club closes the sheet

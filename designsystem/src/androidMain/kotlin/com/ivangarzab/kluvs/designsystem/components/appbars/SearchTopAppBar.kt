@@ -34,7 +34,6 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 private const val CONTENT_FADE_MS = 150
 private const val SEARCH_UNFURL_MS = 200
-private val TitleRowHeight = 64.dp
 
 /**
  * [TopAppBar] with search baked in — a search action (in [action]'s position) unfurls a
@@ -82,7 +81,7 @@ fun SearchTopAppBar(
         animationSpec = tween(SEARCH_UNFURL_MS, easing = FastOutSlowInEasing),
         label = "SearchTopAppBarSearchProgress",
     )
-    val targetHeight = if (isSearchActive || title == null) TopAppBarRowHeight else TopAppBarRowHeight + TitleRowHeight
+    val targetHeight = if (isSearchActive || title == null) TopAppBarRowHeight else TopAppBarRowHeight + TopAppBarTitleHeight
     val barHeight by animateDpAsState(targetHeight, tween(SEARCH_UNFURL_MS), label = "SearchTopAppBarHeight")
 
     Box(

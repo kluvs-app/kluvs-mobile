@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.settings.domain
 import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.model.Member
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.mock
@@ -21,6 +22,7 @@ class DeleteAccountUseCaseTest {
     private lateinit var useCase: DeleteAccountUseCase
 
     private val memberId = "member-1"
+    private val userId = "user-1"
     private val deleteError = Exception("Request timed out")
 
     @BeforeTest
@@ -28,6 +30,21 @@ class DeleteAccountUseCaseTest {
         memberRepository = mock<MemberRepository>()
         authRepository = mock<AuthRepository>()
         useCase = DeleteAccountUseCase(memberRepository, authRepository)
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns
+            Result.success(Member(id = memberId, name = "Alice", userId = userId))
+    }
+
+    @Test
+    fun `a member that can't be found is not deleted`() = runTest {
+        // Given
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.failure(deleteError)
+
+        // When
+        val result = useCase(userId)
+
+        // Then
+        assertEquals(deleteError, result.exceptionOrNull())
+        verifySuspend(VerifyMode.not) { memberRepository.deleteMember(memberId) }
     }
 
     @Test
@@ -36,7 +53,7 @@ class DeleteAccountUseCaseTest {
         everySuspend { memberRepository.deleteMember(memberId) } returns Result.success("Account deleted")
 
         // When
-        val result = useCase(memberId)
+        val result = useCase(userId)
 
         // Then
         assertTrue(result.isSuccess)
@@ -50,7 +67,7 @@ class DeleteAccountUseCaseTest {
         everySuspend { authRepository.currentUserExists() } returns Result.success(true)
 
         // When
-        val result = useCase(memberId)
+        val result = useCase(userId)
 
         // Then
         assertTrue(result.isFailure)
@@ -64,7 +81,7 @@ class DeleteAccountUseCaseTest {
         everySuspend { authRepository.currentUserExists() } returns Result.success(false)
 
         // When
-        val result = useCase(memberId)
+        val result = useCase(userId)
 
         // Then
         assertTrue(result.isSuccess)
@@ -77,7 +94,7 @@ class DeleteAccountUseCaseTest {
         everySuspend { authRepository.currentUserExists() } returns Result.failure(AuthError.NoConnection)
 
         // When
-        val result = useCase(memberId)
+        val result = useCase(userId)
 
         // Then
         assertTrue(result.isFailure)

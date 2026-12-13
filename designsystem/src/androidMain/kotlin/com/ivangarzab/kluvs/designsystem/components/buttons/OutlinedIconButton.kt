@@ -7,10 +7,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -34,13 +35,19 @@ fun OutlinedIconButton(
 ) {
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize() // component.button.icon-outlined.touch-target (48) around the 40 button
             .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
             .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.4f),
+            .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(type = type, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
+        Icon(
+            type = type,
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else KluvsTheme.colors.disabled,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 

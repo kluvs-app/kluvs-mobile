@@ -1,16 +1,17 @@
 package com.ivangarzab.kluvs.clubs.domain
 
 import com.ivangarzab.bark.Bark
-import com.ivangarzab.kluvs.clubs.presentation.ClubListItem
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.Role
 
 /**
  * UseCase for creating a new club.
  *
  * Unlike other club mutations, this has no existing membership/role to check against —
- * the creating member becomes the club's owner as a side effect of creation itself.
+ * the creating member becomes the club's owner as a side effect of creation itself, so the
+ * returned [Club] has [Role.OWNER] as its role.
  */
 class CreateClubUseCase(
     private val clubRepository: ClubRepository,
@@ -18,7 +19,7 @@ class CreateClubUseCase(
 ) {
     data class Params(val userId: String, val clubName: String)
 
-    suspend operator fun invoke(params: Params): Result<ClubListItem> {
+    suspend operator fun invoke(params: Params): Result<Club> {
         Bark.d("Creating club (Name: ${params.clubName})")
         return memberRepository.getMemberByUserId(params.userId).mapCatching { member ->
             clubRepository.createClub(
@@ -26,7 +27,7 @@ class CreateClubUseCase(
                 creatorMemberId = member.id
             ).getOrThrow()
         }.map { club ->
-            ClubListItem(id = club.id, name = club.name, role = Role.OWNER)
+            club.copy(role = Role.OWNER)
         }.onSuccess {
             Bark.i("Club created (Club ID: ${it.id})")
         }.onFailure { error ->

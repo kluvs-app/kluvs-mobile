@@ -1,7 +1,15 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
+import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubMember
+import com.ivangarzab.kluvs.model.ClubOverview
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.Role
+import com.ivangarzab.kluvs.model.SessionTimeline
+import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
+import com.ivangarzab.kluvs.presentation.util.formatBookYear
+import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -21,11 +29,15 @@ data class ClubListItem(
     val memberCount: Int = 0
 )
 
-/** Minimal member identity needed to render an [AvatarStackMember]-equivalent row. */
+/**
+ * Minimal member identity needed to render an [AvatarStackMember]-equivalent row.
+ * [isOwn] marks the signed-in member.
+ */
 data class MemberAvatarInfo(
     val memberId: String,
     val name: String,
-    val avatarUrl: String?
+    val avatarUrl: String?,
+    val isOwn: Boolean = false
 )
 
 /**
@@ -41,12 +53,12 @@ data class ClubDetails(
     val currentBook: BookInfo?,
     val nextDiscussion: DiscussionInfo?,
     /**
-     * Join policy and invite token for the share sheet. Null when not yet loaded — the
+     * Join policy and invite link for the share sheet. Null when not yet loaded — the
      * share sheet always force-refreshes the club before showing, since these fields are
      * never persisted to the local cache (see [com.ivangarzab.kluvs.model.Club.joinPolicy]).
      */
     val joinPolicy: JoinPolicy? = null,
-    val inviteToken: String? = null
+    val inviteUrl: String? = null
 )
 
 /**
@@ -119,8 +131,8 @@ data class DiscussionInfo(
 /**
  * UI model for member displayed in MembersTab list.
  *
- * [userId] mirrors [com.ivangarzab.kluvs.model.Member.userId] and is used by the UI to
- * identify the currently signed-in user's own row so self-action controls can be hidden.
+ * [userId] mirrors [com.ivangarzab.kluvs.model.Member.userId] and is null for a club fetched from
+ * the server, so match on [memberId] to tell which row is the signed-in member's.
  */
 data class MemberListItemInfo(
     val memberId: String,
@@ -129,4 +141,104 @@ data class MemberListItemInfo(
     val avatarUrl: String?,
     val role: Role,
     val userId: String? = null
+)
+
+/** Shown in place of a discussion's location when it has none. */
+private const val NO_LOCATION = "TBD..."
+
+/**
+ * Builds a [ClubListItem] row. The club's members and active session are absent when its full
+ * fetch failed; the row then shows only name and role.
+ *
+ * @param avatarUrl Resolves a member's stored avatar path into a loadable URL
+ * @param currentMemberId The signed-in member's ID, marked [MemberAvatarInfo.isOwn]
+ */
+fun Club.toClubListItem(currentMemberId: String?, avatarUrl: (String?) -> String?): ClubListItem = ClubListItem(
+    id = id,
+    name = name,
+    role = role,
+    bookTitle = activeSession?.book?.title,
+    bookCoverUrl = activeSession?.book?.imageUrl,
+    memberAvatarUrls = members.orEmpty().map { clubMember ->
+        MemberAvatarInfo(
+            memberId = clubMember.member.id,
+            name = clubMember.member.name,
+            avatarUrl = avatarUrl(clubMember.member.avatarPath),
+            isOwn = clubMember.member.id == currentMemberId
+        )
+    },
+    memberCount = members?.size ?: 0
+)
+
+/**
+ * Builds the GeneralTab's [ClubDetails].
+ *
+ * @param inviteUrl Turns the club's invite token into a shareable link
+ */
+fun ClubOverview.toClubDetails(inviteUrl: (String) -> String): ClubDetails = ClubDetails(
+    clubId = club.id,
+    clubName = club.name,
+    memberCount = club.members?.size ?: 0,
+    foundedYear = club.foundedDate?.year?.toString(),
+    currentBook = club.activeSession?.book?.toBookInfo(),
+    nextDiscussion = activeSession?.nextDiscussion?.let {
+        DiscussionInfo(
+            title = it.title,
+            location = it.location ?: NO_LOCATION,
+            formattedDate = it.date.toDisplayText(DateTimeFormat.FULL)
+        )
+    },
+    joinPolicy = club.joinPolicy,
+    inviteUrl = club.inviteToken?.let(inviteUrl)
+)
+
+/**
+ * Builds the ActiveSessionTab's [ActiveSessionDetails], marking each discussion before the
+ * next one as past. When there's no next discussion, every discussion is past.
+ */
+fun SessionTimeline.toActiveSessionDetails(): ActiveSessionDetails {
+    val nextIndex = session.discussions.indexOfFirst { it.id == nextDiscussionId }
+    return ActiveSessionDetails(
+        sessionId = session.id,
+        book = session.book.toBookInfo(),
+        bookId = session.book.id,
+        participants = session.members.map { member ->
+            SessionParticipantInfo(memberId = member.memberId, isReading = member.isReading)
+        },
+        dueDate = session.dueDate?.toDisplayText(DateTimeFormat.DATE_ONLY) ?: "No due date",
+        rawDueDate = session.dueDate,
+        discussions = session.discussions.mapIndexed { index, discussion ->
+            DiscussionTimelineItemInfo(
+                id = discussion.id,
+                title = discussion.title,
+                location = discussion.location ?: NO_LOCATION,
+                date = discussion.date.toDisplayText(DateTimeFormat.FULL),
+                rawDate = discussion.date,
+                isPast = nextIndex == -1 || index < nextIndex,
+                isNext = index == nextIndex
+            )
+        }
+    )
+}
+
+/**
+ * Builds a MembersTab row.
+ *
+ * @param avatarUrl Resolves the member's stored avatar path into a loadable URL
+ */
+fun ClubMember.toMemberListItemInfo(avatarUrl: (String?) -> String?): MemberListItemInfo = MemberListItemInfo(
+    memberId = member.id,
+    name = member.name,
+    handle = member.handle ?: "",
+    avatarUrl = avatarUrl(member.avatarPath),
+    role = role,
+    userId = member.userId
+)
+
+private fun Book.toBookInfo(): BookInfo = BookInfo(
+    title = title,
+    author = author,
+    year = year?.let(::formatBookYear),
+    pageCount = pageCount,
+    imageUrl = imageUrl
 )

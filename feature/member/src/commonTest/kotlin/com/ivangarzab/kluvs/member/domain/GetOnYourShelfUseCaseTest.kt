@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.member.domain
 
+import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
@@ -11,8 +12,6 @@ import com.ivangarzab.kluvs.model.ProgressStatus
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.ReadingProgress
 import com.ivangarzab.kluvs.model.Session
-import com.ivangarzab.kluvs.presentation.progress.GetSessionProgressUseCase
-import com.ivangarzab.kluvs.presentation.util.FormatDateTimeUseCase
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
@@ -33,7 +32,6 @@ class GetOnYourShelfUseCaseTest {
     private lateinit var memberRepository: MemberRepository
     private lateinit var clubRepository: ClubRepository
     private lateinit var progressRepository: ProgressRepository
-    private val formatDateTime = FormatDateTimeUseCase()
     private lateinit var useCase: GetOnYourShelfUseCase
 
     @BeforeTest
@@ -42,11 +40,11 @@ class GetOnYourShelfUseCaseTest {
         clubRepository = mock<ClubRepository>()
         progressRepository = mock<ProgressRepository>()
         everySuspend { progressRepository.getProgress(any(), any(), any()) } returns Result.success(emptyList())
-        useCase = GetOnYourShelfUseCase(memberRepository, clubRepository, GetSessionProgressUseCase(progressRepository), formatDateTime)
+        useCase = GetOnYourShelfUseCase(memberRepository, clubRepository, GetSessionProgressUseCase(progressRepository))
     }
 
     @Test
-    fun `returns empty list when member has no clubs`() = runTest {
+    fun `returns no readings when member has no clubs`() = runTest {
         val userId = "user-123"
         val member = Member(id = "member-456", name = "John Doe", userId = userId, booksRead = 0, clubs = null)
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
@@ -54,13 +52,13 @@ class GetOnYourShelfUseCaseTest {
         val result = useCase(userId)
 
         assertTrue(result.isSuccess)
-        assertTrue(result.getOrNull()!!.shelf.isEmpty())
+        assertTrue(result.getOrNull()!!.readings.isEmpty())
         assertNull(result.getOrNull()!!.upNext)
         verifySuspend { memberRepository.getMemberByUserId(userId) }
     }
 
     @Test
-    fun `returns shelf items from clubs with active sessions`() = runTest {
+    fun `returns a reading per club with an active session`() = runTest {
         val userId = "user-123"
         val club1 = Club(id = "c1", name = "Sci-Fi Club", serverId = null, discordChannel = null)
         val club2 = Club(id = "c2", name = "Mystery Club", serverId = null, discordChannel = null)
@@ -92,16 +90,13 @@ class GetOnYourShelfUseCaseTest {
         val result = useCase(userId)
 
         assertTrue(result.isSuccess)
-        val items = result.getOrNull()!!.shelf
-        assertEquals(2, items.size)
+        val readings = result.getOrNull()!!.readings
+        assertEquals(2, readings.size)
 
-        assertEquals("Dune", items[0].bookTitle)
-        assertEquals("b1", items[0].bookId)
-        assertEquals("dune.jpg", items[0].bookCoverUrl)
-        assertEquals(412, items[0].bookPageCount)
-        assertEquals("Sci-Fi Club", items[0].clubName)
-        assertEquals("Sherlock Holmes", items[1].bookTitle)
-        assertEquals("Mystery Club", items[1].clubName)
+        assertEquals(session1, readings[0].session)
+        assertEquals(club1, readings[0].club)
+        assertEquals(session2, readings[1].session)
+        assertEquals(club2, readings[1].club)
 
         verifySuspend { memberRepository.getMemberByUserId(userId) }
         verifySuspend { clubRepository.getClub("c1") }
@@ -137,14 +132,12 @@ class GetOnYourShelfUseCaseTest {
 
         val result = useCase(userId)
 
-        val ownProgress = result.getOrNull()!!.shelf[0].ownProgress
-        assertEquals("p1", ownProgress?.progressId)
-        assertEquals("50 of 200 pages", ownProgress?.label)
+        assertEquals(progress, result.getOrNull()!!.readings[0].ownProgress)
         verifySuspend { progressRepository.getProgress(any(), any(), any()) }
     }
 
     @Test
-    fun `computes next discussion date from earliest future discussion`() = runTest {
+    fun `next discussion is the earliest future one`() = runTest {
         val userId = "user-123"
         val club = Club(id = "c1", name = "Book Club", serverId = null, discordChannel = null)
         val member = Member(id = "member-456", name = "John Doe", userId = userId, booksRead = 0, clubs = listOf(club))
@@ -171,20 +164,13 @@ class GetOnYourShelfUseCaseTest {
 
         val result = useCase(userId)
 
-        val nextDate = result.getOrNull()!!.shelf[0].nextDiscussionDate
-        assertTrue(nextDate!!.contains("March"))
-        assertTrue(nextDate.contains("2099"))
-
-        val upNext = result.getOrNull()!!.upNext
-        assertEquals("Future 1", upNext?.title)
-        assertEquals("d2", upNext?.discussionId)
-        assertEquals("c1", upNext?.clubId)
-        assertEquals("Book Club", upNext?.clubName)
-        assertTrue(upNext?.date?.contains("March") == true)
+        val reading = result.getOrNull()!!.readings[0]
+        assertEquals("d2", reading.nextDiscussion?.id)
+        assertEquals(reading, result.getOrNull()!!.upNext)
     }
 
     @Test
-    fun `returns null next discussion date when no discussions exist`() = runTest {
+    fun `no next discussion and no up next when no discussions exist`() = runTest {
         val userId = "user-123"
         val club = Club(id = "c1", name = "Book Club", serverId = null, discordChannel = null)
         val member = Member(id = "member-456", name = "John Doe", userId = userId, booksRead = 0, clubs = listOf(club))
@@ -202,7 +188,7 @@ class GetOnYourShelfUseCaseTest {
 
         val result = useCase(userId)
 
-        assertNull(result.getOrNull()!!.shelf[0].nextDiscussionDate)
+        assertNull(result.getOrNull()!!.readings[0].nextDiscussion)
         assertNull(result.getOrNull()!!.upNext)
     }
 
@@ -228,9 +214,9 @@ class GetOnYourShelfUseCaseTest {
 
         val result = useCase(userId)
 
-        val items = result.getOrNull()!!.shelf
-        assertEquals(1, items.size)
-        assertEquals("Active Book", items[0].bookTitle)
+        val readings = result.getOrNull()!!.readings
+        assertEquals(1, readings.size)
+        assertEquals("Active Book", readings[0].session.book.title)
     }
 
     @Test
@@ -263,8 +249,35 @@ class GetOnYourShelfUseCaseTest {
 
         val result = useCase(userId)
 
-        assertEquals(listOf("c1", "c2"), result.getOrNull()!!.shelf.map { it.clubId })
+        assertEquals(listOf("c1", "c2"), result.getOrNull()!!.readings.map { it.club.id })
         // Run one after another this would take 300 ms of virtual time
         assertEquals(200L, testScheduler.currentTime)
+    }
+
+    @Test
+    fun `up next is the reading with the nearest discussion across clubs`() = runTest {
+        val userId = "user-123"
+        val club1 = Club(id = "c1", name = "Sci-Fi Club")
+        val club2 = Club(id = "c2", name = "Mystery Club")
+        val member = Member(id = "member-456", name = "John Doe", userId = userId, clubs = listOf(club1, club2))
+        val book = Book(id = "b1", title = "Dune", author = "Frank Herbert", edition = null, year = null, isbn = null)
+        fun sessionWith(id: String, date: LocalDateTime) = Session(
+            id = id,
+            clubId = "c-$id",
+            book = book,
+            dueDate = null,
+            discussions = listOf(Discussion(id = "d-$id", sessionId = id, title = "Discussion", date = date))
+        )
+
+        everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(member)
+        everySuspend { clubRepository.getClub("c1") } returns
+            Result.success(club1.copy(activeSession = sessionWith("s1", LocalDateTime(2099, 8, 1, 19, 0))))
+        everySuspend { clubRepository.getClub("c2") } returns
+            Result.success(club2.copy(activeSession = sessionWith("s2", LocalDateTime(2099, 5, 1, 19, 0))))
+
+        val result = useCase(userId)
+
+        assertEquals("c2", result.getOrNull()!!.upNext?.club?.id)
+        assertEquals("d-s2", result.getOrNull()!!.upNext?.nextDiscussion?.id)
     }
 }

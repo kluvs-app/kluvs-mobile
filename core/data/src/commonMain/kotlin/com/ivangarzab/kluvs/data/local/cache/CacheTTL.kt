@@ -70,4 +70,11 @@ object CacheTTL {
      * The Discussion screen's roster and RSVPs can change up until the discussion happens.
      */
     val DISCUSSION_DETAIL: Duration = 15.minutes
+
+    /**
+     * Notification preferences TTL: 15 minutes
+     * Only the member changes them, and saving updates the cache; a short TTL picks up a change
+     * made on another device.
+     */
+    val NOTIFICATION_PREFERENCES: Duration = 15.minutes
 }

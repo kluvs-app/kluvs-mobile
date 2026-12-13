@@ -30,7 +30,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.R
-import com.ivangarzab.kluvs.member.presentation.MeDialog
 import com.ivangarzab.kluvs.member.presentation.MeSheet
 import com.ivangarzab.kluvs.member.presentation.MeState
 import com.ivangarzab.kluvs.member.presentation.MeViewModel
@@ -74,7 +73,6 @@ fun MeScreen(
                     items = listOf(
                         ActionMenuItem(label = stringResource(R.string.reading_log), onClick = { viewModel.onOpenModal(MeSheet.ReadingLog) }),
                         ActionMenuItem(label = stringResource(R.string.settings), onClick = viewModel::onSettingsClicked),
-                        ActionMenuItem(label = stringResource(R.string.sign_out), onClick = { viewModel.onOpenModal(MeDialog.SignOut) }, isDestructive = true),
                     ),
                     contentDescription = stringResource(R.string.profile_menu)
                 )
