@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,16 +67,9 @@ fun PasswordField(
         },
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedContainerColor = KluvsTheme.colors.card,
-            unfocusedContainerColor = KluvsTheme.colors.card,
-            disabledContainerColor = KluvsTheme.colors.background,
-            errorContainerColor = KluvsTheme.colors.card,
-            focusedBorderColor = KluvsTheme.colors.accent,
-            unfocusedBorderColor = KluvsTheme.colors.divider,
-            focusedLabelColor = KluvsTheme.colors.accent,
-            unfocusedLabelColor = KluvsTheme.colors.contentMuted,
-            cursorColor = KluvsTheme.colors.accent,
+        colors = fieldColors(
+            container = KluvsTheme.colors.card,
+            disabledContainer = KluvsTheme.colors.background,
         ),
     )
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
@@ -98,17 +99,23 @@ fun SettingsGroup(
     }
 }
 
-/** Stacks the rows and draws an inset divider above every row but the first. */
+/**
+ * A Standard card (`docs/cards.md`; border and shadow on light only) that stacks the rows and
+ * draws an inset divider above every row but the first.
+ */
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     val dividerColor = KluvsTheme.colors.divider
+    val borderColor = KluvsTheme.colors.cardBorder
     var rowTops by remember { mutableStateOf(emptyList<Int>()) }
     Layout(
         content = content,
         modifier = Modifier
             .fillMaxWidth()
+            .then(if (borderColor == Color.Transparent) Modifier else Modifier.shadow(1.dp, CardShape))
             .clip(CardShape)
             .background(KluvsTheme.colors.card)
+            .border(1.dp, borderColor, CardShape)
             .drawWithContent {
                 drawContent()
                 val inset = DividerInset.toPx()

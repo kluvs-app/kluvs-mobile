@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
+import com.ivangarzab.kluvs.designsystem.components.modals.DialogScrim
 import com.ivangarzab.kluvs.designsystem.components.modals.dialogWidth
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
@@ -57,6 +58,7 @@ fun KluvsDatePicker(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        DialogScrim()
         KluvsDatePickerContent(
             state = state,
             onConfirm = { state.selectedDateMillis?.let(onConfirm) },
@@ -87,7 +89,7 @@ private fun KluvsDatePickerContent(
         Text(
             text = "SELECT DATE",
             style = KluvsTheme.typography.eyebrow,
-            color = KluvsTheme.colors.accent,
+            color = KluvsTheme.colors.contentMuted,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)

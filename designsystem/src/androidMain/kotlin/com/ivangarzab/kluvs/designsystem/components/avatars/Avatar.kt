@@ -2,11 +2,9 @@ package com.ivangarzab.kluvs.designsystem.components.avatars
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,9 +22,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.ivangarzab.kluvs.designsystem.R
+import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.designsystem.theme.avatarHuesDark
-import com.ivangarzab.kluvs.designsystem.theme.avatarHuesLight
 import com.ivangarzab.kluvs.designsystem.theme.brandOnPrimary
 import com.ivangarzab.kluvs.designsystem.theme.brandPrimary
 import com.ivangarzab.kluvs.designsystem.theme.ebGaramond
@@ -83,8 +80,8 @@ fun Avatar(
                 contentScale = ContentScale.Crop
             )
         } else {
-            val hues = if (isSystemInDarkTheme()) avatarHuesDark else avatarHuesLight
-            val backgroundColor = if (isOwn) brandPrimary else hues[hue?.mod(hues.size) ?: hueIndex(memberId)]
+            val hues = KluvsTheme.colors.avatarHues
+            val backgroundColor = if (isOwn) brandPrimary else hues[hue?.mod(hues.size) ?: hueIndex(memberId, hues.size)]
             val textColor = if (isOwn) brandOnPrimary else KluvsTheme.colors.labelVariant
             Box(
                 modifier = Modifier
@@ -118,17 +115,14 @@ fun Avatar(
                     .background(KluvsTheme.colors.card.copy(alpha = 0.7f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(size * 0.5f),
-                    color = KluvsTheme.colors.accent
-                )
+                LoadingSpinner(size = size * 0.5f)
             }
         }
     }
 }
 
-private fun hueIndex(memberId: String): Int =
-    if (memberId.isEmpty()) 0 else abs(memberId.hashCode()) % avatarHuesDark.size
+private fun hueIndex(memberId: String, count: Int): Int =
+    if (memberId.isEmpty()) 0 else abs(memberId.hashCode()) % count
 
 private fun initialsOf(name: String): String {
     val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }

@@ -1,12 +1,15 @@
 package com.ivangarzab.kluvs.ui
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +56,14 @@ class MainActivity : ComponentActivity() {
                 ThemePreference.SYSTEM -> isSystemInDarkTheme()
                 ThemePreference.DARK -> true
                 ThemePreference.LIGHT -> false
+            }
+            // The app has its own theme setting, so the system bar icons follow it, not the device
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { darkTheme },
+                )
+                onDispose {}
             }
             KluvsTheme(darkTheme = darkTheme) {
                 MainNavHost(
@@ -110,5 +121,9 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val KEY_NOTIFICATION_OPENED = "notification_opened"
+
+        // enableEdgeToEdge's own navigation bar scrims, which it keeps private
+        val LIGHT_SCRIM = Color.argb(0xe6, 0xff, 0xff, 0xff)
+        val DARK_SCRIM = Color.argb(0x80, 0x1b, 0x1b, 0x1b)
     }
 }

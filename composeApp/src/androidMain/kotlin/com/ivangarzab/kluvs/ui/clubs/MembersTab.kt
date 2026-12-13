@@ -110,16 +110,18 @@ fun MembersTab(
                     MemberDivider()
                 }
             }
-        }
-
-        if (showEmptyState) {
-            EmptyState(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                heading = "Just you, for now.",
-                illustration = IllustrationType.EMPTY_MEMBERS,
-                body = "Invite a few people and this club starts to feel like one.",
-                action = { SecondaryButton(text = stringResource(R.string.invite_members), onClick = onInviteMember) },
-            )
+            if (showEmptyState) {
+                item {
+                    EmptyState(
+                        modifier = Modifier.fillMaxWidth(),
+                        isInline = true,
+                        heading = "Just you, for now.",
+                        illustration = IllustrationType.EMPTY_MEMBERS,
+                        body = "Invite a few people and this club starts to feel like one.",
+                        action = { SecondaryButton(text = stringResource(R.string.invite_members), onClick = onInviteMember) },
+                    )
+                }
+            }
         }
     }
 }

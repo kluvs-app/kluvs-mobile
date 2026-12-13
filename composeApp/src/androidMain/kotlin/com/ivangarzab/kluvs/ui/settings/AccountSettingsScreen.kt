@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +26,7 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
+import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.settings.SettingsControlRow
 import com.ivangarzab.kluvs.designsystem.components.settings.SettingsGroup
 import com.ivangarzab.kluvs.designsystem.components.settings.SettingsLeadingIcon
@@ -180,11 +179,7 @@ private fun SignInMethodRow(
         },
     ) {
         when {
-            state.busyProvider == provider -> CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = KluvsTheme.colors.contentMuted,
-            )
+            state.busyProvider == provider -> LoadingSpinner(size = 20.dp)
             identity == null ->
                 OutlinedButton(text = stringResource(R.string.account_link), onClick = onLink, enabled = state.busyProvider == null)
             state.canUnlink(identity) ->

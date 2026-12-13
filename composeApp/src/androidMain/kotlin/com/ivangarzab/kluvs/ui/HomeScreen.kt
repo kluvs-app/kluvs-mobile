@@ -67,10 +67,12 @@ fun HomeScreen(
     isOffline: Boolean = false,
 ) {
     // The wine banner sits under the status bar, so its icons must be light while it shows
-    // (enableEdgeToEdge picks them from the system theme, which is dark-on-wine in light mode).
+    // (MainActivity picks them from the app theme, which is dark-on-wine in light mode). Keyed on
+    // the theme too, so hiding the banner restores the current theme's icons.
     val view = LocalView.current
+    val background = KluvsTheme.colors.background
     if (!view.isInEditMode) {
-        DisposableEffect(isOffline) {
+        DisposableEffect(isOffline, background) {
             val window = (view.context as? Activity)?.window
             val controller = window?.let { WindowCompat.getInsetsController(it, view) }
             val previous = controller?.isAppearanceLightStatusBars
