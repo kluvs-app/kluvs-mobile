@@ -36,7 +36,7 @@ struct HomeView: View {
                         // Every screen owns its top bar; the system one is unused
                         .toolbar(.hidden, for: .navigationBar)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color.kluvsBackground)
+                        .background(KluvsTheme.colors.background)
                         .navigationDestination(for: ScreenRoute.self) { route in
                             DestinationView(destination: route.destination, userId: userId)
                         }
@@ -46,7 +46,7 @@ struct HomeView: View {
 
                 MaterialBottomNavBar(selectedTab: stacks.currentTab, onTabSelected: stacks.onTabSelected)
             }
-            .background(Color.kluvsBackground)
+            .background(KluvsTheme.colors.background)
             .ignoresSafeArea(.container, edges: .bottom)
         }
         .ignoresSafeArea(stacks.tabPath.isEmpty ? .keyboard : [], edges: .all)

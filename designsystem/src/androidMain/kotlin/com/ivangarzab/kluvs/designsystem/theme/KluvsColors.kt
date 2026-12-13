@@ -23,6 +23,8 @@ data class KluvsColors(
     val cardAlt: Color,
     /** Fill of a Highlighted card (`docs/cards.md`), drawn with a 1.5px [accent] border. */
     val cardHighlight: Color,
+    /** Border of a Standard card (`docs/cards.md`): light only, transparent on dark. */
+    val cardBorder: Color,
     val divider: Color,
     val content: Color,
     val contentMuted: Color,
@@ -39,9 +41,13 @@ data class KluvsColors(
     val successSubtle: Color,
     val offline: Color,
     val onOffline: Color,
+    /** Backgrounds of initials avatars, one picked per member. */
+    val avatarHues: List<Color>,
     /** Fill and text of the "+N" chip that ends an avatar stack. */
     val avatarOverflow: Color,
     val onAvatarOverflow: Color,
+    /** Backdrop behind sheets and dialogs. */
+    val scrim: Color,
 )
 
 val kluvsColorsDark = KluvsColors(
@@ -50,6 +56,7 @@ val kluvsColorsDark = KluvsColors(
     card = warmDarkCard,
     cardAlt = warmDarkCard2,
     cardHighlight = warmDarkAccentFill,
+    cardBorder = Color.Transparent,
     divider = warmDarkCard2,
     content = contentDarkPrimary,
     contentMuted = foregroundWarmTertiary,
@@ -66,8 +73,10 @@ val kluvsColorsDark = KluvsColors(
     successSubtle = statusSuccessSubtleDark,
     offline = statusWine,
     onOffline = statusOnWine,
+    avatarHues = avatarHuesDark,
     avatarOverflow = warmDarkCard2,
     onAvatarOverflow = foregroundWarmPrimary,
+    scrim = overlayDark,
 )
 
 val kluvsColorsLight = KluvsColors(
@@ -76,6 +85,7 @@ val kluvsColorsLight = KluvsColors(
     card = lightCard,
     cardAlt = lightDeep,
     cardHighlight = lightAccentFill,
+    cardBorder = lightDivider,
     divider = lightDivider,
     content = foregroundLightPrimary,
     contentMuted = foregroundLightTertiary,
@@ -92,8 +102,10 @@ val kluvsColorsLight = KluvsColors(
     successSubtle = statusSuccessSubtleLight,
     offline = statusWine,
     onOffline = statusOnWine,
+    avatarHues = avatarHuesLight,
     avatarOverflow = lightAvatarOverflow,
     onAvatarOverflow = foregroundLightSecondary,
+    scrim = overlayLight,
 )
 
 val LocalKluvsColors = compositionLocalOf { kluvsColorsDark }

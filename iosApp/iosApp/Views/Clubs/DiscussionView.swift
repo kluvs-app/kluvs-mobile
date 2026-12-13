@@ -135,7 +135,7 @@ struct DiscussionView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .background(Color.kluvsBackground)
+        .background(KluvsTheme.colors.background)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { viewModel.load(discussionId: discussionId) }
         .screenEffects(viewModel.screenEffectSource)

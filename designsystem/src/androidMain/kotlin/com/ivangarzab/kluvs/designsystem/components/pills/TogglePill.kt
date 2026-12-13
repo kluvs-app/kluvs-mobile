@@ -5,13 +5,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,13 +18,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -97,8 +92,6 @@ fun TogglePill(
         checked -> KluvsTheme.colors.accent
         else -> KluvsTheme.colors.divider
     }
-    // component.button.pill.font-*: 12px, medium, +0.04em
-    val textStyle = KluvsTheme.typography.finePrint.copy(fontWeight = FontWeight.Medium, letterSpacing = 0.04.em)
 
     Box(
         // component.button.pill.touch-target (48) around the 32 pill
@@ -114,25 +107,7 @@ fun TogglePill(
                 .border(1.dp, borderColor, RoundedCornerShape(50)),
             contentAlignment = Alignment.Center,
         ) {
-            // Both states laid out in the same place, the inactive one invisible, so the width never changes
-            Row(
-                modifier = Modifier
-                    .alpha(if (checked) 0f else 1f)
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = label, style = textStyle, color = tint)
-            }
-            Row(
-                modifier = Modifier
-                    .alpha(if (checked) 1f else 0f)
-                    .padding(start = 12.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(type = IconType.Check, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
-                Text(text = checkedLabel, style = textStyle, color = tint)
-            }
+            PillLabels(active = checked, label = label, activeLabel = checkedLabel, tint = tint)
         }
     }
 }

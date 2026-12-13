@@ -66,8 +66,17 @@ public struct SettingsGroup<Content: View>: View {
                     }
                 }
             }
-                .background(KluvsTheme.colors.card)
+                // A Standard card (docs/cards.md): border and shadow on light only
                 .clipShape(RoundedRectangle(cornerRadius: Metrics.cornerRadius))
+                .background(
+                    RoundedRectangle(cornerRadius: Metrics.cornerRadius)
+                        .fill(KluvsTheme.colors.card)
+                        .shadow(color: KluvsTheme.colors.cardShadow, radius: 1, y: 1)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: Metrics.cornerRadius)
+                        .strokeBorder(KluvsTheme.colors.cardBorder, lineWidth: 1)
+                )
             if let note {
                 Text(note)
                     .kluvsStyle(KluvsTheme.typography.caption)

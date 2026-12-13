@@ -330,13 +330,13 @@ struct ClubDetailView: View {
                     .tag(2)
                 }
                 .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
-                .background(Color.kluvsBackground)
+                .background(KluvsTheme.colors.background)
                 .kluvsPullToRefresh(isRefreshing: viewModel.isLoading) {
                     viewModel.refresh(forceRefresh: true)
                 }
             }
         }
-        .background(Color.kluvsBackground)
+        .background(KluvsTheme.colors.background)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .navigationBar)
         .screenEffects(viewModel.screenEffectSource)

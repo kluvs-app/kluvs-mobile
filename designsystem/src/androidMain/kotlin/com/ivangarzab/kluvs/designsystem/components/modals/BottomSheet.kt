@@ -29,9 +29,6 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
  * create forms and multi-field flows — confirm-only actions belong in [ConfirmationDialog]
  * instead.
  *
- * @param isDestructiveHeader tints the header label danger-red — for a sheet whose primary
- * content is itself a destructive action, not for the common case (leave false; a destructive
- * *secondary* action inside an edit sheet uses [DangerZoneBox] within [content] instead).
  * @param footer typically a [BottomSheetFooter] call — left as a free slot so a sheet with no
  * footer (e.g. a single scrollable list) isn't forced to have one.
  */
@@ -40,12 +37,10 @@ fun BottomSheet(
     header: String,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    isDestructiveHeader: Boolean = false,
     sheetState: SheetState = rememberModalBottomSheetState(),
     footer: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val accentColor = if (isDestructiveHeader) KluvsTheme.colors.danger else KluvsTheme.colors.accent
     val containerColor = KluvsTheme.colors.bar
 
     ModalBottomSheet(
@@ -54,12 +49,13 @@ fun BottomSheet(
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         containerColor = containerColor,
+        scrimColor = KluvsTheme.colors.scrim,
     ) {
         Column {
             Text(
                 text = header.uppercase(),
                 style = KluvsTheme.typography.eyebrow,
-                color = accentColor,
+                color = KluvsTheme.colors.contentMuted,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 24.dp)
@@ -117,7 +113,7 @@ private fun Preview_BottomSheet() = KluvsTheme {
         Text(
             text = "EDIT CLUB",
             style = KluvsTheme.typography.eyebrow,
-            color = KluvsTheme.colors.accent,
+            color = KluvsTheme.colors.contentMuted,
             modifier = Modifier.padding(24.dp),
         )
         HorizontalDivider(color = KluvsTheme.colors.divider)

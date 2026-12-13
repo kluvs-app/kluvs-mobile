@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,16 +43,7 @@ fun PickerField(
             label = label,
             isError = error != null,
             supportingText = error ?: helperText,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-                errorContainerColor = Color.Transparent,
-                focusedBorderColor = KluvsTheme.colors.accent,
-                unfocusedBorderColor = KluvsTheme.colors.divider,
-                focusedLabelColor = KluvsTheme.colors.accent,
-                unfocusedLabelColor = KluvsTheme.colors.contentMuted,
-            ),
+            colors = fieldColors(container = Color.Transparent, disabledContainer = Color.Transparent),
         )
 
         Box(

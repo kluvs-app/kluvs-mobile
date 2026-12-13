@@ -114,7 +114,7 @@ struct BookDetailView: View {
                 }
             }
         }
-        .background(Color.kluvsBackground)
+        .background(KluvsTheme.colors.background)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             // Leaves on its own when the book can't be loaded (see BookDetailsViewModel.load)

@@ -8,19 +8,29 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
+import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /** `component.dialog.min-width` / `.max-width` */
 internal fun Modifier.dialogWidth(): Modifier = widthIn(min = 280.dp, max = 560.dp)
+
+/** Dims the window behind a [Dialog] to the theme's scrim; call it inside the dialog's content. */
+@Composable
+internal fun DialogScrim() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val dimAmount = KluvsTheme.colors.scrim.alpha
+    SideEffect { window.setDimAmount(dimAmount) }
+}
 
 /**
  * Centered confirm/cancel dialog — design-system "Modal", centered-dialog form (see
@@ -37,9 +47,9 @@ internal fun Modifier.dialogWidth(): Modifier = widthIn(min = 280.dp, max = 560.
  * Reserved for hard, confirm-only confirmations (Delete Club, Sign Out, Remove Member) —
  * anything with fields to fill in belongs in [BottomSheet] instead.
  *
- * @param isDestructive true for irreversible actions (delete/remove) — tints the title and
- * confirm label danger-red instead of copper. Sign-out-style confirmations (reversible, just
- * disruptive) should pass false.
+ * @param isDestructive true for irreversible actions (delete/remove) — tints the confirm
+ * label danger-red instead of copper; the title is always neutral. Sign-out-style confirmations
+ * (reversible, just disruptive) should pass false.
  */
 @Composable
 fun ConfirmationDialog(
@@ -52,6 +62,7 @@ fun ConfirmationDialog(
     isDestructive: Boolean = false,
 ) {
     Dialog(onDismissRequest = onDismiss) {
+        DialogScrim()
         ConfirmationDialogContent(
             title = title,
             message = message,
@@ -81,7 +92,6 @@ private fun ConfirmationDialogContent(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val accentColor = if (isDestructive) KluvsTheme.colors.danger else KluvsTheme.colors.accent
     val containerColor = KluvsTheme.colors.bar
     val dividerColor = KluvsTheme.colors.divider
 
@@ -94,7 +104,7 @@ private fun ConfirmationDialogContent(
         Text(
             text = title.uppercase(),
             style = KluvsTheme.typography.eyebrow,
-            color = accentColor,
+            color = KluvsTheme.colors.contentMuted,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
@@ -120,18 +130,13 @@ private fun ConfirmationDialogContent(
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
+            TextButton(text = dismissLabel, onClick = onDismiss)
             TextButton(
-                onClick = onDismiss,
-                colors = ButtonDefaults.textButtonColors(contentColor = KluvsTheme.colors.contentMuted),
-            ) {
-                Text(dismissLabel)
-            }
-            TextButton(
+                text = confirmLabel,
                 onClick = onConfirm,
-                colors = ButtonDefaults.textButtonColors(contentColor = accentColor),
-            ) {
-                Text(confirmLabel)
-            }
+                emphasized = !isDestructive,
+                destructive = isDestructive,
+            )
         }
     }
 }

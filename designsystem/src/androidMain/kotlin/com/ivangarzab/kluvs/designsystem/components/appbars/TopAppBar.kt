@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
@@ -25,6 +26,9 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 /** Single row's height, shared with [SearchTopAppBar] so the collapse-to-search animation
  * targets an exact, known value rather than measuring. */
 internal val TopAppBarRowHeight = 56.dp
+
+/** `component.bars.app-bar-title-height`: added to the row when there is a title. */
+internal val TopAppBarTitleHeight = 64.dp
 
 /**
  * Editorial page header — an eyebrow-style [header] label (e.g. "Profile", "Club", "Library")
@@ -82,6 +86,7 @@ fun TopAppBar(
                 color = KluvsTheme.colors.content,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(min = TopAppBarTitleHeight)
                     .padding(horizontal = 8.dp)
                     .padding(bottom = 16.dp),
             )

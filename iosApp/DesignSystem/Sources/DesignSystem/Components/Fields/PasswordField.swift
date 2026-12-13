@@ -37,15 +37,8 @@ public struct PasswordField: View {
         self.onSubmit = onSubmit
     }
 
-    private var borderColor: Color {
-        if error != nil { return KluvsTheme.colors.danger }
-        return focused ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
-    }
+    private var colors: FieldColors { FieldColors(enabled: enabled, isError: error != nil, isFocused: focused) }
     private var borderWidth: CGFloat { focused ? 2 : 1 } // component.input-field.border-width
-    private var labelColor: Color {
-        if error != nil { return KluvsTheme.colors.danger }
-        return focused ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
-    }
 
     @ViewBuilder
     private var inputView: some View {
@@ -71,12 +64,12 @@ public struct PasswordField: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .kluvsStyle(KluvsTheme.typography.caption)
-                .foregroundColor(labelColor)
+                .kluvsStyle(fieldLabelStyle)
+                .foregroundColor(colors.label)
 
             inputView
                 .kluvsStyle(KluvsTheme.typography.body.medium)
-                .foregroundColor(KluvsTheme.colors.content)
+                .foregroundColor(colors.text)
                 .tint(KluvsTheme.colors.accent)
                 .focused($focused)
                 .submitLabel(submitLabel)
@@ -100,14 +93,14 @@ public struct PasswordField: View {
                 .padding(.vertical, 12)
                 .frame(minHeight: fieldHeight)
                 .background(enabled ? KluvsTheme.colors.card : KluvsTheme.colors.background)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(borderColor, lineWidth: borderWidth))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(colors.border, lineWidth: borderWidth))
                 .contentShape(Rectangle())
                 .onTapGesture { if enabled { focused = true } }
 
             if let supporting = error ?? helperText {
                 Text(supporting)
                     .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
+                    .foregroundColor(colors.supporting)
             }
         }
     }

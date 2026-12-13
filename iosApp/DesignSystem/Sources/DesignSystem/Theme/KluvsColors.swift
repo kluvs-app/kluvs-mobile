@@ -8,8 +8,7 @@ import UIKit
 ///
 /// Unlike Android's Compose `CompositionLocal`-based `KluvsTheme.colors` (which needs a value
 /// threaded through composition), each role here is a self-adapting `Color` built from a
-/// `UIColor { trait in ... }` closure — the same mechanism `Color.kluvsBackground`/`kluvsSurface`
-/// in `Colors.swift` already used. No environment plumbing needed: a view just reads
+/// `UIColor { trait in ... }` closure. No environment plumbing needed: a view just reads
 /// `KluvsTheme.colors.card` and it resolves to the right value for the current light/dark
 /// appearance automatically, the same way Apple's own `.label`/`.systemBackground` do.
 ///
@@ -24,6 +23,9 @@ public enum KluvsTheme {
         public static var card: Color { adaptive(dark: .warmDarkCard, light: .lightCard) }
         /// A card that calls for attention, e.g. a settings notice
         public static var cardHighlight: Color { adaptive(dark: .warmDarkAccentFill, light: .lightAccentFill) }
+        /// Border and drop shadow of a Standard card (docs/cards.md): light only, clear on dark.
+        public static var cardBorder: Color { adaptive(dark: .clear, light: .lightDivider) }
+        public static var cardShadow: Color { adaptive(dark: .clear, light: .lightCardShadow) }
         public static var cardAlt: Color { adaptive(dark: .warmDarkCard2, light: .lightDeep) }
         public static var divider: Color { adaptive(dark: .warmDarkCard2, light: .lightDivider) }
         public static var content: Color { adaptive(dark: .contentDarkPrimary, light: .foregroundLightPrimary) }
@@ -36,6 +38,9 @@ public enum KluvsTheme {
         public static var dangerSubtle: Color { adaptive(dark: .statusDangerSubtleDark, light: .statusDangerSubtleLight) }
         public static var success: Color { adaptive(dark: .statusSuccessDark, light: .statusSuccessLight) }
         public static var successSubtle: Color { adaptive(dark: .statusSuccessSubtleDark, light: .statusSuccessSubtleLight) }
+
+        /// Backdrop behind sheets and dialogs.
+        public static var scrim: Color { adaptive(dark: .overlayDark, light: .overlayLight) }
 
         /// The Avatar Stack's "+N" chip.
         public static var avatarOverflow: Color { adaptive(dark: .warmDarkCard2, light: .lightAvatarOverflow) }

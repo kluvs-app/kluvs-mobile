@@ -37,23 +37,17 @@ struct MembersTab: View {
                 }
                 .padding(.bottom, 12)
 
-                if showEmptyState {
-                    // At most one member — nothing to scroll, so the row (if any) plus the
-                    // EmptyState below just fill the tab directly. A ScrollView also proposes
-                    // unbounded height to its content, so it can't be used here or the
-                    // EmptyState gets stuck at its own small intrinsic size instead.
+                ScrollView {
                     memberRows
-                    EmptyState(
-                        heading: "Just you, for now.",
-                        body: "Invite a few people and this club starts to feel like one.",
-                        illustration: .emptyMembers
-                    ) {
-                        SecondaryButton(text: "Invite Members", action: onInviteMember)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ScrollView {
-                        memberRows
+                    if showEmptyState {
+                        EmptyState(
+                            heading: "Just you, for now.",
+                            body: "Invite a few people and this club starts to feel like one.",
+                            illustration: .emptyMembers,
+                            inline: true
+                        ) {
+                            SecondaryButton(text: "Invite Members", action: onInviteMember)
+                        }
                     }
                 }
             }
