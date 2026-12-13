@@ -8,6 +8,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlin.time.ExperimentalTime
 
+/** The clubs of the member [memberId]. */
+data class MemberClubs(
+    val memberId: String,
+    val clubs: List<Club>
+)
+
 /**
  * UseCase for fetching the current user's [Club] list for the clubs list screen.
  *
@@ -35,9 +41,9 @@ class GetMemberClubsUseCase(
      * @param forceRefresh If true, bypasses cache for each club's full fetch
      *        (e.g. pull-to-refresh) — the member fetch itself is always force-refreshed
      *        regardless (see below)
-     * @return Result containing the member's [Club]s, or error if failed
+     * @return Result containing the member's ID and [Club]s, or error if failed
      */
-    suspend operator fun invoke(userId: String, forceRefresh: Boolean = false): Result<List<Club>> {
+    suspend operator fun invoke(userId: String, forceRefresh: Boolean = false): Result<MemberClubs> {
         Bark.d("Fetching member clubs (User ID: $userId)")
         // Force-refresh: a cached Member's embedded clubs[].role can go stale after a role
         // change, silently hiding admin/owner actions (e.g. kebab menus) until the cache
@@ -48,7 +54,7 @@ class GetMemberClubsUseCase(
                 clubs.map { club -> async { fetchFullClub(club, forceRefresh) } }.map { it.await() }
             }
             Bark.i("Loaded member clubs (Count: ${fullClubs.size})")
-            fullClubs
+            MemberClubs(memberId = member.id, clubs = fullClubs)
         }.onFailure { error ->
             Bark.e("Failed to fetch member clubs (User ID: $userId) and nothing was cached to fall back on.", error)
         }

@@ -5,11 +5,14 @@ public struct AvatarStackMember: Identifiable {
     public let id: String
     public let name: String
     public let avatarUrl: String?
+    /// Marks the signed-in member, whose initials are always on copper.
+    public let isOwn: Bool
 
-    public init(id: String, name: String, avatarUrl: String?) {
+    public init(id: String, name: String, avatarUrl: String?, isOwn: Bool = false) {
         self.id = id
         self.name = name
         self.avatarUrl = avatarUrl
+        self.isOwn = isOwn
     }
 }
 
@@ -37,7 +40,7 @@ public struct AvatarStack: View {
     public var body: some View {
         HStack(spacing: -stackOverlap) {
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, member in
-                Avatar(name: member.name, avatarUrl: member.avatarUrl, size: size, memberId: member.id)
+                Avatar(name: member.name, avatarUrl: member.avatarUrl, size: size, memberId: member.id, isOwn: member.isOwn)
                     .modifier(StackCutout(isLast: index == shown.count - 1 && extra == 0, size: size))
             }
             if extra > 0 {
@@ -146,7 +149,7 @@ private struct StackCutout: ViewModifier {
 
 #Preview {
     AvatarStack(members: [
-        AvatarStackMember(id: "1", name: "Ana Silva", avatarUrl: nil),
+        AvatarStackMember(id: "1", name: "Ana Silva", avatarUrl: nil, isOwn: true),
         AvatarStackMember(id: "2", name: "Ben Choi", avatarUrl: nil),
         AvatarStackMember(id: "3", name: "Cara Doyle", avatarUrl: nil),
         AvatarStackMember(id: "4", name: "Dev Patel", avatarUrl: nil),

@@ -13,6 +13,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
@@ -207,6 +208,7 @@ class DiscussionDetailsViewModelTest {
         getCachedDiscussionDetail = GetCachedDiscussionDetailUseCase(discussionRepository),
         getClubMembers = GetClubMembersUseCase(clubRepository),
         getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
+        getCurrentMember = GetCurrentMemberUseCase(memberRepository),
         setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
         clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
         updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
@@ -265,6 +267,20 @@ class DiscussionDetailsViewModelTest {
         assertEquals("ana", ana.handle)
         assertFalse(ana.isMe)
         verifySuspend(VerifyMode.exactly(1)) { discussionRepository.getDiscussionDetail(DISCUSSION_ID, any()) }
+    }
+
+    @Test
+    fun `load recognizes me when the club lists its members without user IDs`() = runTest {
+        val members = club.members.orEmpty().map { it.copy(member = it.member.copy(userId = null)) }
+        everySuspend { clubRepository.getClub("club-1", any(), any()) } returns Result.success(club.copy(members = members))
+        everySuspend { memberRepository.getMemberByUserId(USER_ID, any()) } returns
+            Result.success(Member(id = "m1", name = "Me", userId = USER_ID))
+
+        loadWith(detail(responses = listOf(AttendanceResponse("m1", "Me", AttendanceStatus.YES))))
+
+        val state = viewModel.state.value
+        assertEquals("m1", state.me?.memberId)
+        assertTrue(state.attendance!!.attendees.single().isMe)
     }
 
     @Test
