@@ -4,9 +4,6 @@ import UIKit
 // design-system tokens.json § component.input-field.counter-threshold
 private let counterThreshold = 200
 
-/// tokens.json § component.input-field.height, shared with `PasswordField` and `PickerField`.
-let fieldHeight: CGFloat = 48
-
 /// "1,962 / 2,000" in Fine print, right-aligned under the field; `danger` once over the limit.
 private struct CharacterCounter: View {
     let count: Int
@@ -108,33 +105,27 @@ public struct InputField: View {
 
     /// Over `maxLength`, counted in UTF-16 units like the backend and Kotlin's `String.length`.
     private var isOverLimit: Bool { maxLength.map { value.utf16.count > $0 } ?? false }
-    private var borderColor: Color {
-        if error != nil || isOverLimit { return KluvsTheme.colors.danger }
-        return isFocused ? KluvsTheme.colors.accent : KluvsTheme.colors.divider
-    }
+    private var colors: FieldColors { FieldColors(enabled: enabled, isError: error != nil, isFocused: isFocused) }
+    private var borderColor: Color { enabled && isOverLimit ? KluvsTheme.colors.danger : colors.border }
     private var borderWidth: CGFloat { isFocused ? 2 : 1 } // component.input-field.border-width
-    private var labelColor: Color {
-        if error != nil { return KluvsTheme.colors.danger }
-        return isFocused ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
-    }
 
     private var prompt: Text? {
-        placeholder.map { Text($0).foregroundColor(KluvsTheme.colors.placeholder) }
+        placeholder.map { Text($0).foregroundColor(colors.placeholder) }
     }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let label {
                 Text(label)
-                    .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(labelColor)
+                    .kluvsStyle(fieldLabelStyle)
+                    .foregroundColor(colors.label)
             }
 
             HStack(alignment: .top, spacing: 4) {
                 if let prefix {
                     Text(prefix)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                        .foregroundColor(colors.affix)
                 }
 
                 Group {
@@ -148,7 +139,7 @@ public struct InputField: View {
                 }
                 .focused($isFocused)
                 .kluvsStyle(textStyle)
-                .foregroundColor(KluvsTheme.colors.content)
+                .foregroundColor(colors.text)
                 .tint(KluvsTheme.colors.accent)
                 .keyboardType(keyboardType)
                 .submitLabel(submitLabel)
@@ -157,7 +148,7 @@ public struct InputField: View {
                 if let suffix {
                     Text(suffix)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                        .foregroundColor(colors.affix)
                 }
             }
             .padding(.horizontal, 16)
@@ -171,7 +162,7 @@ public struct InputField: View {
             if let supporting = error ?? helperText {
                 Text(supporting)
                     .kluvsStyle(KluvsTheme.typography.caption)
-                    .foregroundColor(error != nil ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
+                    .foregroundColor(colors.supporting)
             }
 
             if let autosaveStatus {

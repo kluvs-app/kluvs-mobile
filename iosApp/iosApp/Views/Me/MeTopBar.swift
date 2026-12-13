@@ -19,7 +19,7 @@ struct MeTopBar: View {
             ])
         }
         .padding(.top, safeAreaInsets.top)
-        .background(Color.kluvsBackground)
+        .background(KluvsTheme.colors.background)
     }
 }
 

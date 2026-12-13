@@ -11,9 +11,9 @@ import SwiftUI
 /// custom typography, system chrome only. Present via the `.kluvsConfirmationDialog(...)` view
 /// modifier below, not by constructing this type directly.
 ///
-/// - Parameter isDestructive: true for irreversible actions (delete/remove) — tints the title and
-///   confirm label danger-red instead of copper. Sign-out-style confirmations (reversible, just
-///   disruptive) should pass false.
+/// - Parameter isDestructive: true for irreversible actions (delete/remove) — tints the
+///   confirm label danger-red instead of copper; the title is always neutral. Sign-out-style
+///   confirmations (reversible, just disruptive) should pass false.
 /// - Parameter dismissLabel: nil renders a single-button dialog (e.g. informational/error alerts
 ///   that have nothing to cancel) — the confirm button becomes the sole, trailing-aligned action.
 struct ConfirmationDialog: View {
@@ -25,13 +25,11 @@ struct ConfirmationDialog: View {
     var dismissLabel: String? = "Cancel"
     var isDestructive: Bool = false
 
-    private var accentColor: Color { isDestructive ? KluvsTheme.colors.danger : KluvsTheme.colors.accent }
-
     var body: some View {
         VStack(spacing: 0) {
             Text(title.uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
-                .foregroundColor(accentColor)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.top, 20)
@@ -49,14 +47,12 @@ struct ConfirmationDialog: View {
 
             HStack {
                 if let dismissLabel {
-                    Button(dismissLabel, action: onDismiss)
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                    TextButton(text: dismissLabel, action: onDismiss)
                     Spacer()
                 } else {
                     Spacer()
                 }
-                Button(confirmLabel, action: onConfirm)
-                    .foregroundColor(accentColor)
+                TextButton(text: confirmLabel, action: onConfirm, emphasized: !isDestructive, destructive: isDestructive)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
@@ -85,7 +81,7 @@ private struct PresentedConfirmationDialog: View {
     var body: some View {
         ZStack {
             if isPresented {
-                Color.black.opacity(0.4)
+                KluvsTheme.colors.scrim
                     .ignoresSafeArea()
                     .onTapGesture {
                         isPresented = false

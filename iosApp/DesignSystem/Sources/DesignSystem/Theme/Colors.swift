@@ -25,8 +25,8 @@ extension Color {
     public static let warmDarkCard2 = Color(hex: 0x332B24)
     /// Tinted warm fill for the highlighted Next Discussion card.
     public static let warmDarkAccentFill = Color(hex: 0x382112)
-    /// primary-subtle: the accent at 8% over the light page
-    public static let lightAccentFill = Color.brandOrange.opacity(0.08)
+    /// primary-subtle: the accent at 4% over the light page
+    public static let lightAccentFill = Color.brandOrange.opacity(0.04)
 
     // MARK: - Foreground on warm-dark surfaces
     /// Cream — label/variant/accent text on dark (wordmark, avatar initials, role label, input labels). NOT primary body text.
@@ -77,16 +77,13 @@ extension Color {
     /// The Avatar Stack's "+N" chip on light (component.avatar-stack.light-surface.overflow-chip).
     public static let lightAvatarOverflow = Color(hex: 0xF5F5F5)
 
-    // MARK: - Adaptive screen surfaces (mirrors Android's MaterialTheme.colorScheme.background/surface)
-    /// Screen background — warmDarkBase on dark, lightPage (cream) on light. Use this instead of
-    /// the stock `Color(uiColor: .systemBackground)`, which ignores the Kluvs warm palette entirely.
-    public static var kluvsBackground: Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color.warmDarkBase) : UIColor(Color.lightPage) })
-    }
-    /// Card/elevated surface — warmDarkCard on dark, lightCard on light.
-    public static var kluvsSurface: Color {
-        Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(Color.warmDarkCard) : UIColor(Color.lightCard) })
-    }
+    // MARK: - Overlays
+    /// Behind sheets and dialogs on dark.
+    public static let overlayDark = Color.black.opacity(0.7)
+    /// Behind sheets and dialogs on light.
+    public static let overlayLight = Color.black.opacity(0.5)
+    /// The drop shadow of a Standard card on light: pair with radius 1, y 1 (CSS `0 1px 2px`).
+    public static let lightCardShadow = Color.black.opacity(0.05)
 
     // MARK: - Status
     /// The one red, per theme. Slightly under AA in a few spots on dark, accepted in design-system/docs/colors.md.

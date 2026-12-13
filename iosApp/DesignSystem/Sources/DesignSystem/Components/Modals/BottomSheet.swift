@@ -17,11 +17,8 @@ import UIKit
 /// `.kluvsBottomSheet(...)` view modifier below, not by constructing this type directly.
 struct BottomSheetContent<Content: View, Footer: View>: View {
     let header: String
-    var isDestructiveHeader: Bool = false
     @ViewBuilder var content: () -> Content
     @ViewBuilder var footer: () -> Footer
-
-    private var accentColor: Color { isDestructiveHeader ? KluvsTheme.colors.danger : KluvsTheme.colors.accent }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -33,7 +30,7 @@ struct BottomSheetContent<Content: View, Footer: View>: View {
 
             Text(header.uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
-                .foregroundColor(accentColor)
+                .foregroundColor(KluvsTheme.colors.contentMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 24)
                 .padding(.bottom, 20)
@@ -145,7 +142,6 @@ private final class KeyboardHeightObserver: ObservableObject {
 private struct DraggableBottomSheet<Content: View, Footer: View>: View {
     @Binding var isPresented: Bool
     let header: String
-    var isDestructiveHeader: Bool
     var onDismiss: (() -> Void)?
     @ViewBuilder let content: () -> Content
     @ViewBuilder let footer: () -> Footer
@@ -160,12 +156,12 @@ private struct DraggableBottomSheet<Content: View, Footer: View>: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             if isPresented {
-                Color.black.opacity(0.4)
+                KluvsTheme.colors.scrim
                     .ignoresSafeArea()
                     .onTapGesture { isPresented = false }
                     .transition(.opacity)
 
-                BottomSheetContent(header: header, isDestructiveHeader: isDestructiveHeader, content: content, footer: footer)
+                BottomSheetContent(header: header, content: content, footer: footer)
                     .padding(.bottom, 8)
                     .background(
                         KluvsTheme.colors.bar
@@ -211,13 +207,12 @@ public extension View {
     func kluvsBottomSheet<Content: View, Footer: View>(
         isPresented: Binding<Bool>,
         header: String,
-        isDestructiveHeader: Bool = false,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping () -> Content,
         @ViewBuilder footer: @escaping () -> Footer = { EmptyView() }
     ) -> some View {
         overlay {
-            DraggableBottomSheet(isPresented: isPresented, header: header, isDestructiveHeader: isDestructiveHeader, onDismiss: onDismiss, content: content, footer: footer)
+            DraggableBottomSheet(isPresented: isPresented, header: header, onDismiss: onDismiss, content: content, footer: footer)
         }
     }
 
@@ -229,12 +224,11 @@ public extension View {
     func kluvsBottomSheet<Item: Identifiable, Content: View, Footer: View>(
         item: Binding<Item?>,
         header: String,
-        isDestructiveHeader: Bool = false,
         @ViewBuilder content: @escaping (Item) -> Content,
         @ViewBuilder footer: @escaping (Item) -> Footer
     ) -> some View {
         overlay {
-            ItemBottomSheetHost(item: item, header: header, isDestructiveHeader: isDestructiveHeader, content: content, footer: footer)
+            ItemBottomSheetHost(item: item, header: header, content: content, footer: footer)
         }
     }
 
@@ -245,13 +239,11 @@ public extension View {
     func kluvsBottomSheet<Item: Identifiable, Content: View>(
         item: Binding<Item?>,
         header: String,
-        isDestructiveHeader: Bool = false,
         @ViewBuilder content: @escaping (Item) -> Content
     ) -> some View {
         kluvsBottomSheet(
             item: item,
             header: header,
-            isDestructiveHeader: isDestructiveHeader,
             content: content,
             footer: { (_: Item) in EmptyView() }
         )
@@ -261,7 +253,6 @@ public extension View {
 private struct ItemBottomSheetHost<Item: Identifiable, Content: View, Footer: View>: View {
     @Binding var item: Item?
     let header: String
-    var isDestructiveHeader: Bool
     let content: (Item) -> Content
     let footer: (Item) -> Footer
 
@@ -271,7 +262,6 @@ private struct ItemBottomSheetHost<Item: Identifiable, Content: View, Footer: Vi
         DraggableBottomSheet(
             isPresented: Binding(get: { item != nil }, set: { if !$0 { item = nil } }),
             header: header,
-            isDestructiveHeader: isDestructiveHeader,
             content: { if let cachedItem { content(cachedItem) } },
             footer: { if let cachedItem { footer(cachedItem) } }
         )

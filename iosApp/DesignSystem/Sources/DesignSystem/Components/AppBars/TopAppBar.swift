@@ -4,6 +4,9 @@ import SwiftUI
 /// targets an exact, known value rather than measuring.
 public let topAppBarRowHeight: CGFloat = 56
 
+/// `component.bars.app-bar-title-height`: added to the row when there is a title.
+private let topAppBarTitleHeight: CGFloat = 64
+
 /// Editorial page header — an eyebrow-style `header` label (e.g. "Profile", "Club", "Library")
 /// always shown in the top row alongside the optional back button and `action`, plus an optional
 /// big serif `title` (the actual name/value) in a second row underneath. Two modalities, not two
@@ -60,6 +63,7 @@ public struct TopAppBar<Action: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 8)
                     .padding(.bottom, 16)
+                    .frame(minHeight: topAppBarTitleHeight, alignment: .top)
             }
         }
     }

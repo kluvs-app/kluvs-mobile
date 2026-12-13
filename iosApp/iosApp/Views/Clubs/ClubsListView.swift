@@ -14,7 +14,7 @@ struct ClubsListView: View {
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
-            Color.kluvsBackground.ignoresSafeArea()
+            KluvsTheme.colors.background.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -27,7 +27,7 @@ struct ClubsListView: View {
                     }
                 }
             }
-            .background(Color.kluvsBackground)
+            .background(KluvsTheme.colors.background)
             .kluvsPullToRefresh(isRefreshing: isRefreshing, onRefresh: onRefresh)
 
             ClubsFAB(action: onAddClub)

@@ -69,11 +69,6 @@ extension View {
 /// same pixel values — the doc's own rule is that the numeric scale is universal across
 /// platforms, only *which* rungs a platform reaches for differs (mobile never uses `display`).
 ///
-/// This is additive, not a replacement: the existing `Typography.swift` (old `kluvsPageHeading`/
-/// `kluvsBodyLg`/etc. scale) is left untouched — real call sites still read it today. Migrating
-/// those call sites to `KluvsTheme.typography` is separate propagation work, not part of adding
-/// the model itself (same sequencing Android's `Type.kt` -> `KluvsTypography.kt` went through).
-///
 /// Line-heights below are converted to SwiftUI's `.lineSpacing()` (extra space added between
 /// lines) as `lineHeight - fontSize`, an approximation — same "first-pass estimate, not yet a
 /// cross-platform-agreed value" caveat design-system/tokens.json and Android's own

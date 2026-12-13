@@ -125,7 +125,7 @@ private struct SignInMethodRow: View {
             SettingsLeadingIcon(type: provider.icon, tint: provider.iconTint)
         }) {
             if state.busyProvider == provider {
-                ProgressView().tint(KluvsTheme.colors.contentMuted)
+                LoadingSpinner(size: 20)
             } else if identity == nil {
                 OutlinedButton(text: String(localized: "account_link"), action: onLink, enabled: state.busyProvider == nil)
             } else if let identity, state.canUnlink(identity: identity) {
