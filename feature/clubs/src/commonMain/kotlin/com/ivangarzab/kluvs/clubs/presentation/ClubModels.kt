@@ -29,11 +29,15 @@ data class ClubListItem(
     val memberCount: Int = 0
 )
 
-/** Minimal member identity needed to render an [AvatarStackMember]-equivalent row. */
+/**
+ * Minimal member identity needed to render an [AvatarStackMember]-equivalent row.
+ * [isOwn] marks the signed-in member.
+ */
 data class MemberAvatarInfo(
     val memberId: String,
     val name: String,
-    val avatarUrl: String?
+    val avatarUrl: String?,
+    val isOwn: Boolean = false
 )
 
 /**
@@ -127,8 +131,8 @@ data class DiscussionInfo(
 /**
  * UI model for member displayed in MembersTab list.
  *
- * [userId] mirrors [com.ivangarzab.kluvs.model.Member.userId] and is used by the UI to
- * identify the currently signed-in user's own row so self-action controls can be hidden.
+ * [userId] mirrors [com.ivangarzab.kluvs.model.Member.userId] and is null for a club fetched from
+ * the server, so match on [memberId] to tell which row is the signed-in member's.
  */
 data class MemberListItemInfo(
     val memberId: String,
@@ -147,8 +151,9 @@ private const val NO_LOCATION = "TBD..."
  * fetch failed; the row then shows only name and role.
  *
  * @param avatarUrl Resolves a member's stored avatar path into a loadable URL
+ * @param currentMemberId The signed-in member's ID, marked [MemberAvatarInfo.isOwn]
  */
-fun Club.toClubListItem(avatarUrl: (String?) -> String?): ClubListItem = ClubListItem(
+fun Club.toClubListItem(currentMemberId: String?, avatarUrl: (String?) -> String?): ClubListItem = ClubListItem(
     id = id,
     name = name,
     role = role,
@@ -158,7 +163,8 @@ fun Club.toClubListItem(avatarUrl: (String?) -> String?): ClubListItem = ClubLis
         MemberAvatarInfo(
             memberId = clubMember.member.id,
             name = clubMember.member.name,
-            avatarUrl = avatarUrl(clubMember.member.avatarPath)
+            avatarUrl = avatarUrl(clubMember.member.avatarPath),
+            isOwn = clubMember.member.id == currentMemberId
         )
     },
     memberCount = members?.size ?: 0

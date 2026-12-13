@@ -101,7 +101,6 @@ fun ClubsScreen(
 @Composable
 fun ClubDetailsScreen(
     clubId: String,
-    userId: String,
     modifier: Modifier = Modifier,
     viewModel: ClubDetailsViewModel = koinViewModel()
 ) {
@@ -118,7 +117,6 @@ fun ClubDetailsScreen(
         ClubsScreenContent(
             modifier = Modifier.fillMaxSize(),
             state = state,
-            userId = userId,
             onNavigateBack = viewModel::onBackClicked,
             onRetry = viewModel::refresh,
             onRefresh = { viewModel.refresh(forceRefresh = true) },
@@ -138,7 +136,6 @@ fun ClubDetailsScreen(
 fun ClubsScreenContent(
     modifier: Modifier = Modifier,
     state: ClubDetailsState,
-    userId: String = "",
     onRetry: () -> Unit,
     onRefresh: () -> Unit = onRetry,
     onNavigateBack: () -> Unit = {},
@@ -146,7 +143,6 @@ fun ClubsScreenContent(
     onOpenDiscussion: (discussionId: String) -> Unit = {},
     onOpenModal: (ClubDetailsModal) -> Unit = {},
 ) {
-    val currentUserId = userId
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(
         pageCount = { 3 },
@@ -322,7 +318,7 @@ fun ClubsScreenContent(
                             modifier = tabModifier,
                             members = state.members,
                             participants = state.activeSession?.participants ?: emptyList(),
-                            currentUserId = currentUserId,
+                            currentMemberId = state.currentMemberId,
                             userRole = state.userRole,
                             onChangeRole = { memberId -> onOpenModal(ClubDetailsSheet.ChangeRole(memberId)) },
                             onRemoveMember = { memberId -> onOpenModal(ClubDetailsDialog.RemoveMember(memberId)) },

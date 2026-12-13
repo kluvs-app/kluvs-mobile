@@ -49,7 +49,7 @@ private fun SignedInScreen(destination: Destination, userId: String, modifier: M
     when (destination) {
         Destination.Me -> MeScreen(modifier = modifier, userId = userId)
         Destination.Clubs -> ClubsScreen(modifier = modifier, userId = userId)
-        is Destination.ClubDetails -> ClubDetailsScreen(modifier = modifier, clubId = destination.clubId, userId = userId)
+        is Destination.ClubDetails -> ClubDetailsScreen(modifier = modifier, clubId = destination.clubId)
         Destination.Settings -> SettingsScreen(userId = userId)
         Destination.NotificationSettings -> NotificationSettingsScreen(userId = userId)
         Destination.AccountSettings -> AccountSettingsScreen(userId = userId)

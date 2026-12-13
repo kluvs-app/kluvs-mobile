@@ -48,7 +48,7 @@ struct DestinationView: View {
         case is Shared.DestinationClubs:
             ClubsView(userId: userId)
         case let club as Shared.DestinationClubDetails:
-            ClubDetailView(userId: userId, clubId: club.clubId)
+            ClubDetailView(clubId: club.clubId)
         case is Shared.DestinationSettings:
             SettingsView(userId: userId)
         case is Shared.DestinationNotificationSettings:

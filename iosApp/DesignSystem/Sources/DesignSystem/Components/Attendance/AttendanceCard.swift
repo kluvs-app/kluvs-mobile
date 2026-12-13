@@ -60,7 +60,7 @@ public struct AttendanceCard: View {
                 Button(action: onOpenRoster) {
                     HStack(spacing: 8) {
                         AvatarStack(
-                            members: attendees.stackOrder.map { AvatarStackMember(id: $0.id, name: $0.name, avatarUrl: $0.avatarUrl) },
+                            members: attendees.stackOrder.map { AvatarStackMember(id: $0.id, name: $0.name, avatarUrl: $0.avatarUrl, isOwn: $0.isOwn) },
                             size: 24 // component.attendance.stack-avatar: md
                         )
                         countText

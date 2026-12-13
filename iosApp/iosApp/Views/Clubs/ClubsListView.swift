@@ -79,7 +79,7 @@ private struct ClubListRow: View {
                 if !club.memberAvatarUrls.isEmpty {
                     AvatarStack(
                         members: club.memberAvatarUrls.map {
-                            AvatarStackMember(id: $0.memberId, name: $0.name, avatarUrl: $0.avatarUrl)
+                            AvatarStackMember(id: $0.memberId, name: $0.name, avatarUrl: $0.avatarUrl, isOwn: $0.isOwn)
                         },
                         size: 20
                     )

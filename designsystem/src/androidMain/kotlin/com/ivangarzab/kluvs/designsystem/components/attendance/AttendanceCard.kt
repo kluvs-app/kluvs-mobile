@@ -104,7 +104,7 @@ fun AttendanceCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AvatarStack(
-                    members = attendees.stackOrder().map { AvatarStackMember(it.id, it.name, it.avatarUrl) },
+                    members = attendees.stackOrder().map { AvatarStackMember(it.id, it.name, it.avatarUrl, it.isOwn) },
                     size = 24.dp, // component.attendance.stack-avatar: md
                 )
                 Spacer(Modifier.width(8.dp))

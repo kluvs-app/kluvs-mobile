@@ -160,10 +160,10 @@ class ClubModelsTest {
     // toClubListItem
 
     @Test
-    fun `toClubListItem includes the book and member avatars of a full club`() {
+    fun `toClubListItem includes the book and member avatars of a full club and marks the own member`() {
         val club = Club(id = "club-1", name = "Test Club", role = Role.ADMIN, members = members, activeSession = session())
 
-        val item = club.toClubListItem(avatarUrl)
+        val item = club.toClubListItem(currentMemberId = "m1", avatarUrl = avatarUrl)
 
         assertEquals("club-1", item.id)
         assertEquals("Test Club", item.name)
@@ -173,7 +173,7 @@ class ClubModelsTest {
         assertEquals(2, item.memberCount)
         assertEquals(
             listOf(
-                MemberAvatarInfo(memberId = "m1", name = "Alice", avatarUrl = "https://cdn/a.png"),
+                MemberAvatarInfo(memberId = "m1", name = "Alice", avatarUrl = "https://cdn/a.png", isOwn = true),
                 MemberAvatarInfo(memberId = "m2", name = "Bob", avatarUrl = null)
             ),
             item.memberAvatarUrls
@@ -182,7 +182,8 @@ class ClubModelsTest {
 
     @Test
     fun `toClubListItem shows name and role only for a lightweight club`() {
-        val item = Club(id = "club-1", name = "Test Club", role = Role.MEMBER).toClubListItem(avatarUrl)
+        val item = Club(id = "club-1", name = "Test Club", role = Role.MEMBER)
+            .toClubListItem(currentMemberId = "m1", avatarUrl = avatarUrl)
 
         assertEquals(ClubListItem(id = "club-1", name = "Test Club", role = Role.MEMBER), item)
     }

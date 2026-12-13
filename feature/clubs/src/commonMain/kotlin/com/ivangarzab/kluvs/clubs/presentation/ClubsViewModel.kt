@@ -24,6 +24,7 @@ class ClubsViewModel(
 ) : BaseViewModel<ClubsState, ClubsModal>(ClubsState()) {
 
     private var currentUserId: String? = null
+    private var currentMemberId: String? = null
     private var loadClubsJob: Job? = null
 
     /**
@@ -41,9 +42,10 @@ class ClubsViewModel(
             if (!hasList || forceRefresh) updateState { it.copy(isLoading = true, error = null) }
 
             getMemberClubsUseCase(userId, forceRefresh)
-                .onSuccess { clubs ->
+                .onSuccess { (memberId, clubs) ->
+                    currentMemberId = memberId
                     Bark.i("Loaded ${clubs.size} club(s) for user (ID: $userId)")
-                    val items = clubs.map { club -> club.toClubListItem(getAvatarUrl::invoke) }
+                    val items = clubs.map { club -> club.toClubListItem(memberId, getAvatarUrl::invoke) }
                     updateState { it.copy(isLoading = false, error = null, clubs = items) }
                 }
                 .onFailure { error ->
@@ -78,7 +80,7 @@ class ClubsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             createClubUseCase(CreateClubUseCase.Params(userId, name))
                 .onSuccess { club ->
-                    val newClub = club.toClubListItem(getAvatarUrl::invoke)
+                    val newClub = club.toClubListItem(currentMemberId, getAvatarUrl::invoke)
                     updateState { it.copy(isOperationInProgress = false, clubs = it.clubs + newClub) }
                     send(ScreenEffect.ShowSnackbar.success("Club created"))
                     // Leaving for the new club closes the sheet

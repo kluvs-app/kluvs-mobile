@@ -101,7 +101,14 @@ fun OverviewTab(
     val readingParticipants = sessionDetails.participants.filter { it.isReading }
     val readingMembers = readingParticipants.mapNotNull { participant ->
         members.find { it.memberId == participant.memberId }
-    }.map { AvatarStackMember(id = it.memberId, name = it.name, avatarUrl = it.avatarUrl) }
+    }.map {
+        AvatarStackMember(
+            id = it.memberId,
+            name = it.name,
+            avatarUrl = it.avatarUrl,
+            isOwn = it.memberId == currentMemberId
+        )
+    }
     val isOwnReading = currentMemberId != null &&
         sessionDetails.participants.any { it.memberId == currentMemberId && it.isReading }
 

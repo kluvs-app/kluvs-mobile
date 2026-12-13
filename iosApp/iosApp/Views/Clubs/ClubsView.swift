@@ -140,7 +140,6 @@ struct ClubsView: View {
 /// The tabbed club detail screen (masthead + Overview/Discussions/Members), loaded from
 /// `clubId` alone. Deleting or leaving the club confirms it and closes the screen.
 struct ClubDetailView: View {
-    let userId: String
     let clubId: String
     @StateObject private var viewModel = ClubDetailsViewModelWrapper()
     @State private var selectedTab = 0
@@ -315,7 +314,7 @@ struct ClubDetailView: View {
                     MembersTab(
                         members: viewModel.members,
                         participants: viewModel.activeSession?.participants ?? [],
-                        currentUserId: userId,
+                        currentMemberId: viewModel.currentMemberId,
                         userRole: viewModel.userRole,
                         onChangeRole: { memberId in
                             let member = viewModel.members.first { $0.memberId == memberId }
