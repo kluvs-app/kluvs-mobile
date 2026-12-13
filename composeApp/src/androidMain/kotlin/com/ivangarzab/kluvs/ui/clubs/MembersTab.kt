@@ -43,7 +43,7 @@ fun MembersTab(
     modifier: Modifier = Modifier,
     members: List<MemberListItemInfo>,
     participants: List<SessionParticipantInfo> = emptyList(),
-    currentUserId: String? = null,
+    currentMemberId: String? = null,
     userRole: Role? = null,
     onChangeRole: (memberId: String) -> Unit = {},
     onRemoveMember: (memberId: String) -> Unit = {},
@@ -89,8 +89,7 @@ fun MembersTab(
 
         LazyColumn {
             itemsIndexed(members) { index, member ->
-                //TODO: Consider creating an ext function: Member.isMe(Member or Member.id)
-                val isSelf = member.userId != null && member.userId == currentUserId
+                val isSelf = member.memberId == currentMemberId
                 MemberListItem(
                     memberId = member.memberId,
                     name = member.name,
@@ -146,7 +145,7 @@ fun Preview_MembersTab() = KluvsTheme {
             MemberListItemInfo("4", "Joel Oscar Julian Salinas", "josalinas", "", role = Role.MEMBER, userId = "u4"),
             MemberListItemInfo("5", "Ginseng Joaquin Guzman", "gino1", "", role = Role.MEMBER, userId = "u5"),
         ),
-        currentUserId = "u0",
+        currentMemberId = "0",
         userRole = Role.OWNER
     )
 }
@@ -161,7 +160,7 @@ fun Preview_MembersTab_JustYou() = KluvsTheme {
         members = listOf(
             MemberListItemInfo("0", "Iván Garza Bermea", "ivangarzab", "", role = Role.OWNER, userId = "u0"),
         ),
-        currentUserId = "u0",
+        currentMemberId = "0",
         userRole = Role.OWNER,
         onInviteMember = {},
     )

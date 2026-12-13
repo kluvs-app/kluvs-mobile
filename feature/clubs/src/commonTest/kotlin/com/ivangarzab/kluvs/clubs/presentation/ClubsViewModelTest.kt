@@ -7,7 +7,9 @@ import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubMember
 import com.ivangarzab.kluvs.model.Member
+import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
@@ -111,6 +113,19 @@ class ClubsViewModelTest {
         val state = viewModel.state.value
         assertFalse(state.isLoading)
         assertEquals(listOf("club-a", "club-b"), state.clubs.map { it.id })
+    }
+
+    @Test
+    fun `loadUserClubs marks the signed-in member in each club's avatars`() = runTest {
+        val members = listOf("m2" to "Bob", "m1" to "Alice").map { (id, name) ->
+            ClubMember(role = Role.MEMBER, member = Member(id = id, name = name))
+        }
+        memberOf(clubA.copy(members = members))
+
+        viewModel.loadUserClubs("u1")
+
+        val avatars = viewModel.state.value.clubs.single().memberAvatarUrls
+        assertEquals(listOf("m1"), avatars.filter { it.isOwn }.map { it.memberId })
     }
 
     @Test

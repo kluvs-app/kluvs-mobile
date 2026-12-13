@@ -5,7 +5,7 @@ import DesignSystem
 struct MembersTab: View {
     let members: [Shared.MemberListItemInfo]
     var participants: [Shared.SessionParticipantInfo] = []
-    var currentUserId: String = ""
+    var currentMemberId: String? = nil
     var userRole: Shared.Role? = nil
     var onChangeRole: (String) -> Void = { _ in }
     var onRemoveMember: (String) -> Void = { _ in }
@@ -57,7 +57,7 @@ struct MembersTab: View {
 
     private var memberRows: some View {
         ForEach(Array(members.enumerated()), id: \.element.memberId) { index, member in
-            let isSelf = member.userId == currentUserId
+            let isSelf = member.memberId == currentMemberId
             MemberListItem(
                 member: member,
                 isSelf: isSelf,
@@ -167,7 +167,7 @@ private struct MemberListItem: View {
                 userId: "u0"
             )
         ],
-        currentUserId: "u0",
+        currentMemberId: "0",
         userRole: .owner
     )
     .background(KluvsTheme.colors.background)

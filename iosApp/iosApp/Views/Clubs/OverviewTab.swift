@@ -65,7 +65,9 @@ struct OverviewTab: View {
         let matched: [Shared.MemberListItemInfo] = readingParticipants.compactMap { participant in
             members.first { $0.memberId == participant.memberId }
         }
-        return matched.map { AvatarStackMember(id: $0.memberId, name: $0.name, avatarUrl: $0.avatarUrl) }
+        return matched.map {
+            AvatarStackMember(id: $0.memberId, name: $0.name, avatarUrl: $0.avatarUrl, isOwn: $0.memberId == currentMemberId)
+        }
     }
 
     private func isOwnReading(session: Shared.ActiveSessionDetails) -> Bool {

@@ -36,11 +36,15 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import kotlin.math.roundToInt
 
-/** Minimal member shape [AvatarStack] needs — decoupled from any specific UI model. */
+/**
+ * Minimal member shape [AvatarStack] needs — decoupled from any specific UI model.
+ * [isOwn] marks the signed-in member, whose initials are always on copper.
+ */
 data class AvatarStackMember(
     val id: String,
     val name: String,
     val avatarUrl: String?,
+    val isOwn: Boolean = false,
 )
 
 /**
@@ -65,6 +69,7 @@ fun AvatarStack(
                 name = member.name,
                 memberId = member.id,
                 avatarUrl = member.avatarUrl,
+                isOwn = member.isOwn,
                 size = size,
                 modifier = if (index < shown.lastIndex || extra > 0) Modifier.ringCutout(step) else Modifier,
             )
@@ -226,7 +231,7 @@ fun Preview_AvatarStack() = KluvsTheme {
     ) {
         AvatarStack(
             members = listOf(
-                AvatarStackMember("1", "Ana Silva", null),
+                AvatarStackMember("1", "Ana Silva", null, isOwn = true),
                 AvatarStackMember("2", "Ben Choi", null),
                 AvatarStackMember("3", "Cara Doyle", null),
                 AvatarStackMember("4", "Dev Patel", null),

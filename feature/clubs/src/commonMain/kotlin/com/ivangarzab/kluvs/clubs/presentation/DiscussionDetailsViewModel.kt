@@ -12,6 +12,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
@@ -79,6 +80,7 @@ class DiscussionDetailsViewModel(
     private val getCachedDiscussionDetail: GetCachedDiscussionDetailUseCase,
     private val getClubMembers: GetClubMembersUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
+    private val getCurrentMember: GetCurrentMemberUseCase,
     private val setAttendanceUseCase: SetAttendanceUseCase,
     private val clearAttendanceUseCase: ClearAttendanceUseCase,
     private val updateDiscussionUseCase: UpdateDiscussionUseCase,
@@ -198,8 +200,10 @@ class DiscussionDetailsViewModel(
             bookTitle = detail.book.title,
             roster = detail.attendance,
             members = clubMembers.associateBy { it.memberId },
+            // A club fetched from the server lists its members without their user IDs
             myMemberId = clubMembers.find { userId != null && it.userId == userId }?.memberId
-                ?: detail.myNote?.memberId,
+                ?: detail.myNote?.memberId
+                ?: userId?.let { getCurrentMember(it).getOrNull()?.id },
             savedNote = detail.myNote,
         )
         // Never replace what the member is typing with the server's copy

@@ -9,6 +9,7 @@ import com.ivangarzab.kluvs.clubs.domain.DeleteDiscussionUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetBoardPageUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetCachedDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetClubMembersUseCase
+import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetDiscussionDetailUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
@@ -114,6 +115,7 @@ class DiscussionDetailsViewModelHelperTest {
             getCachedDiscussionDetail = GetCachedDiscussionDetailUseCase(discussionRepository),
             getClubMembers = GetClubMembersUseCase(clubRepository),
             getSignedInUserId = GetSignedInUserIdUseCase(authRepository),
+            getCurrentMember = GetCurrentMemberUseCase(mock<MemberRepository>()),
             setAttendanceUseCase = SetAttendanceUseCase(attendanceRepository),
             clearAttendanceUseCase = ClearAttendanceUseCase(attendanceRepository),
             updateDiscussionUseCase = UpdateDiscussionUseCase(discussionRepository),
