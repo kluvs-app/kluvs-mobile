@@ -24,7 +24,7 @@ import kotlinx.serialization.encoding.*
  * 
  *
  * @param id 
- * @param content 
+ * @param content 1–15000 characters, counted as UTF-16 code units (String.length in JS and Kotlin), and not empty after trimming
  */
 @Serializable
 
@@ -32,6 +32,7 @@ data class DiscussionNoteUpdateRequestDto (
 
     @SerialName(value = "id") @Required val id: kotlin.String,
 
+    /* 1–15000 characters, counted as UTF-16 code units (String.length in JS and Kotlin), and not empty after trimming */
     @SerialName(value = "content") @Required val content: kotlin.String
 
 ) {

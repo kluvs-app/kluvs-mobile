@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.6.0",
+    "version": "1.9.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -19,7 +19,7 @@
     "/club": {
       "get": {
         "summary": "Retrieve Club Details",
-        "description": "Get a club by ID, or find a club by Discord channel ID + Server ID.",
+        "description": "Get a club by ID, or find a club by Discord channel ID + Server ID. A user caller must be a member of the club, and `invite_token` is `null` unless they are its owner or an admin. The bot can read any club.",
         "tags": [
           "Club"
         ],
@@ -63,15 +63,18 @@
           "400": {
             "description": "Missing required parameters"
           },
+          "401": {
+            "description": "Missing or invalid auth token"
+          },
           "404": {
-            "description": "Club not found"
+            "description": "Server or club not found, or the caller is not a member of the club"
           }
         },
         "operationId": "getClub"
       },
       "post": {
         "summary": "Create a new club",
-        "description": "Creates a club, owned by the calling user's member (bot callers name the owner via owner_member_id), optionally with an active session (book + discussions), and a shame list.",
+        "description": "Creates a club, owned by the calling user's member (bot callers name the owner via owner_member_id), optionally with an active session (book + discussions), and a shame list. A user caller who sets `server_id` or `discord_channel` must have Manage Server permission in that Discord server. For user callers, a channel requires a `server_id` and must belong to that server.",
         "tags": [
           "Club"
         ],
@@ -97,10 +100,10 @@
             }
           },
           "400": {
-            "description": "Club name missing, or owner member id (owner_member_id / legacy members[0].id) is not an integer"
+            "description": "Club name missing, or owner member id (owner_member_id / legacy members[0].id) is not an integer, or `discord_channel` is not a text channel of the server"
           },
           "403": {
-            "description": "User caller has no member record, or named an owner other than themselves"
+            "description": "User caller has no member record, or named an owner other than themselves, or lacks Manage Server permission in the Discord server"
           },
           "404": {
             "description": "Server not found (if server_id provided), or owner member not found (bot caller)"
@@ -110,7 +113,7 @@
       },
       "put": {
         "summary": "Update Club",
-        "description": "Update club details like name, channel, or shame list.",
+        "description": "Update club details like name, channel, or shame list. A user caller who changes `server_id` or `discord_channel` to a new value must have Manage Server permission in that Discord server. Sending the current value, or null to unlink, needs no extra permission. For user callers, a channel requires a server and must belong to it.",
         "tags": [
           "Club"
         ],
@@ -135,6 +138,12 @@
               }
             }
           },
+          "400": {
+            "description": "Missing club ID, nothing to update, invalid `join_policy`, or `discord_channel` is not a text channel of the club's server"
+          },
+          "403": {
+            "description": "A user caller is not an owner or admin of the club, or is linking a Discord server without Manage Server permission there"
+          },
           "404": {
             "description": "Club not found"
           }
@@ -143,7 +152,7 @@
       },
       "delete": {
         "summary": "Delete Club",
-        "description": "Permanently remove a club and all its history.",
+        "description": "Permanently remove a club and all its history. A user caller must be the club owner.",
         "tags": [
           "Club"
         ],
@@ -176,6 +185,9 @@
               }
             }
           },
+          "403": {
+            "description": "A user caller is not the club owner"
+          },
           "404": {
             "description": "Club not found"
           }
@@ -186,7 +198,7 @@
     "/member": {
       "get": {
         "summary": "Retrieve Member Details",
-        "description": "Get member details by internal integer ID, linked Auth User ID (UUID), or Discord ID. Alternatively, use the `search` parameter to find members by name or handle — useful for invite flows. The `search` and lookup parameters (`id`, `user_id`, `discord_id`) are mutually exclusive; `search` takes priority when present.\n",
+        "description": "Get member details by internal integer ID, linked Auth User ID (UUID), or Discord ID. Alternatively, use the `search` parameter to find members by name or handle — useful for invite flows. The `search` and lookup parameters (`id`, `user_id`, `discord_id`) are mutually exclusive; `search` takes priority when present.\nA user caller can look up only their own profile; the bot can look up any. Search is open to every caller, but a user caller may send `exclude_club_id` only for a club they own or admin.\n",
         "tags": [
           "Member"
         ],
@@ -229,7 +241,7 @@
             "in": "query",
             "schema": {
               "type": "string",
-              "description": "Only valid alongside `search`. When provided, members already belonging to this club are excluded from search results.\n"
+              "description": "Only valid alongside `search`. When provided, members already belonging to this club are excluded from search results. A user caller must be an owner or admin of the club.\n"
             }
           }
         ],
@@ -254,15 +266,21 @@
           "400": {
             "description": "Missing both id and user_id"
           },
+          "401": {
+            "description": "Missing or invalid auth token"
+          },
+          "403": {
+            "description": "A user caller sent `exclude_club_id` for a club they do not own or admin."
+          },
           "404": {
-            "description": "Member not found"
+            "description": "Member not found, or a user caller looked up someone other than themselves"
           }
         },
         "operationId": "getMember"
       },
       "post": {
         "summary": "Create New Member",
-        "description": "Creates a new member and links them to specific clubs.",
+        "description": "Creates a new member and links them to specific clubs. A user caller must list at least one club, be an owner or admin of every listed club, and may not send `id` or `discord_id`; `avatar_path` is ignored. The bot has none of these limits.",
         "tags": [
           "Member"
         ],
@@ -290,6 +308,9 @@
           "400": {
             "description": "Missing name, invalid clubs array, or handle does not match `^[a-z0-9]+(-[a-z0-9]+)*$` (2-30 chars).\n"
           },
+          "403": {
+            "description": "User caller listed no clubs, is not an owner or admin of every listed club, or sent `id` or `discord_id`."
+          },
           "404": {
             "description": "One or more provided Club IDs do not exist"
           },
@@ -301,7 +322,7 @@
       },
       "put": {
         "summary": "Update Member",
-        "description": "Update member details. Can update basic fields, add/remove club associations, update per-club roles (including transferring ownership — see `MemberAssignableRole`), add a member to a specific club via the `add_to_club` action, or remove a member from a specific club via the `remove_from_club` action. The `add_to_club` action is mutually exclusive with the other update paths — when present, only the club-add logic runs. It requires the caller to be an admin or owner of the target club. The `remove_from_club` action cannot be combined with any other field. It requires the caller to be an admin or owner of the target club; removing an admin requires the owner, and the club owner can never be removed. Only the target's membership in that one club is deleted.\n",
+        "description": "Update member details. Can update basic fields, add/remove club associations, update per-club roles (including transferring ownership — see `MemberAssignableRole`), add a member to a specific club via the `add_to_club` action, or remove a member from a specific club via the `remove_from_club` action. The `add_to_club` action is mutually exclusive with the other update paths — when present, only the club-add logic runs. It is bot only: a person joins a club by their own action, through `POST /join`. The `remove_from_club` action cannot be combined with any other field. It requires the caller to be an admin or owner of the target club; removing an admin requires the owner, and the club owner can never be removed. Only the target's membership in that one club is deleted.\nA user caller can only remove memberships through `clubs` and can only clear `discord_id`. `books_read` and `platform_metadata` are bot only: they are ignored when a user caller sends them. A rejected request changes nothing.\n",
         "tags": [
           "Member"
         ],
@@ -337,13 +358,13 @@
             }
           },
           "400": {
-            "description": "Invalid input — e.g. id is not a positive integer, clubs is not an array, one or more club IDs in `clubs` do not exist, club_roles is malformed or references an invalid role, the member is not part of a club referenced in club_roles, assigning 'owner' to a member who is already that club's owner, add_to_club or remove_from_club is empty, remove_from_club is combined with other update fields, remove_from_club targets the club owner, or handle does not match `^[a-z0-9]+(-[a-z0-9]+)*$` (2-30 chars).\n"
+            "description": "Invalid input — e.g. id is not a positive integer, clubs is not an array, one or more club IDs in `clubs` do not exist, club_roles is malformed or references an invalid role, the member is not part of a club referenced in club_roles, assigning 'owner' to a member who is already that club's owner, add_to_club or remove_from_club is empty, remove_from_club is combined with other update fields, remove_from_club targets the club owner, `clubs` drops a club the member owns, or handle does not match `^[a-z0-9]+(-[a-z0-9]+)*$` (2-30 chars).\n"
           },
           "401": {
-            "description": "Missing or invalid Authorization header (add_to_club and remove_from_club only)"
+            "description": "Missing or invalid Authorization header (remove_from_club only)"
           },
           "403": {
-            "description": "Caller is not an admin or owner of the target club (add_to_club and remove_from_club), is an admin trying to remove another admin (remove_from_club), or is not the current owner of a club referenced in a club_roles ownership transfer.\n"
+            "description": "Caller does not own the member record, tried to add a club through `clubs` or to set `discord_id`, is a user caller sending add_to_club, is not an admin or owner of the target club (remove_from_club and club_roles), is an admin trying to remove another admin (remove_from_club), or is not the current owner of a club referenced in a club_roles ownership transfer.\n"
           },
           "404": {
             "description": "Member not found (target member for the update, or for add_to_club), or the club referenced by add_to_club or remove_from_club does not exist, or the target of remove_from_club is not in that club.\n"
@@ -403,7 +424,7 @@
     "/server": {
       "get": {
         "summary": "Retrieve servers",
-        "description": "Fetches all servers (with their clubs) OR a specific server if 'id' is provided.",
+        "description": "Fetches all servers (with their clubs) OR a specific server if 'id' is provided. Bot only.",
         "tags": [
           "Server"
         ],
@@ -434,6 +455,12 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Missing or invalid auth token"
+          },
+          "403": {
+            "description": "Caller is a user. Only the Discord bot may read server records."
           },
           "404": {
             "description": "Server not found"
@@ -471,6 +498,9 @@
           "400": {
             "description": "Missing required fields"
           },
+          "403": {
+            "description": "Caller is a user. Only the Discord bot may write server records."
+          },
           "500": {
             "description": "Internal server error"
           }
@@ -506,6 +536,9 @@
           },
           "400": {
             "description": "Missing ID or no fields to update"
+          },
+          "403": {
+            "description": "Caller is a user. Only the Discord bot may write server records."
           },
           "404": {
             "description": "Server not found"
@@ -549,6 +582,9 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Caller is a user. Only the Discord bot may write server records."
           },
           "404": {
             "description": "Server not found"
@@ -596,7 +632,7 @@
       },
       "get": {
         "summary": "Retrieve the reading log or a single session",
-        "description": "Two modes, selected by query parameter (exactly one must be provided). With `reading_log=true`, returns all sessions the authenticated member is actively reading (`is_reading=true`), grouped by status (`active` / `finished`), across all their clubs — requires a valid user JWT; bot callers receive 403. With `id`, returns that session's full data (club, book, discussions, members).\n",
+        "description": "Two modes, selected by query parameter (exactly one must be provided). With `reading_log=true`, returns all sessions the authenticated member is actively reading (`is_reading=true`), grouped by status (`active` / `finished`), across all their clubs — requires a valid user JWT; bot callers receive 403. With `id`, returns that session's full data (club, book, discussions, members); a user caller must be a member of the session's club.\n",
         "tags": [
           "Session"
         ],
@@ -649,14 +685,14 @@
             "description": "Bot callers not permitted (reading-log mode only)"
           },
           "404": {
-            "description": "Session not found, or no member record for the authenticated user"
+            "description": "Session not found or the caller is not a member of its club (`id` mode), or no member record for the authenticated user (reading-log mode)"
           }
         },
         "operationId": "getSessions"
       },
       "put": {
         "summary": "Update Session",
-        "description": "Update session details, including nested book updates.",
+        "description": "Update session details. A user caller must be an owner or admin of the club; a plain member may only send `session_members` for themselves. Editing the book is bot only, because books are shared by every club.",
         "tags": [
           "Session"
         ],
@@ -692,7 +728,10 @@
             }
           },
           "400": {
-            "description": "Session is already finished (when `finish` is true and session.status is not 'active')"
+            "description": "Session is already finished (when `finish` is true and session.status is not 'active'), or `session_members` lists someone who is not in the club"
+          },
+          "403": {
+            "description": "A user caller lacks the required club role, is a plain member changing someone else's participation, or sent `book`."
           },
           "404": {
             "description": "Session not found, or target club not found (when changing club_id)"
@@ -818,7 +857,7 @@
       },
       "post": {
         "summary": "Register a book",
-        "description": "Register a book in the local database (typically after the client selects it from\na Google Books search). If `external_google_id` is provided and already exists,\nreturns the existing record with `created: false` (idempotent).\n",
+        "description": "Register a book in the local database (typically after the client selects it from\na Google Books search). If `external_google_id` is provided and already exists,\nreturns the existing record with `created: false` (idempotent).\nFor a new `external_google_id`, the server fetches the book's details from Google Books\nand ignores the other fields in the request.\n",
         "tags": [
           "Book"
         ],
@@ -844,10 +883,10 @@
             }
           },
           "400": {
-            "description": "Missing required fields"
+            "description": "Missing required fields, or Google Books has no volume with `external_google_id`"
           },
           "500": {
-            "description": "Database error"
+            "description": "Database error, or Google Books could not be reached"
           }
         },
         "operationId": "registerBook"
@@ -1383,7 +1422,7 @@
             }
           },
           "400": {
-            "description": "Validation failure"
+            "description": "Validation failure: missing discussion_id, or content empty after trimming or longer than 15000 characters"
           },
           "401": {
             "description": "No valid auth token"
@@ -1392,7 +1431,7 @@
             "description": "Bot callers not permitted"
           },
           "404": {
-            "description": "Discussion not found, or no member record for the authenticated user"
+            "description": "Discussion not found, the caller is not a member of its club, or no member record for the authenticated user"
           },
           "409": {
             "description": "A note already exists for this member and discussion — use PUT to overwrite"
@@ -1428,7 +1467,7 @@
             }
           },
           "400": {
-            "description": "Validation failure"
+            "description": "Validation failure: missing id, or content empty after trimming or longer than 15000 characters"
           },
           "401": {
             "description": "No valid auth token"
@@ -1995,7 +2034,7 @@
             "description": "Bot callers not permitted"
           },
           "404": {
-            "description": "Member or book not found"
+            "description": "Member or book not found, or session_id names a session that does not exist or belongs to a club the caller is not in"
           },
           "500": {
             "description": "Internal server error"
@@ -2471,7 +2510,7 @@
             "type": "string",
             "format": "uuid",
             "nullable": true,
-            "description": "Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise)."
+            "description": "Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). On `GET /club`, also null for a user caller who is not an owner or admin of the club."
           },
           "shame_list": {
             "type": "array",
@@ -3559,10 +3598,11 @@
           },
           "server_id": {
             "type": "string",
-            "description": "Optional Discord Server ID."
+            "description": "Optional Discord Server ID. A user caller needs Manage Server permission there to link it."
           },
           "discord_channel": {
-            "type": "string"
+            "type": "string",
+            "description": "Discord text channel ID. For user callers, it must belong to the club's Discord server."
           },
           "founded_date": {
             "type": "string",
@@ -3641,7 +3681,8 @@
           },
           "discord_channel": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Discord text channel ID. For user callers, it must belong to the club's Discord server."
           },
           "founded_date": {
             "type": "string",
@@ -3650,7 +3691,8 @@
           },
           "server_id": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Optional Discord Server ID. A user caller needs Manage Server permission there to link it."
           },
           "join_policy": {
             "type": "string",
@@ -3825,14 +3867,14 @@
           "discord_id": {
             "type": "string",
             "nullable": true,
-            "description": "Discord user snowflake ID. Pass null to clear it."
+            "description": "Discord user snowflake ID. Pass null to clear it. A user caller can only pass null."
           },
           "platform_metadata": {
             "$ref": "#/components/schemas/JsonObject"
           },
           "clubs": {
             "type": "array",
-            "description": "Full list of Club IDs this member should belong to. Diffed against existing to add/remove.",
+            "description": "Full list of Club IDs this member should belong to. Diffed against existing to add/remove. A user caller can only remove clubs this way. A club owner cannot leave this way; ownership must be transferred first.",
             "items": {
               "type": "string"
             }
@@ -3842,7 +3884,7 @@
           },
           "add_to_club": {
             "type": "string",
-            "description": "Club ID to add the target member (`id`) to. When present, all other update fields are ignored. The calling user's JWT must belong to a member who is an admin or owner of the target club. The target member is added with the `member` role.\n"
+            "description": "Bot (service role) callers only: a user caller gets 403, and people join through `POST /join`. Club ID to add the target member (`id`) to. When present, all other update fields are ignored. The target member is added with the `member` role.\n"
           },
           "remove_from_club": {
             "type": "string",
@@ -4222,7 +4264,7 @@
       },
       "SessionBookPatchInput": {
         "type": "object",
-        "description": "Fields to update on the associated book.",
+        "description": "Fields to update on the associated book. The book is shared by every club, so only the bot may send this.",
         "properties": {
           "title": {
             "type": "string"
@@ -4274,14 +4316,15 @@
           "due_date": {
             "type": "string",
             "format": "date",
-            "nullable": true
+            "nullable": true,
+            "description": "Pass null to clear the due date. Both setting and clearing it require an owner or admin."
           },
           "book": {
             "$ref": "#/components/schemas/SessionBookPatchInput"
           },
           "session_members": {
             "type": "array",
-            "description": "Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. If this is the only field provided (alongside `id`), any club member may make this request; otherwise owner/admin is required.",
+            "description": "Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. Every listed member must belong to the club. A plain member may send it only for themselves, and only with no other field besides `id`; otherwise owner/admin is required.",
             "items": {
               "$ref": "#/components/schemas/SessionMemberFlagInput"
             }
@@ -4565,7 +4608,7 @@
         "properties": {
           "external_google_id": {
             "type": "string",
-            "description": "Google Books volume ID (recommended for deduplication)"
+            "description": "Google Books volume ID (recommended for deduplication). When present, the server takes the book's details from Google Books."
           },
           "title": {
             "type": "string"
@@ -4749,7 +4792,9 @@
             "type": "string"
           },
           "content": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 15000,
+            "description": "1–15000 characters, counted as UTF-16 code units (String.length in JS and Kotlin), and not empty after trimming"
           }
         }
       },
@@ -4764,7 +4809,9 @@
             "type": "string"
           },
           "content": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 15000,
+            "description": "1–15000 characters, counted as UTF-16 code units (String.length in JS and Kotlin), and not empty after trimming"
           }
         }
       },
@@ -5244,7 +5291,7 @@
           },
           "session_id": {
             "type": "string",
-            "description": "Optional session this progress entry is linked to"
+            "description": "Optional session this progress entry is linked to. Must belong to a club the caller is in."
           },
           "progress_type": {
             "type": "string",

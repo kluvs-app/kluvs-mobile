@@ -25,7 +25,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param bookId Local DB book ID
  * @param progressType 
- * @param sessionId Optional session this progress entry is linked to
+ * @param sessionId Optional session this progress entry is linked to. Must belong to a club the caller is in.
  * @param currentPage Required if progress_type is 'page'
  * @param percentComplete Required if progress_type is 'percent', 0-100
  */
@@ -38,7 +38,7 @@ data class ProgressCreateRequestDto (
 
     @SerialName(value = "progress_type") @Required val progressType: ProgressCreateRequestDto.ProgressType,
 
-    /* Optional session this progress entry is linked to */
+    /* Optional session this progress entry is linked to. Must belong to a club the caller is in. */
     @SerialName(value = "session_id") val sessionId: kotlin.String? = null,
 
     /* Required if progress_type is 'page' */

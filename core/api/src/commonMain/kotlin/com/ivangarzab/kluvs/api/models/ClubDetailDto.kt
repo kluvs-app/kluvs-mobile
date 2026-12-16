@@ -32,7 +32,7 @@ import kotlinx.serialization.encoding.*
  * @param serverId Parent server ID
  * @param foundedDate 
  * @param joinPolicy Controls how new members can join. PRIVATE = by admin only; INVITE_LINK = anyone with the link.
- * @param inviteToken Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise).
+ * @param inviteToken Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). On `GET /club`, also null for a user caller who is not an owner or admin of the club.
  * @param members Club members with their per-club role.
  * @param activeSession The club's active session, or null if none.
  * @param pastSessions 
@@ -57,7 +57,7 @@ data class ClubDetailDto (
     /* Controls how new members can join. PRIVATE = by admin only; INVITE_LINK = anyone with the link. */
     @SerialName(value = "join_policy") @Required val joinPolicy: ClubDetailDto.JoinPolicy = JoinPolicy.PRIVATE,
 
-    /* Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). */
+    /* Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). On `GET /club`, also null for a user caller who is not an owner or admin of the club. */
     @SerialName(value = "invite_token") @Required val inviteToken: kotlin.String?,
 
     /* Club members with their per-club role. */

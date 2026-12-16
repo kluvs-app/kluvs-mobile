@@ -31,7 +31,7 @@ import kotlinx.serialization.encoding.*
  * @param discordChannel Discord channel ID
  * @param serverId Parent server ID
  * @param foundedDate 
- * @param inviteToken Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise).
+ * @param inviteToken Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). On `GET /club`, also null for a user caller who is not an owner or admin of the club.
  * @param shameList Array of member IDs on shame list
  */
 @Serializable
@@ -59,7 +59,7 @@ data class MemberClubEntryDto (
 
     @SerialName(value = "founded_date") val foundedDate: kotlin.String? = null,
 
-    /* Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). */
+    /* Active invite token UUID (present when join_policy is INVITE_LINK, null otherwise). On `GET /club`, also null for a user caller who is not an owner or admin of the club. */
     @SerialName(value = "invite_token") val inviteToken: kotlin.String? = null,
 
     /* Array of member IDs on shame list */
