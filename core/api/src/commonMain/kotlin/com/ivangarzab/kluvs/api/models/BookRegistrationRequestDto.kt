@@ -25,7 +25,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param title 
  * @param author 
- * @param externalGoogleId Google Books volume ID (recommended for deduplication)
+ * @param externalGoogleId Google Books volume ID (recommended for deduplication). When present, the server takes the book's details from Google Books.
  * @param edition 
  * @param year 
  * @param isbn 
@@ -40,7 +40,7 @@ data class BookRegistrationRequestDto (
 
     @SerialName(value = "author") @Required val author: kotlin.String,
 
-    /* Google Books volume ID (recommended for deduplication) */
+    /* Google Books volume ID (recommended for deduplication). When present, the server takes the book's details from Google Books. */
     @SerialName(value = "external_google_id") val externalGoogleId: kotlin.String? = null,
 
     @SerialName(value = "edition") val edition: kotlin.String? = null,
