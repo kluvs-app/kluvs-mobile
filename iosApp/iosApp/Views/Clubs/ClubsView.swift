@@ -226,9 +226,10 @@ struct ClubDetailView: View {
             ) {
                 if viewModel.userRole != nil {
                     ActionMenu(items: {
-                        var items = [
-                            ActionMenuItem(label: "Share", action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) })
-                        ]
+                        var items: [ActionMenuItem] = []
+                        if viewModel.userRole == .owner || viewModel.userRole == .admin {
+                            items.append(ActionMenuItem(label: "Share", action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) }))
+                        }
                         if viewModel.userRole == .owner {
                             items.append(ActionMenuItem(label: "Edit", action: {
                                 editClubName = viewModel.clubDetails?.clubName ?? ""

@@ -169,14 +169,17 @@ fun ClubsScreenContent(
             action = {
                 if (state.userRole != null) {
                     val canManageClub = state.userRole == Role.OWNER
+                    val isAdminOrAbove = state.userRole == Role.OWNER || state.userRole == Role.ADMIN
                     ActionMenu(
                         items = buildList {
-                            add(
-                                ActionMenuItem(
-                                    label = "Share",
-                                    onClick = { onOpenModal(ClubDetailsSheet.ShareClub) }
+                            if (isAdminOrAbove) {
+                                add(
+                                    ActionMenuItem(
+                                        label = "Share",
+                                        onClick = { onOpenModal(ClubDetailsSheet.ShareClub) }
+                                    )
                                 )
-                            )
+                            }
                             if (canManageClub) {
                                 add(ActionMenuItem(label = "Edit", onClick = { onOpenModal(ClubDetailsSheet.EditClub) }))
                                 add(
