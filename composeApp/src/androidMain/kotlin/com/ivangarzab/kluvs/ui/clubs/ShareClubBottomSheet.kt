@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.controls.ToggleControl
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
@@ -44,6 +45,9 @@ import kotlinx.coroutines.launch
  *
  * Toggling the join policy and rotating the invite token are owner-only ([canManage]); an admin
  * sees the current link read-only with just the copy/share actions.
+ *
+ * A null [joinPolicy] means it hasn't loaded: the sheet shows a spinner while [isLoading], then an
+ * error with Retry if it's still missing.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +55,9 @@ fun ShareClubBottomSheet(
     joinPolicy: JoinPolicy?,
     inviteUrl: String?,
     canManage: Boolean,
+    isLoading: Boolean,
     isOperationInProgress: Boolean,
+    onRetry: () -> Unit,
     onTogglePolicy: (JoinPolicy) -> Unit,
     onRotate: () -> Unit,
     onCopy: (inviteUrl: String) -> Unit,
@@ -66,6 +72,22 @@ fun ShareClubBottomSheet(
         header = "Share Club",
         onDismiss = onDismiss,
     ) {
+        // No policy means it hasn't loaded, not that the club is private
+        if (joinPolicy == null) {
+            if (isLoading || isOperationInProgress) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    LoadingSpinner()
+                }
+            } else {
+                ErrorScreen(
+                    message = "We couldn't load the invite link. Please try again.",
+                    isInline = true,
+                    onRetry = onRetry,
+                )
+            }
+            return@BottomSheet
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -75,9 +97,10 @@ fun ShareClubBottomSheet(
                 )
                 ToggleControl(
                     options = listOf(JoinPolicy.PRIVATE, JoinPolicy.INVITE_LINK),
-                    selected = joinPolicy ?: JoinPolicy.PRIVATE,
+                    selected = joinPolicy,
                     onSelect = onTogglePolicy,
                     label = { if (it == JoinPolicy.INVITE_LINK) "Invite Link" else "Private" },
+                    enabled = canManage && !isOperationInProgress,
                 )
             }
 
@@ -151,7 +174,9 @@ fun Preview_ShareClubBottomSheet_Owner() = KluvsTheme {
         joinPolicy = JoinPolicy.INVITE_LINK,
         inviteUrl = "https://app.kluvs.com/join/abc123",
         canManage = true,
+        isLoading = false,
         isOperationInProgress = false,
+        onRetry = {},
         onTogglePolicy = {},
         onRotate = {},
         onCopy = { Bark.d("Preview: Copy tapped") },
@@ -167,7 +192,9 @@ fun Preview_ShareClubBottomSheet_Admin() = KluvsTheme {
         joinPolicy = JoinPolicy.INVITE_LINK,
         inviteUrl = "https://app.kluvs.com/join/abc123",
         canManage = false,
+        isLoading = false,
         isOperationInProgress = false,
+        onRetry = {},
         onTogglePolicy = {},
         onRotate = {},
         onCopy = { Bark.d("Preview: Copy tapped") },

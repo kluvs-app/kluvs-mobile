@@ -1488,6 +1488,85 @@ class ClubDetailsViewModelTest {
         assertNull(viewModel.activeModal.value)
     }
 
+    // -------------------------------------------------------------------------
+    // Share Club sheet: join policy and invite link
+    // -------------------------------------------------------------------------
+
+    /** Loads "club-1" with a cached read of [cached] and a forced (network) read of [remote]. */
+    private fun loadClubForSharing(cached: Club, remote: Club) {
+        everySuspend { memberRepository.getMemberByUserId("u1", any()) } returns
+            Result.success(Member(id = "default-member-id", userId = "u1", name = "Alice", clubs = listOf(cached)))
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(cached)
+        everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } returns Result.success(remote)
+        viewModel.load("club-1")
+    }
+
+    private fun sharedClub() =
+        ownedClub("club-1", "Club").copy(joinPolicy = JoinPolicy.INVITE_LINK, inviteToken = "tok-1")
+
+    @Test
+    fun `opening Share fetches the invite link when the club came from the cache`() = runTest {
+        loadClubForSharing(cached = ownedClub("club-1", "Club"), remote = sharedClub())
+        assertNull(viewModel.state.value.currentClubDetails?.joinPolicy)
+
+        viewModel.onOpenModal(ClubDetailsSheet.ShareClub)
+
+        val details = viewModel.state.value.currentClubDetails
+        assertEquals(JoinPolicy.INVITE_LINK, details?.joinPolicy)
+        assertEquals("$WEB_APP_URL/join/tok-1", details?.inviteUrl)
+    }
+
+    @Test
+    fun `opening Share is loading until the invite link arrives`() = runTest {
+        loadClubForSharing(cached = ownedClub("club-1", "Club"), remote = sharedClub())
+        everySuspend { clubRepository.getClub("club-1", forceRefresh = true) } calls {
+            delay(1_000)
+            Result.success(sharedClub())
+        }
+
+        viewModel.onOpenModal(ClubDetailsSheet.ShareClub)
+        assertTrue(viewModel.state.value.isLoading)
+        assertNull(viewModel.state.value.currentClubDetails?.joinPolicy)
+
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(JoinPolicy.INVITE_LINK, viewModel.state.value.currentClubDetails?.joinPolicy)
+    }
+
+    @Test
+    fun `opening Share does not fetch when the invite link is already loaded`() = runTest {
+        loadClubForSharing(cached = sharedClub(), remote = sharedClub())
+
+        viewModel.onOpenModal(ClubDetailsSheet.ShareClub)
+
+        verifySuspend(VerifyMode.not) { clubRepository.getClub("club-1", forceRefresh = true) }
+    }
+
+    @Test
+    fun `a quiet reload from the cache keeps the loaded invite link`() = runTest {
+        loadClubForSharing(cached = sharedClub(), remote = sharedClub())
+        everySuspend { clubRepository.getClub("club-1") } returns Result.success(ownedClub("club-1", "Club"))
+
+        viewModel.load("club-1")
+
+        val details = viewModel.state.value.currentClubDetails
+        assertEquals(JoinPolicy.INVITE_LINK, details?.joinPolicy)
+        assertEquals("$WEB_APP_URL/join/tok-1", details?.inviteUrl)
+    }
+
+    @Test
+    fun `a forced refresh that falls back to the cache drops the old invite link`() = runTest {
+        // What the repository returns offline: a success, without the fields the cache never has
+        loadClubForSharing(cached = sharedClub(), remote = ownedClub("club-1", "Club"))
+
+        viewModel.refresh(forceRefresh = true)
+
+        val details = viewModel.state.value.currentClubDetails
+        assertNotNull(details)
+        assertNull(details.joinPolicy)
+        assertNull(details.inviteUrl)
+    }
+
     private companion object {
         const val WEB_APP_URL = "https://app.kluvs.xyz"
         const val INVITE_URL = "https://app.kluvs.com/join/abc123"

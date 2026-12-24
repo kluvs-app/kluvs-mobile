@@ -170,13 +170,25 @@ class ClubDetailsViewModel(
             val role = currentMemberId?.let { id -> members.find { it.memberId == id }?.role }
                 ?: me?.clubs?.find { it.id == clubId }?.role
 
+            // The cache never has the join policy and invite link, so a quiet reload keeps the ones
+            // already loaded. A forced one doesn't: it may follow a change to them, and if it fell
+            // back to the cache, the old link could be dead.
+            val details = detailsResult.getOrNull()?.let { loaded ->
+                val shown = currentState.currentClubDetails
+                if (keepContent && !forceRefresh && loaded.joinPolicy == null && shown != null) {
+                    loaded.copy(joinPolicy = shown.joinPolicy, inviteUrl = shown.inviteUrl)
+                } else {
+                    loaded
+                }
+            }
+
             // Update state with all results. When keeping content, nothing changes unless the fetch
             // succeeded (a successful "no active session" is still a change).
             updateState {
                 it.copy(
                     isLoading = false,
                     error = if (keepContent) null else error,
-                    currentClubDetails = detailsResult.getOrNull() ?: if (keepContent) it.currentClubDetails else null,
+                    currentClubDetails = details ?: if (keepContent) it.currentClubDetails else null,
                     activeSession = if (sessionResult.isSuccess) sessionResult.getOrNull() else if (keepContent) it.activeSession else null,
                     ownProgress = if (sessionResult.isSuccess) ownProgress else if (keepContent) it.ownProgress else null,
                     members = members,
@@ -235,8 +247,7 @@ class ClubDetailsViewModel(
      *
      * [joinPolicy]/[com.ivangarzab.kluvs.clubs.presentation.ClubDetails.inviteUrl] are
      * never cached locally, so this triggers a force refresh on success like any other
-     * mutation via [launchMutation] — the share sheet should also force-refresh on open
-     * to avoid showing stale (absent) invite data from a cache hit.
+     * mutation via [launchMutation].
      */
     fun onUpdateJoinPolicy(joinPolicy: JoinPolicy) {
         val role = currentState.userRole ?: return
@@ -588,9 +599,15 @@ class ClubDetailsViewModel(
     // Modals
     // -------------------------------------------------------------------------
 
-    /** Create Session always opens with a fresh book search. */
+    /**
+     * Create Session always opens with a fresh book search. Share Club fetches the join policy
+     * and invite link when the club came from the cache, which doesn't have them.
+     */
     override fun onModalOpened(modal: ClubDetailsModal) {
         if (modal == ClubDetailsSheet.CreateSession) onResetBookSearch()
+        if (modal == ClubDetailsSheet.ShareClub && currentState.currentClubDetails?.joinPolicy == null) {
+            refresh(forceRefresh = true)
+        }
     }
 
     /** Create Session leaves no book search behind, however it closed. */

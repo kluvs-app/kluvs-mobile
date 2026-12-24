@@ -53,9 +53,10 @@ data class ClubDetails(
     val currentBook: BookInfo?,
     val nextDiscussion: DiscussionInfo?,
     /**
-     * Join policy and invite link for the share sheet. Null when not yet loaded — the
-     * share sheet always force-refreshes the club before showing, since these fields are
-     * never persisted to the local cache (see [com.ivangarzab.kluvs.model.Club.joinPolicy]).
+     * Join policy and invite link for the share sheet. A null policy means "not loaded", never
+     * "private": these fields aren't persisted to the local cache (see
+     * [com.ivangarzab.kluvs.model.Club.joinPolicy]), so opening the share sheet fetches them
+     * when they're missing.
      */
     val joinPolicy: JoinPolicy? = null,
     val inviteUrl: String? = null

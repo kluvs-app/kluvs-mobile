@@ -13,11 +13,16 @@ import DesignSystem
 ///
 /// Toggling the join policy and rotating the invite token are owner-only (`canManage`); an admin
 /// sees the current link read-only with just the copy/share actions, same as before.
+///
+/// A nil `joinPolicy` means it hasn't loaded, not that the club is private: the sheet shows a
+/// spinner while `isLoading`, then an error with Retry if it's still missing.
 struct ShareClubFields: View {
     let joinPolicy: Shared.JoinPolicy?
     let inviteUrl: String?
     let canManage: Bool
+    let isLoading: Bool
     let isOperationInProgress: Bool
+    let onRetry: () -> Void
     let onTogglePolicy: (Shared.JoinPolicy) -> Void
     let onRotate: () -> Void
     let onCopy: (String) -> Void
@@ -30,6 +35,21 @@ struct ShareClubFields: View {
     }
 
     var body: some View {
+        if let joinPolicy {
+            fields(joinPolicy: joinPolicy)
+        } else if isLoading || isOperationInProgress {
+            LoadingSpinner()
+                .frame(maxWidth: .infinity)
+        } else {
+            ErrorView(
+                error: Shared.DisplayError(message: "We couldn't load the invite link. Please try again.", isNoConnection: false),
+                inline: true,
+                onRetry: onRetry
+            )
+        }
+    }
+
+    private func fields(joinPolicy: Shared.JoinPolicy) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
                 Text("WHO CAN JOIN?")
@@ -38,7 +58,7 @@ struct ShareClubFields: View {
 
                 ToggleControl(
                     options: [Shared.JoinPolicy.private_, Shared.JoinPolicy.inviteLink],
-                    selected: joinPolicy ?? Shared.JoinPolicy.private_,
+                    selected: joinPolicy,
                     onSelect: onTogglePolicy,
                     label: { $0 == Shared.JoinPolicy.inviteLink ? "Invite Link" : "Private" }
                 )
@@ -100,7 +120,9 @@ struct ShareClubFields: View {
         joinPolicy: Shared.JoinPolicy.inviteLink,
         inviteUrl: "https://app.kluvs.com/join/abc123",
         canManage: true,
+        isLoading: false,
         isOperationInProgress: false,
+        onRetry: {},
         onTogglePolicy: { _ in },
         onRotate: {},
         onCopy: { _ in },
