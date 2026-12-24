@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -38,10 +39,12 @@ fun <T> ToggleControl(
     onSelect: (T) -> Unit,
     label: (T) -> String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .alpha(if (enabled) 1f else 0.6f)
             .clip(RoundedCornerShape(50))
             .border(1.dp, KluvsTheme.colors.divider, RoundedCornerShape(50)),
     ) {
@@ -56,7 +59,7 @@ fun <T> ToggleControl(
                         } else Modifier
                     )
                     .background(if (isSelected) KluvsTheme.colors.accent else Color.Transparent)
-                    .clickable { onSelect(option) }
+                    .clickable(enabled = enabled) { onSelect(option) }
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -79,5 +82,18 @@ private fun Preview_ToggleControl() = KluvsTheme {
         selected = selected,
         onSelect = { selected = it },
         label = { it },
+    )
+}
+
+@PreviewLightDark
+@Composable
+private fun Preview_ToggleControl_Disabled() = KluvsTheme {
+    var selected by remember { mutableStateOf("Page") }
+    ToggleControl(
+        options = listOf("Page", "Percent"),
+        selected = selected,
+        onSelect = { selected = it },
+        label = { it },
+        enabled = false,
     )
 }

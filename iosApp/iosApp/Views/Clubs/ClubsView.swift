@@ -226,9 +226,10 @@ struct ClubDetailView: View {
             ) {
                 if viewModel.userRole != nil {
                     ActionMenu(items: {
-                        var items = [
-                            ActionMenuItem(label: "Share", action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) })
-                        ]
+                        var items: [ActionMenuItem] = []
+                        if viewModel.userRole == .owner || viewModel.userRole == .admin {
+                            items.append(ActionMenuItem(label: "Share", action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) }))
+                        }
                         if viewModel.userRole == .owner {
                             items.append(ActionMenuItem(label: "Edit", action: {
                                 editClubName = viewModel.clubDetails?.clubName ?? ""
@@ -350,7 +351,9 @@ struct ClubDetailView: View {
                 joinPolicy: viewModel.clubDetails?.joinPolicy,
                 inviteUrl: viewModel.clubDetails?.inviteUrl,
                 canManage: viewModel.userRole == .owner,
+                isLoading: viewModel.isLoading,
                 isOperationInProgress: viewModel.isOperationInProgress,
+                onRetry: { viewModel.refresh(forceRefresh: true) },
                 onTogglePolicy: { viewModel.onUpdateJoinPolicy($0) },
                 onRotate: { viewModel.onRotateInviteLink() },
                 onCopy: { viewModel.onCopyInviteLink($0) },
