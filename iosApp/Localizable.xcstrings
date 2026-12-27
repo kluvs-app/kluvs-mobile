@@ -944,7 +944,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minimum 6 characters"
+            "value" : "Minimum 8 characters"
           }
         }
       }

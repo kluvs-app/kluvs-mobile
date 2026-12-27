@@ -12,7 +12,7 @@ class ValidateCredentialsUseCaseTest {
 
     @Test
     fun `valid sign up input has no errors`() {
-        val errors = validate("reader@kluvs.com", "secret1", "secret1")
+        val errors = validate("reader@kluvs.com", "secret12", "secret12")
         assertEquals(CredentialErrors(), errors)
         assertFalse(errors.hasErrors)
     }
@@ -43,7 +43,12 @@ class ValidateCredentialsUseCaseTest {
 
     @Test
     fun `short password is rejected`() {
-        assertEquals("Password must be at least 6 characters", validate("reader@kluvs.com", "12345").password)
+        assertEquals("Password must be at least 8 characters", validate("reader@kluvs.com", "1234567", "1234567").password)
+        assertNull(validate("reader@kluvs.com", "12345678", "12345678").password)
+    }
+
+    @Test
+    fun `sign in accepts a password shorter than the minimum`() {
         assertNull(validate("reader@kluvs.com", "123456").password)
     }
 
