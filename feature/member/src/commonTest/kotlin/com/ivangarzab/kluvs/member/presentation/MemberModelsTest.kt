@@ -9,6 +9,7 @@ import com.ivangarzab.kluvs.model.ProgressStatus
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.ReadingProgress
 import com.ivangarzab.kluvs.model.Session
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,7 +88,7 @@ class MemberModelsTest {
         assertEquals("Sci-Fi Club", item.clubName)
         assertEquals("March 1, 2099", item.nextDiscussionDate)
         assertEquals("p1", item.ownProgress?.progressId)
-        assertEquals("50 of 200 pages", item.ownProgress?.label)
+        assertEquals(ProgressLabel.Pages(current = 50, total = 200), item.ownProgress?.label)
     }
 
     @Test

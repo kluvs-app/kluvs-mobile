@@ -41,9 +41,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.clubs.presentation.AttendeeInfo
 import com.ivangarzab.kluvs.clubs.presentation.BoardAuthorInfo
 import com.ivangarzab.kluvs.clubs.presentation.BoardPostInfo
@@ -55,8 +57,7 @@ import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsState
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionDetailsViewModel
 import com.ivangarzab.kluvs.clubs.presentation.DiscussionHeaderInfo
 import com.ivangarzab.kluvs.clubs.presentation.NoteSaveStatus
-import com.ivangarzab.kluvs.clubs.presentation.postTimeLabel
-import com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel
+import com.ivangarzab.kluvs.clubs.presentation.savedAge
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
@@ -189,20 +190,20 @@ fun DiscussionScreenContent(
 
         // Detail-screen top bar (design-system/docs/navigation.md § Detail screens)
         TopAppBar(
-            header = if (header?.isPast == true) "Past Discussion" else "Discussion",
+            header = stringResource(if (header?.isPast == true) R.string.discussion_past_title else R.string.discussion_title),
             onNavigateBack = onNavigateBack,
             action = {
                 if (state.canManage) {
                     ActionMenu(
                         items = listOf(
-                            ActionMenuItem(label = "Edit", onClick = { onOpenModal(DiscussionDetailsSheet.EditDiscussion) }),
+                            ActionMenuItem(label = stringResource(R.string.button_edit), onClick = { onOpenModal(DiscussionDetailsSheet.EditDiscussion) }),
                             ActionMenuItem(
-                                label = "Delete",
+                                label = stringResource(R.string.button_delete),
                                 onClick = { onOpenModal(DiscussionDetailsDialog.DeleteDiscussion) },
                                 isDestructive = true
                             )
                         ),
-                        contentDescription = "Discussion options"
+                        contentDescription = stringResource(R.string.discussion_options)
                     )
                 }
             }
@@ -323,7 +324,7 @@ private fun DiscussionHeader(header: DiscussionHeaderInfo) {
             color = KluvsTheme.colors.content
         )
         if (header.isPast) {
-            HeaderRow(icon = IconType.Check, text = "Held on ${header.formattedDate}")
+            HeaderRow(icon = IconType.Check, text = stringResource(R.string.discussion_held_on_x, header.formattedDate))
         } else {
             HeaderRow(icon = IconType.Schedule, text = header.formattedDate)
         }
@@ -378,7 +379,7 @@ private fun DiscussionTabStrip(
         },
         divider = { HorizontalDivider(color = KluvsTheme.colors.divider) },
     ) {
-        listOf(BOARD_TAB to "Board", NOTES_TAB to "My Notes").forEach { (index, title) ->
+        listOf(BOARD_TAB to stringResource(R.string.discussion_tab_board), NOTES_TAB to stringResource(R.string.discussion_tab_notes)).forEach { (index, title) ->
             val selected = selectedTab == index
             Tab(
                 selected = selected,
@@ -442,8 +443,8 @@ private fun LazyListScope.boardItems(
             if (state.posts.isEmpty()) {
                 item(key = "board-empty") {
                     EmptyState(
-                        heading = "Start the conversation.",
-                        body = "Nobody has posted yet.",
+                        heading = stringResource(R.string.board_empty_heading),
+                        body = stringResource(R.string.board_empty_body),
                         illustration = IllustrationType.EMPTY_BOARD,
                         isInline = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -507,12 +508,12 @@ private fun ReadyRow(isReady: Boolean, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Done the reading? Let the club know.",
+            text = stringResource(R.string.board_ready_prompt),
             style = KluvsTheme.typography.caption.feature(),
             color = KluvsTheme.colors.contentMuted,
             modifier = Modifier.weight(1f)
         )
-        TogglePill(checked = isReady, onToggle = onToggle, label = "I'm ready", checkedLabel = "Ready")
+        TogglePill(checked = isReady, onToggle = onToggle, label = stringResource(R.string.board_ready_action), checkedLabel = stringResource(R.string.board_ready_done))
     }
 }
 
@@ -530,7 +531,7 @@ private fun BoardEntry(
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val timeLabel = post.createdAtEpochMillis?.let { postTimeLabel(it, nowEpochMillis) }
+    val timeLabel = post.createdAtEpochMillis?.let { savedAge(it, nowEpochMillis).toPostTime() }
     when (post.kind) {
         BoardPostKind.READY -> ReadyEntry(author = post.toPostAuthor(), timeLabel = timeLabel, isPast = isPast)
         BoardPostKind.POST -> Post(
@@ -545,8 +546,8 @@ private fun BoardEntry(
             isExpanded = isExpanded,
             onExpand = onExpand,
             menuItems = listOfNotNull(
-                ActionMenuItem(label = "Edit", onClick = onEdit).takeIf { post.canEdit },
-                ActionMenuItem(label = "Delete", onClick = onDelete, isDestructive = true).takeIf { post.canDelete },
+                ActionMenuItem(label = stringResource(R.string.button_edit), onClick = onEdit).takeIf { post.canEdit },
+                ActionMenuItem(label = stringResource(R.string.button_delete), onClick = onDelete, isDestructive = true).takeIf { post.canDelete },
             ),
         )
     }
@@ -569,7 +570,7 @@ private fun MyNotesContent(
                 modifier = Modifier.size(14.dp) // screen.discussion.lock-icon
             )
             Text(
-                text = "Only you can see your notes.",
+                text = stringResource(R.string.discussion_notes_private),
                 style = KluvsTheme.typography.caption,
                 color = KluvsTheme.colors.contentMuted
             )
@@ -606,7 +607,7 @@ private fun NoteSaveStatus.toAutosaveStatus(): AutosaveStatus = when (this) {
                 delay(SAVED_AGE_TICK_MS.milliseconds)
             }
         }
-        AutosaveStatus.Saved(savedAgeLabel(atEpochMillis, now))
+        AutosaveStatus.Saved(savedAge(atEpochMillis, now).toNoteAge())
     }
 }
 

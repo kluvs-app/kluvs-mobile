@@ -28,9 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
@@ -55,7 +57,7 @@ fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Search",
+    placeholder: String = stringResource(R.string.ds_search),
     enabled: Boolean = true,
     isLoading: Boolean = false,
     focusRequester: FocusRequester? = null,
@@ -108,7 +110,7 @@ fun SearchField(
             if (value.isNotEmpty()) {
                 Icon(
                     type = IconType.Close,
-                    contentDescription = "Clear search",
+                    contentDescription = stringResource(R.string.ds_search_clear),
                     tint = accentColor,
                     modifier = Modifier
                         .size(18.dp)

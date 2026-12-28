@@ -10,6 +10,7 @@ import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.SessionMember
 import com.ivangarzab.kluvs.model.SessionTimeline
+import kotlin.test.assertNotNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -77,13 +78,14 @@ class ClubModelsTest {
     }
 
     @Test
-    fun `toClubDetails shows TBD for a next discussion without a location`() {
+    fun `toClubDetails has a null location for a next discussion without one`() {
         val next = discussion("d1", LocalDateTime(2099, 12, 31, 19, 0))
         val club = Club(id = "club-1", name = "Test Club", activeSession = session(listOf(next)))
 
         val details = ClubOverview(club, members = emptyList(), activeSession = SessionTimeline(club.activeSession!!, nextDiscussionId = next.id)).toClubDetails { "link/$it" }
 
-        assertEquals("TBD...", details.nextDiscussion?.location)
+        assertNotNull(details.nextDiscussion)
+        assertNull(details.nextDiscussion?.location)
     }
 
     @Test
@@ -119,10 +121,10 @@ class ClubModelsTest {
     }
 
     @Test
-    fun `toActiveSessionDetails shows No due date without one`() {
+    fun `toActiveSessionDetails has a null due date without one`() {
         val details = SessionTimeline(session(dueDate = null), nextDiscussionId = null).toActiveSessionDetails()
 
-        assertEquals("No due date", details.dueDate)
+        assertNull(details.dueDate)
         assertNull(details.rawDueDate)
     }
 
@@ -139,7 +141,7 @@ class ClubModelsTest {
         assertEquals(listOf(true, false, false), timeline.map { it.isPast })
         assertEquals(listOf(false, true, false), timeline.map { it.isNext })
         assertEquals("Cafe", timeline[0].location)
-        assertEquals("TBD...", timeline[1].location)
+        assertNull(timeline[1].location)
         assertEquals("June 1, 2099 at 7:00 PM", timeline[1].date)
         assertEquals(LocalDateTime(2099, 6, 1, 19, 0), timeline[1].rawDate)
     }

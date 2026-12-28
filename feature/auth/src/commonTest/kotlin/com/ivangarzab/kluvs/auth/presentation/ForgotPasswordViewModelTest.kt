@@ -4,10 +4,8 @@ import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.auth.domain.ResetPasswordUseCase
 import com.ivangarzab.kluvs.auth.domain.ValidateCredentialsUseCase
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
-import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
@@ -114,7 +112,7 @@ class ForgotPasswordViewModelTest {
         assertFalse(viewModel.state.value.isEmailSent)
         assertFalse(viewModel.state.value.isLoading)
         assertEquals("test@example.com", viewModel.state.value.emailField)
-        assertEquals(listOf(snackbar(NoticeKey.AUTH_USER_NOT_FOUND)), effects)
+        assertEquals(listOf(snackbar(TextKey.AuthUserNotFound)), effects)
     }
 
     @Test
@@ -125,7 +123,7 @@ class ForgotPasswordViewModelTest {
 
         viewModel.onSendResetLink()
 
-        assertEquals(listOf(snackbar(NoticeKey.AUTH_UNEXPECTED_ERROR)), effects)
+        assertEquals(listOf(snackbar(TextKey.AuthUnexpectedError)), effects)
     }
 
     @Test
@@ -149,6 +147,6 @@ class ForgotPasswordViewModelTest {
         return effects
     }
 
-    private fun snackbar(key: NoticeKey) =
-        ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(key), SnackbarTone.DANGER)
+    private fun snackbar(key: TextKey) =
+        ScreenEffect.ShowSnackbar.error(key)
 }

@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -31,6 +32,7 @@ import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.app.AppCoordinator
 import com.ivangarzab.kluvs.app.ConnectivityCoordinator
 import com.ivangarzab.kluvs.app.PendingJoinCoordinator
@@ -77,11 +79,12 @@ fun MainNavHost(modifier: Modifier = Modifier) {
     }
 
     // A successful auto-join navigates through the Navigator; only failures land here
-    LaunchedEffect(Unit) {
+    val resources = LocalResources.current
+    LaunchedEffect(resources) {
         pendingJoinCoordinator.autoJoinFailures.collect { message ->
             snackbars.show(
                 Snackbar.Visuals(
-                    message = message ?: "Failed to join club",
+                    message = message ?: resources.getString(R.string.join_failed),
                     variant = Snackbar.Variant.DANGER,
                 )
             )

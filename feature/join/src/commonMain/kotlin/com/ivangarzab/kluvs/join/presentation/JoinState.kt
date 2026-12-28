@@ -15,7 +15,7 @@ import com.ivangarzab.kluvs.model.InvitePreview
  * - The space below shows [invitation]: nothing ([InvitationStatus.Idle]), the spinner
  *   ([InvitationStatus.Loading]), the invitation ([InvitationStatus.Loaded]) or the section
  *   error with Retry ([InvitationStatus.CouldNotLoad], `onRetry()`).
- * - Join, pinned to the bottom: [joinLabel], enabled per [canJoin].
+ * - Join, pinned to the bottom: "Join", or "Joining…" while [isJoining], enabled per [canJoin].
  *
  * Join outcomes are screen effects, not state: a failure sends an error snackbar, a success sends
  * "Welcome to {club}" and opens the club.
@@ -59,9 +59,6 @@ data class JoinState(
 
     /** Join can be tapped: a preview is loaded and no join is running. */
     val canJoin: Boolean get() = invitation is InvitationStatus.Loaded && !isJoining
-
-    /** "Join", or "Joining…" while a join runs. */
-    val joinLabel: String get() = if (isJoining) "Joining…" else "Join"
 }
 
 /** The Join screen's two phases. */
@@ -87,18 +84,8 @@ sealed class InvitationStatus {
      */
     data class Loaded(
         val preview: InvitePreview,
-        val nextDiscussion: NextDiscussionText?
-    ) : InvitationStatus() {
-        /**
-         * The Caption under the member row: "12 members" ("1 member"), then " · since 2019" when
-         * the club's founding (or creation) year is known.
-         */
-        val countLine: String
-            get() {
-                val count = if (preview.memberCount == 1) "1 member" else "${preview.memberCount} members"
-                return preview.foundedYear?.let { "$count · since $it" } ?: count
-            }
-    }
+        val nextDiscussion: NextDiscussionInfo?
+    ) : InvitationStatus()
 
     /** The invite doesn't work (wrong, expired or used up): the full-screen state. */
     data object Invalid : InvitationStatus()
@@ -107,10 +94,15 @@ sealed class InvitationStatus {
     data object CouldNotLoad : InvitationStatus()
 }
 
-/** The next-discussion line of the Now reading card: [dateTime] in Label, [hint] under it in Caption. */
-data class NextDiscussionText(
-    /** "Today at 7:00 PM", "Tomorrow at 7:00 PM", or "December 10, 2026 at 7:00 PM". */
-    val dateTime: String,
-    /** "Next discussion" within a day, otherwise "Next discussion · in 5 days". */
-    val hint: String
+/**
+ * The next-discussion line of the Now reading card. Each platform words it: "Today at {time}",
+ * "Tomorrow at {time}", or [dateTime] with "in N days" under it.
+ */
+data class NextDiscussionInfo(
+    /** Calendar days from today: 0 is today, 1 is tomorrow. Never negative. */
+    val daysAway: Int,
+    /** "7:00 PM". */
+    val time: String,
+    /** "December 10, 2026 at 7:00 PM". */
+    val dateTime: String
 )

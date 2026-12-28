@@ -199,10 +199,10 @@ private fun ShelfContent(
             is ScreenState.Empty -> {
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
-                    heading = "Nothing shelved yet.",
+                    heading = stringResource(R.string.shelf_empty_heading),
                     illustration = IllustrationType.EMPTY_SHELF,
-                    body = "Search for a book and add it to Want to Read, Read, or Not Finished.",
-                    action = { SecondaryButton(text = "Search Books", onClick = onSearchBooks) },
+                    body = stringResource(R.string.shelf_empty_body),
+                    action = { SecondaryButton(text = stringResource(R.string.shelf_empty_action), onClick = onSearchBooks) },
                 )
             }
             is ScreenState.Content -> {

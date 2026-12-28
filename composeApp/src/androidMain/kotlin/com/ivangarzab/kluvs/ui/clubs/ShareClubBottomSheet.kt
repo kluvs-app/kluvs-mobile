@@ -19,10 +19,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.ErrorScreen
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.controls.ToggleControl
@@ -69,7 +71,7 @@ fun ShareClubBottomSheet(
     var copied by remember { mutableStateOf(false) }
 
     BottomSheet(
-        header = "Share Club",
+        header = stringResource(R.string.share_club_title),
         onDismiss = onDismiss,
     ) {
         // No policy means it hasn't loaded, not that the club is private
@@ -80,7 +82,7 @@ fun ShareClubBottomSheet(
                 }
             } else {
                 ErrorScreen(
-                    message = "We couldn't load the invite link. Please try again.",
+                    message = stringResource(R.string.share_club_load_error),
                     isInline = true,
                     onRetry = onRetry,
                 )
@@ -91,15 +93,17 @@ fun ShareClubBottomSheet(
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "WHO CAN JOIN?",
+                    text = stringResource(R.string.share_club_who_can_join).uppercase(),
                     style = KluvsTheme.typography.eyebrow,
                     color = KluvsTheme.colors.contentMuted,
                 )
+                val inviteLinkLabel = stringResource(R.string.share_club_policy_invite_link)
+                val privateLabel = stringResource(R.string.share_club_policy_private)
                 ToggleControl(
                     options = listOf(JoinPolicy.PRIVATE, JoinPolicy.INVITE_LINK),
                     selected = joinPolicy,
                     onSelect = onTogglePolicy,
-                    label = { if (it == JoinPolicy.INVITE_LINK) "Invite Link" else "Private" },
+                    label = { if (it == JoinPolicy.INVITE_LINK) inviteLinkLabel else privateLabel },
                     enabled = canManage && !isOperationInProgress,
                 )
             }
@@ -129,9 +133,9 @@ fun ShareClubBottomSheet(
                             modifier = Modifier.weight(1f)
                         )
                         TriggerPill(
-                            text = "Copy",
+                            text = stringResource(R.string.button_copy),
                             success = copied,
-                            successText = "Copied",
+                            successText = stringResource(R.string.button_copied),
                             onClick = {
                                 onCopy(inviteUrl)
                                 copied = true
@@ -148,17 +152,17 @@ fun ShareClubBottomSheet(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         SecondaryButton(
-                            text = "Share",
+                            text = stringResource(R.string.button_share),
                             onClick = { onShare(inviteUrl) }
                         )
                         if (canManage) {
-                            SecondaryButton(text = "Rotate link", onClick = onRotate, enabled = !isOperationInProgress)
+                            SecondaryButton(text = stringResource(R.string.share_club_rotate_link), onClick = onRotate, enabled = !isOperationInProgress)
                         }
                     }
                 }
             } else if (!canManage) {
                 Text(
-                    text = "Invite link sharing is currently off for this club.",
+                    text = stringResource(R.string.share_club_off),
                     style = KluvsTheme.typography.body.medium,
                     color = KluvsTheme.colors.contentMuted,
                 )

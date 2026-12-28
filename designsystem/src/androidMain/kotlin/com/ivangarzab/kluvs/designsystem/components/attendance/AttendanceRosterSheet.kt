@@ -15,8 +15,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
 import com.ivangarzab.kluvs.designsystem.components.controls.AttendanceOption
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
@@ -32,7 +34,7 @@ fun AttendanceRosterSheet(
     attendees: List<Attendee>,
     onDismiss: () -> Unit,
 ) {
-    BottomSheet(header = "Attendance · ${attendees.size}", onDismiss = onDismiss) {
+    BottomSheet(header = stringResource(R.string.ds_attendance_roster_title_x, attendees.size), onDismiss = onDismiss) {
         AttendanceRoster(attendees = attendees, modifier = Modifier.verticalScroll(rememberScrollState()))
     }
 }
@@ -77,7 +79,7 @@ private fun RosterRow(attendee: Attendee) {
         )
         Column {
             Text(
-                text = if (attendee.isOwn) "${attendee.name} (you)" else attendee.name,
+                text = if (attendee.isOwn) stringResource(R.string.ds_attendance_name_you, attendee.name) else attendee.name,
                 style = KluvsTheme.typography.label,
                 color = KluvsTheme.colors.content,
             )

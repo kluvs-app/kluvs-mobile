@@ -55,13 +55,9 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
      */
     fun discussionDateIso(): String? = viewModel.state.value.header?.rawDate?.toSwiftIsoString()
 
-    /** The autosave status line's age for a save at [savedAtEpochMillis], e.g. "just now", "5m". */
-    fun savedAgeLabel(savedAtEpochMillis: Long, nowEpochMillis: Long): String =
-        com.ivangarzab.kluvs.clubs.presentation.savedAgeLabel(savedAtEpochMillis, nowEpochMillis)
-
-    /** A Board entry's time for [createdAtEpochMillis], e.g. "Just now", "5m", "Dec 4". */
-    fun postTimeLabel(createdAtEpochMillis: Long, nowEpochMillis: Long): String =
-        com.ivangarzab.kluvs.clubs.presentation.postTimeLabel(createdAtEpochMillis, nowEpochMillis)
+    /** How old a save or Board entry from [savedAtEpochMillis] is; the view words it. */
+    fun savedAge(savedAtEpochMillis: Long, nowEpochMillis: Long): SavedAge =
+        com.ivangarzab.kluvs.clubs.presentation.savedAge(savedAtEpochMillis, nowEpochMillis)
 
     /** Whether the composer's [text] can be posted: not empty after trimming, and within the limit. */
     fun canPost(text: String): Boolean = BoardPostRules.isValidContent(text)

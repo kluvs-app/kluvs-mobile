@@ -10,11 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.IconButton
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -59,7 +61,7 @@ fun PasswordField(
         trailingIcon = {
             IconButton(
                 type = if (revealed) IconType.VisibilityOff else IconType.Visibility,
-                contentDescription = if (revealed) "Hide password" else "Show password",
+                contentDescription = stringResource(if (revealed) R.string.ds_password_hide else R.string.ds_password_show),
                 onClick = { revealed = !revealed },
                 enabled = enabled,
                 tint = KluvsTheme.colors.contentMuted,

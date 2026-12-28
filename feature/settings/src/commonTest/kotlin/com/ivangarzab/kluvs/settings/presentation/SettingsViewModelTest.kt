@@ -26,11 +26,10 @@ import com.ivangarzab.kluvs.notifications.data.NotificationPreferencesRepository
 import com.ivangarzab.kluvs.notifications.domain.GetNotificationPermissionUseCase
 import com.ivangarzab.kluvs.notifications.domain.GetNotificationPreferencesUseCase
 import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.settings.domain.GetAccountEmailUseCase
 import com.ivangarzab.kluvs.settings.domain.GetSignInMethodsUseCase
 import com.ivangarzab.kluvs.settings.domain.ManagesAnyClubUseCase
@@ -652,5 +651,5 @@ class SettingsViewModelTest {
 
     private fun List<ScreenEffect>.singleSnackbar() = single() as ScreenEffect.ShowSnackbar
 
-    private val saveSuccessNotice = ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.SAVE_SUCCESS))
+    private val saveSuccessNotice = ScreenEffect.ShowSnackbar.success(TextKey.ProfileUpdated)
 }

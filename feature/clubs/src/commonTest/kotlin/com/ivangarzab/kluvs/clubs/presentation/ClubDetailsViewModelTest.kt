@@ -12,6 +12,8 @@ import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.User
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
@@ -537,7 +539,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onDeleteClub()
 
-        assertEquals(ScreenEffect.ShowSnackbar.success("Club deleted"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.success(TextKey.ClubDeleted), effects.last())
         assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
@@ -605,7 +607,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onLeaveClub()
 
-        assertEquals(ScreenEffect.ShowSnackbar.success("Left club"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.success(TextKey.ClubLeft), effects.last())
         assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
@@ -1097,7 +1099,7 @@ class ClubDetailsViewModelTest {
         assertNotNull(progress)
         assertEquals("progress-1", progress.progressId)
         assertEquals(25, progress.percent)
-        assertEquals("50 of 200 pages", progress.label)
+        assertEquals(ProgressLabel.Pages(current = 50, total = 200), progress.label)
     }
 
     @Test
@@ -1138,7 +1140,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onSaveProgress(ProgressType.PAGE, currentPage = 200, percentComplete = null, markFinished = true)
 
-        assertEquals("Finished", viewModel.state.value.ownProgress?.label)
+        assertEquals(ProgressLabel.Finished, viewModel.state.value.ownProgress?.label)
     }
 
     @Test
@@ -1162,7 +1164,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onEndSession()
 
-        assertEquals(ScreenEffect.ShowSnackbar.success("Session ended — 2 members credited"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.success(TextKey.SessionEnded(creditedCount = 2)), effects.last())
     }
 
     @Test
@@ -1173,7 +1175,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onEndSession()
 
-        assertEquals(ScreenEffect.ShowSnackbar.success("Session ended — 1 member credited"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.success(TextKey.SessionEnded(creditedCount = 1)), effects.last())
     }
 
     @Test

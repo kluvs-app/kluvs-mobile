@@ -23,12 +23,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.avatars.AvatarStack
 import com.ivangarzab.kluvs.designsystem.components.avatars.AvatarStackMember
 import com.ivangarzab.kluvs.designsystem.components.controls.AttendanceControl
@@ -69,7 +72,7 @@ fun AttendanceCard(
         ) {
             if (isPast) {
                 Text(
-                    text = if (selected != null) "You said you'd go" else "You didn't answer",
+                    text = stringResource(if (selected != null) R.string.ds_attendance_past_answered else R.string.ds_attendance_past_unanswered),
                     style = KluvsTheme.typography.label,
                     color = KluvsTheme.colors.content,
                     modifier = Modifier.weight(1f),
@@ -77,7 +80,7 @@ fun AttendanceCard(
                 selected?.let { AttendanceStatusChip(it) }
             } else {
                 Text(
-                    text = "Are you going?",
+                    text = stringResource(R.string.ds_attendance_question),
                     style = KluvsTheme.typography.label,
                     color = KluvsTheme.colors.content,
                     modifier = Modifier.weight(1f),
@@ -90,7 +93,7 @@ fun AttendanceCard(
 
         if (attendees.isEmpty()) {
             Text(
-                text = if (isPast) "Nobody answered." else "Be the first to answer.",
+                text = stringResource(if (isPast) R.string.ds_attendance_nobody_answered else R.string.ds_attendance_be_first),
                 style = KluvsTheme.typography.caption.feature(),
                 color = KluvsTheme.colors.contentMuted,
                 modifier = Modifier.padding(16.dp),
@@ -111,7 +114,7 @@ fun AttendanceCard(
                 AttendanceCountText(attendees = attendees, isPast = isPast, modifier = Modifier.weight(1f))
                 Icon(
                     type = IconType.ChevronRight,
-                    contentDescription = "See who's coming",
+                    contentDescription = stringResource(R.string.ds_attendance_open_roster),
                     tint = KluvsTheme.colors.contentMuted,
                     modifier = Modifier.size(20.dp),
                 )
@@ -127,13 +130,20 @@ private fun AttendanceCountText(attendees: List<Attendee>, isPast: Boolean, modi
     val maybe = attendees.count { it.option == AttendanceOption.MAYBE }
     val notGoing = attendees.count { it.option == AttendanceOption.NO }
     val rest = listOfNotNull(
-        maybe.takeIf { it > 0 }?.let { "$it maybe" },
-        notGoing.takeIf { it > 0 }?.let { if (isPast) "$it said no" else "$it not going" },
+        maybe.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.ds_attendance_count_maybe, it, it) },
+        notGoing.takeIf { it > 0 }?.let {
+            pluralStringResource(
+                if (isPast) R.plurals.ds_attendance_count_said_no else R.plurals.ds_attendance_count_not_going, it, it
+            )
+        },
+    )
+    val goingText = pluralStringResource(
+        if (isPast) R.plurals.ds_attendance_count_said_yes else R.plurals.ds_attendance_count_going, going, going
     )
     val text = buildAnnotatedString {
         if (going > 0) {
             withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = KluvsTheme.colors.labelVariant)) {
-                append(if (isPast) "$going said yes" else "$going going")
+                append(goingText)
             }
             if (rest.isNotEmpty()) append(" · ")
         }
@@ -159,9 +169,9 @@ private fun AttendanceStatusChip(option: AttendanceOption) {
     ) {
         Text(
             text = when (option) {
-                AttendanceOption.YES -> "Yes"
-                AttendanceOption.MAYBE -> "Maybe"
-                AttendanceOption.NO -> "No"
+                AttendanceOption.YES -> stringResource(R.string.ds_attendance_yes)
+                AttendanceOption.MAYBE -> stringResource(R.string.ds_attendance_maybe)
+                AttendanceOption.NO -> stringResource(R.string.ds_attendance_no)
             },
             style = KluvsTheme.typography.label,
             color = tint,

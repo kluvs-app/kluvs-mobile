@@ -1,0 +1,38 @@
+---
+paths:
+  - "composeApp/**"
+  - "designsystem/**"
+  - "iosApp/**"
+  - "core/presentation/**"
+  - "feature/*/src/**/presentation/**"
+---
+
+# Strings
+
+Every user-facing word lives in a string resource. Previews, logs, test fixtures and animation labels are exempt.
+
+## Where copy lives
+| The text… | Lives in | Looked up with |
+|---|---|---|
+| is a screen's own copy | App: `composeApp/.../res/values/strings.xml`, `iosApp/Localizable.xcstrings` | `stringResource` / `String(localized:)` in the screen |
+| never changes between uses of a design-system component | Design system: `designsystem/.../res/values/strings.xml`, and the `DesignSystem` package's own catalog | the component itself; callers pass nothing |
+| is a message a ViewModel picks (a snackbar) | App, through a `TextKey` | `UiText.resolve()` |
+| depends on a fact from shared code (an age, a count, past or upcoming) | App | a UI mapper over the typed value |
+
+Two files per platform, never one per feature.
+
+## Shared code writes no display text
+- `UiText` (`core/presentation/.../presentation/text/`) is text shared code picks and a platform shows: `Res(TextKey)` for our copy, `Raw(String)` for text shown as is.
+- `TextKey` has one case per message and carries its values: `WelcomeToClub(clubName)`, never a formatted sentence. A new case needs a branch in both platforms' `resolve()`: `UiTextMappers.kt` on Android, its Swift counterpart on iOS. Kotlin's `when` catches a missing one. **Swift can't**, because its `switch` needs a `default`, so check iOS by hand.
+- Success snackbars are always `ShowSnackbar.success(TextKey.…)`.
+- Use `UiText` only for messages a ViewModel picks. A screen's own copy never goes through it, and design-system components take a `String`: the screen resolves it first.
+- State carries facts, not labels: `SavedAge.Minutes(5)`, `ProgressLabel.Pages(42, 169)`, `location = null`. Each platform words them in a `{Topic}UiMappers` file.
+- Not migrated yet, so don't copy the pattern: error and validation messages (`toDisplayMessage()`, `UserFacingException`), and date formatting (`toDisplayText`).
+
+## Writing resources
+- **Names** are snake_case, `{screen or topic}_{element}`: `share_club_title`, `board_empty_body`. Actions used across screens are `button_{action}`. A name that takes a value ends in `_x`: `discussion_held_on_x`.
+- **Design-system names start with `ds_`.** On Android an app string with the same name silently replaces the library's.
+- **Use the same key on Android and iOS** when the copy matches.
+- **Counts next to a word are plurals**: `plurals` on Android, plural variations in the iOS catalog. Never build one with `if (count == 1)`. Short ages ("5m") are plain strings.
+- **Keep a sentence whole**, with placeholders for its values. Don't join fragments: word order changes between languages. To style part of one, find the value inside the finished sentence (`ReadyEntry`).
+- **Write eyebrows in sentence case** and uppercase them in the UI.

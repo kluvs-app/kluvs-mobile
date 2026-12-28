@@ -1,5 +1,9 @@
 package com.ivangarzab.kluvs.designsystem.components.posts
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.ivangarzab.kluvs.designsystem.R
+
 /**
  * The member behind a Board entry, for [Post], [ReadyEntry] and [ComposerTrigger]. Hollow: no
  * domain types.
@@ -19,20 +23,23 @@ data class PostAuthor(
 internal const val POST_CLAMP_LINES = 6
 
 /** A post's sub line: handle · time · "edited", leaving out what's missing. */
+@Composable
 internal fun postSubLine(handle: String?, timeLabel: String?, isEdited: Boolean): String =
-    listOfNotNull(handle?.let { "@$it" }, timeLabel, "edited".takeIf { isEdited }).joinToString(" · ")
+    listOfNotNull(handle?.let { "@$it" }, timeLabel, stringResource(R.string.ds_post_edited).takeIf { isEdited }).joinToString(" · ")
 
-/**
- * A Ready entry's sentence, split around the name: "{First name}" + " is ready for this
- * discussion", "You" + " are ready…", and the past tense once the discussion has happened.
- */
-internal fun readyEntryText(author: PostAuthor, isPast: Boolean): Pair<String, String> {
-    val name = if (author.isOwn) "You" else author.name.trim().substringBefore(' ')
-    val verb = when {
-        author.isOwn && isPast -> "were"
-        author.isOwn -> "are"
-        isPast -> "was"
-        else -> "is"
-    }
-    return name to " $verb ready for this discussion"
-}
+/** Who a Ready entry is about: "You", or the member's first name. */
+@Composable
+internal fun PostAuthor.readyName(): String =
+    if (isOwn) stringResource(R.string.ds_ready_you) else name.trim().substringBefore(' ')
+
+/** A Ready entry's sentence about [name], in the past tense once the discussion has happened. */
+@Composable
+internal fun PostAuthor.readySentence(name: String, isPast: Boolean): String = stringResource(
+    when {
+        isOwn && isPast -> R.string.ds_ready_own_past
+        isOwn -> R.string.ds_ready_own
+        isPast -> R.string.ds_ready_other_past
+        else -> R.string.ds_ready_other
+    },
+    name
+)

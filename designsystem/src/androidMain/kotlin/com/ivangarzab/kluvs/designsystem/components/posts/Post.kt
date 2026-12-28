@@ -16,10 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
@@ -87,7 +89,7 @@ fun Post(
                     }
                 }
                 if (menuItems.isNotEmpty()) {
-                    ActionMenu(items = menuItems, contentDescription = "Post options")
+                    ActionMenu(items = menuItems, contentDescription = stringResource(R.string.ds_post_options))
                 }
             }
 
@@ -117,7 +119,7 @@ private fun PostBody(body: String, isExpanded: Boolean, onExpand: () -> Unit) {
         )
         if (isClamped && !isExpanded) {
             Text(
-                text = "Read more",
+                text = stringResource(R.string.ds_post_read_more),
                 style = KluvsTheme.typography.label,
                 color = KluvsTheme.colors.labelVariant,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onExpand),

@@ -17,10 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
@@ -60,7 +62,7 @@ fun ComposerTrigger(
             )
         }
         Text(
-            text = if (draft.isBlank()) "Share a thought about this discussion…" else draft.toDraftLine(),
+            text = if (draft.isBlank()) stringResource(R.string.ds_post_composer_prompt) else draft.toDraftLine(),
             style = KluvsTheme.typography.body.medium,
             color = KluvsTheme.colors.placeholder,
             maxLines = 1,

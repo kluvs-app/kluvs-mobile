@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.ivangarzab.kluvs.R
@@ -56,7 +57,7 @@ internal fun ThemePreference.labelRes(): Int = when (this) {
 @Composable
 internal fun NotificationSummary.label(): String = when (this) {
     NotificationSummary.AllOn -> stringResource(R.string.settings_summary_all_on)
-    is NotificationSummary.SomeOn -> stringResource(R.string.settings_summary_some_on, count)
+    is NotificationSummary.SomeOn -> pluralStringResource(R.plurals.settings_summary_some_on, count, count)
     NotificationSummary.Off -> stringResource(R.string.settings_summary_off)
     NotificationSummary.BlockedBySystem -> stringResource(R.string.settings_summary_blocked)
 }

@@ -168,12 +168,12 @@ fun MeScreenContent(
 
                             EmptyState(
                                 modifier = Modifier.fillMaxWidth().weight(1f),
-                                heading = "Nothing to track yet.",
+                                heading = stringResource(R.string.me_empty_heading),
                                 illustration = IllustrationType.EMPTY_TRACKING,
                                 body = if (isInAClub) {
-                                    "Once one of your clubs starts a session, your next read will show up here."
+                                    stringResource(R.string.me_empty_body_in_club)
                                 } else {
-                                    "Join or start a club and your next read will show up here."
+                                    stringResource(R.string.me_empty_body_no_club)
                                 }
                             )
                         }

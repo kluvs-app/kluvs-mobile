@@ -24,8 +24,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.IconButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedIconButton
 import com.ivangarzab.kluvs.designsystem.components.fields.SearchField
@@ -58,7 +60,7 @@ fun SearchTopAppBar(
     onNavigateBack: (() -> Unit)? = null,
     action: @Composable () -> Unit = {},
     isSearchLoading: Boolean = false,
-    searchPlaceholder: String = "Search",
+    searchPlaceholder: String = stringResource(R.string.ds_search),
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -98,7 +100,7 @@ fun SearchTopAppBar(
                     action()
                     OutlinedIconButton(
                         type = IconType.Search,
-                        contentDescription = "Search",
+                        contentDescription = stringResource(R.string.ds_search),
                         onClick = { onSearchActiveChange(true) },
                         enabled = !isSearchActive,
                     )
@@ -120,7 +122,7 @@ fun SearchTopAppBar(
         ) {
             IconButton(
                 type = IconType.Back,
-                contentDescription = "Close search",
+                contentDescription = stringResource(R.string.ds_search_close),
                 onClick = { onSearchActiveChange(false) },
                 tint = KluvsTheme.colors.content,
             )

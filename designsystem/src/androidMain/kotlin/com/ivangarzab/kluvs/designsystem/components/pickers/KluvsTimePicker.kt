@@ -18,10 +18,12 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.modals.DialogScrim
 import com.ivangarzab.kluvs.designsystem.components.modals.dialogWidth
@@ -87,7 +89,7 @@ private fun KluvsTimePickerContent(
             .background(containerColor, RoundedCornerShape(16.dp)),
     ) {
         Text(
-            text = "SELECT TIME",
+            text = stringResource(R.string.ds_picker_select_time).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = KluvsTheme.colors.contentMuted,
             modifier = Modifier
@@ -123,7 +125,7 @@ private fun KluvsTimePickerContent(
 
         HorizontalDivider(color = dividerColor)
         BottomSheetFooter(
-            actionLabel = "OK",
+            actionLabel = stringResource(R.string.ds_action_ok),
             onAction = onConfirm,
             onCancel = onDismiss,
         )

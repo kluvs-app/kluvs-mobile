@@ -6,7 +6,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
@@ -30,18 +32,18 @@ fun CreateClubBottomSheet(
     val trimmedName = name.trim()
 
     BottomSheet(
-        header = "New Club",
+        header = stringResource(R.string.create_club_title),
         onDismiss = onDismiss,
         footer = {
             BottomSheetFooter(
-                actionLabel = "Create",
+                actionLabel = stringResource(R.string.button_create),
                 onAction = { onCreate(trimmedName) },
                 onCancel = onDismiss,
                 actionEnabled = trimmedName.isNotEmpty(),
             )
         },
     ) {
-        InputField(label = "Club Name", value = name, onValueChange = { name = it })
+        InputField(label = stringResource(R.string.club_name), value = name, onValueChange = { name = it })
     }
 }
 

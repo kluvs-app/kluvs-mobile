@@ -16,10 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.controls.SwitchRow
 import com.ivangarzab.kluvs.designsystem.components.controls.ToggleControl
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
@@ -94,11 +96,11 @@ fun ReadingProgressBottomSheet(
     }
 
     BottomSheet(
-        header = if (initialCurrentPage != null || initialPercentComplete != null) "Update Progress" else "Track Progress",
+        header = stringResource(if (initialCurrentPage != null || initialPercentComplete != null) R.string.ds_progress_update_title else R.string.ds_progress_track),
         onDismiss = onDismiss,
         footer = {
             BottomSheetFooter(
-                actionLabel = "Save Progress",
+                actionLabel = stringResource(R.string.ds_progress_save),
                 onAction = {
                     val page = if (progressType == ProgressTrackingMode.PAGE) currentPageText.toIntOrNull() else null
                     val percent = if (progressType == ProgressTrackingMode.PERCENT) {
@@ -120,7 +122,7 @@ fun ReadingProgressBottomSheet(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
             ) {
                 Text(
-                    text = "BOOK",
+                    text = stringResource(R.string.ds_progress_book).uppercase(),
                     style = KluvsTheme.typography.eyebrow,
                     color = KluvsTheme.colors.contentMuted,
                 )
@@ -133,32 +135,35 @@ fun ReadingProgressBottomSheet(
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "TRACK BY",
+                    text = stringResource(R.string.ds_progress_track_by).uppercase(),
                     style = KluvsTheme.typography.eyebrow,
                     color = KluvsTheme.colors.contentMuted,
                 )
+                val pageLabel = stringResource(R.string.ds_progress_page)
+                val percentLabel = stringResource(R.string.ds_progress_percent)
                 ToggleControl(
                     options = listOf(ProgressTrackingMode.PAGE, ProgressTrackingMode.PERCENT),
                     selected = progressType,
                     onSelect = { progressType = it },
-                    label = { if (it == ProgressTrackingMode.PAGE) "Page" else "Percent" },
+                    label = { if (it == ProgressTrackingMode.PAGE) pageLabel else percentLabel },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 if (progressType == ProgressTrackingMode.PAGE) {
                     InputField(
-                        label = "Current Page" + (pageCount?.let { " (of $it)" } ?: ""),
+                        label = pageCount?.let { stringResource(R.string.ds_progress_current_page_of_x, it) }
+                            ?: stringResource(R.string.ds_progress_current_page),
                         value = currentPageText,
                         onValueChange = { value ->
                             currentPageText = value.filter { it.isDigit() }
                             autoToggleFinished(currentPageText)
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        helperText = previewPercent?.let { "That's about $it% complete." },
+                        helperText = previewPercent?.let { stringResource(R.string.ds_progress_about_x_complete, it) },
                     )
                 } else {
                     InputField(
-                        label = "Percent Complete",
+                        label = stringResource(R.string.ds_progress_percent_complete),
                         value = percentText,
                         onValueChange = { value ->
                             percentText = value.filter { it.isDigit() || it == '.' }
@@ -171,7 +176,7 @@ fun ReadingProgressBottomSheet(
             }
 
             SwitchRow(
-                label = "Mark as finished",
+                label = stringResource(R.string.ds_progress_mark_finished),
                 checked = markFinished,
                 onCheckedChange = { markFinished = it },
             )

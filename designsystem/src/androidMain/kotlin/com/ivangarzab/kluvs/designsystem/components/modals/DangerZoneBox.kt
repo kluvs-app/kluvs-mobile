@@ -9,8 +9,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -36,7 +38,7 @@ fun DangerZoneBox(
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
         Text(
-            text = "DANGER ZONE",
+            text = stringResource(R.string.ds_danger_zone).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = KluvsTheme.colors.contentMuted,
             modifier = Modifier.padding(bottom = 8.dp),

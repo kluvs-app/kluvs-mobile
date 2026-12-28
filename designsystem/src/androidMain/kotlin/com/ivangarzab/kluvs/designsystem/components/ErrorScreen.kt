@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -27,10 +29,10 @@ fun ErrorScreen(
     EmptyState(
         modifier = if (isInline) modifier.fillMaxWidth() else modifier.fillMaxSize(),
         isInline = isInline,
-        heading = "Something went wrong.",
+        heading = stringResource(R.string.ds_error_heading),
         body = message,
         illustration = if (isNoConnection) IllustrationType.CONNECTION_ERROR else IllustrationType.ERROR,
-        action = { PrimaryButton(text = "Retry", onClick = onRetry) },
+        action = { PrimaryButton(text = stringResource(R.string.ds_action_retry), onClick = onRetry) },
     )
 }
 

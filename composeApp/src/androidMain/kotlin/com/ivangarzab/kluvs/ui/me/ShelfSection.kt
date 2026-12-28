@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -20,6 +21,7 @@ import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
 
 /**
  * "On Your Shelf" section on the Me screen: eyebrow header + book count caption,
@@ -44,7 +46,7 @@ fun ShelfSection(
             )
             if (shelf.isNotEmpty()) {
                 Text(
-                    text = stringResource(R.string.books_in_progress_x, shelf.size),
+                    text = pluralStringResource(R.plurals.books_in_progress_x, shelf.size, shelf.size),
                     color = KluvsTheme.colors.contentMuted,
                     style = KluvsTheme.typography.title.small.feature()
                 )
@@ -87,7 +89,7 @@ private fun Preview_ShelfSection() = KluvsTheme {
                     percentComplete = null,
                     isCompleted = false,
                     percent = 13,
-                    label = "42 of 328 pages"
+                    label = ProgressLabel.Pages(current = 42, total = 328)
                 )
             ),
             ShelfItem(

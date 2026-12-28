@@ -17,8 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.IconButton
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -48,7 +50,7 @@ fun ActionMenu(
     items: List<ActionMenuItem>,
     modifier: Modifier = Modifier,
     icon: IconType = IconType.More,
-    contentDescription: String? = "More options",
+    contentDescription: String? = stringResource(R.string.ds_menu_more_options),
 ) {
     var expanded by remember { mutableStateOf(false) }
 

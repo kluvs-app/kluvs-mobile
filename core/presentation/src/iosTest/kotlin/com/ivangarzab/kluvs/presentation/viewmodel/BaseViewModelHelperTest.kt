@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.presentation.viewmodel
 
 import androidx.lifecycle.viewModelScope
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -85,11 +86,11 @@ class BaseViewModelHelperTest {
     fun `observeScreenEffects delivers effects until closed`() {
         val received = mutableListOf<ScreenEffect>()
         val subscription = helper.observeScreenEffects { received += it }
-        val first = ScreenEffect.ShowSnackbar.success("first")
+        val first = ScreenEffect.ShowSnackbar.success(TextKey.ClubCreated)
 
         viewModel.notify(first)
         subscription.close()
-        viewModel.notify(ScreenEffect.ShowSnackbar.success("after close"))
+        viewModel.notify(ScreenEffect.ShowSnackbar.success(TextKey.ClubDeleted))
 
         assertEquals(listOf<ScreenEffect>(first), received)
     }

@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -53,6 +54,7 @@ import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.presentation.util.formatBookYear
 import com.ivangarzab.kluvs.ui.components.CreditText
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import java.util.Locale
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -295,11 +297,12 @@ private fun DetailRow(label: String, value: String) {
     }
 }
 
+@Composable
 private fun metaLine(book: Book, volumeInfo: BookVolumeInfo?): String {
     return listOfNotNull(
         book.author,
         book.year?.let(::formatBookYear),
-        book.pageCount?.let { "$it pages" },
+        book.pageCount?.let { pluralStringResource(R.plurals.pages_x, it, it) },
         volumeInfo?.publisher
     ).joinToString(" · ")
 }
@@ -324,16 +327,9 @@ private fun primaryAuthor(author: String): String {
         ?: author
 }
 
-private val languageDisplayNames = mapOf(
-    "en" to "English", "es" to "Spanish", "fr" to "French", "de" to "German",
-    "it" to "Italian", "pt" to "Portuguese", "nl" to "Dutch", "ja" to "Japanese",
-    "zh" to "Chinese", "ko" to "Korean", "ru" to "Russian", "ar" to "Arabic",
-    "hi" to "Hindi", "pl" to "Polish", "sv" to "Swedish", "tr" to "Turkish"
-)
-
-private fun displayLanguage(code: String): String {
-    return languageDisplayNames[code.lowercase()] ?: code
-}
+/** The language's name in the app's language, or [code] itself when it isn't a known one. */
+private fun displayLanguage(code: String): String =
+    Locale.forLanguageTag(code).displayLanguage.ifEmpty { code }
 
 @PreviewLightDark
 @Composable

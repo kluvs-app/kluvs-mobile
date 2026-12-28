@@ -29,9 +29,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -72,7 +74,7 @@ fun SpoilerCover(
                     ),
                 )
             }
-            .clickable(role = Role.Button, onClickLabel = "Reveal spoilers", onClick = onReveal)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.ds_spoiler_reveal), onClick = onReveal)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -85,12 +87,12 @@ fun SpoilerCover(
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                text = "Contains spoilers",
+                text = stringResource(R.string.ds_spoiler_contains),
                 style = KluvsTheme.typography.label,
                 color = KluvsTheme.colors.labelVariant,
             )
             Text(
-                text = "Tap to reveal",
+                text = stringResource(R.string.ds_spoiler_tap_to_reveal),
                 style = KluvsTheme.typography.caption,
                 color = KluvsTheme.colors.contentMuted,
             )
@@ -131,13 +133,13 @@ fun RevealedSpoiler(
                     modifier = Modifier.size(14.dp),
                 )
                 Text(
-                    text = "Spoilers".uppercase(),
+                    text = stringResource(R.string.ds_spoiler_label).uppercase(),
                     style = KluvsTheme.typography.eyebrow,
                     color = KluvsTheme.colors.contentMuted,
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = "Hide",
+                    text = stringResource(R.string.ds_spoiler_hide),
                     style = KluvsTheme.typography.label,
                     color = KluvsTheme.colors.labelVariant,
                     modifier = Modifier.clickable(role = Role.Button, onClick = onHide),
