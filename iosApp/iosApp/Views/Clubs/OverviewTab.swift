@@ -91,9 +91,9 @@ struct OverviewTab: View {
             if ownReading {
                 OwnProgressRow(
                     percent: ownProgress.map { Int($0.percent) },
-                    statusLabel: ownProgress?.label,
+                    statusLabel: ownProgress?.label.text,
                     onUpdateProgress: onUpdateProgress,
-                    leftLabel: "\(session.discussions.filter { $0.isPast }.count) of \(session.discussions.count) discussions",
+                    leftLabel: .localized("discussions_x_of_y", session.discussions.filter { $0.isPast }.count, session.discussions.count),
                     leftLabelEmphasized: true
                 )
             }
@@ -107,7 +107,7 @@ struct OverviewTab: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("ACTIVE SESSION")
+                        Text(String(localized: "active_session_eyebrow").uppercased())
                             .kluvsStyle(KluvsTheme.typography.eyebrow)
                             .foregroundColor(KluvsTheme.colors.accent)
 
@@ -133,12 +133,12 @@ struct OverviewTab: View {
             if !readingMembers.isEmpty {
                 HStack(spacing: 8) {
                     AvatarStack(members: readingMembers, size: 24)
-                    Text("\(readingParticipants.count) of \(totalMemberCount) reading")
+                    Text(String.localized("x_of_y_reading", readingParticipants.count, totalMemberCount))
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
             } else {
-                Text("No participants yet")
+                Text("no_participants_yet")
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }
@@ -147,7 +147,7 @@ struct OverviewTab: View {
 
             if canToggle {
                 OutlinedButton(
-                    text: ownReading ? "Opt out" : "Join this Read",
+                    text: String(localized: ownReading ? "opt_out" : "join_this_read"),
                     action: { onToggleParticipation(!ownReading) }
                 )
             }
@@ -156,8 +156,8 @@ struct OverviewTab: View {
 
     private var sessionOverflowMenu: some View {
         ActionMenu(items: [
-            ActionMenuItem(label: "Edit Session", action: onEditSession),
-            ActionMenuItem(label: "End Session", action: onEndSession, isDestructive: true),
+            ActionMenuItem(label: String(localized: "session_edit"), action: onEditSession),
+            ActionMenuItem(label: String(localized: "session_end"), action: onEndSession, isDestructive: true),
         ])
     }
 
@@ -165,14 +165,14 @@ struct OverviewTab: View {
 
     private var noActiveSessionState: some View {
         EmptyState(
-            heading: "No active session yet.",
-            body: "Start a session to begin reading together.",
+            heading: String(localized: "session_empty_heading"),
+            body: String(localized: "session_empty_body"),
             illustration: .noSession
         ) {
             if isAdminOrAbove {
                 // Primary, not Secondary like other EmptyState actions — starting a session
                 // is the single most important next step for a brand-new club.
-                PrimaryButton(text: "Start Session", action: onCreateSession)
+                PrimaryButton(text: String(localized: "start_session"), action: onCreateSession)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -183,13 +183,13 @@ struct OverviewTab: View {
     private func upNextTeaser(discussion: Shared.DiscussionTimelineItemInfo) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("UP NEXT")
+                Text(String(localized: "up_next_eyebrow").uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.accent)
                 Text(discussion.title)
                     .kluvsStyle(KluvsTheme.typography.title.medium)
                     .foregroundColor(KluvsTheme.colors.content)
-                Text(discussion.location)
+                Text(discussion.location ?? String(localized: "discussion_location_tbd"))
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }

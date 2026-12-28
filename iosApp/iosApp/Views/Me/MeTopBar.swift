@@ -12,10 +12,10 @@ struct MeTopBar: View {
     @Environment(\.safeAreaInsets) private var safeAreaInsets
 
     var body: some View {
-        TopAppBar(header: String(localized: "tab_me")) {
+        TopAppBar(header: String(localized: "me")) {
             ActionMenu(items: [
                 ActionMenuItem(label: String(localized: "reading_log"), action: onReadingLogClick),
-                ActionMenuItem(label: String(localized: "button_settings"), action: onSettingsClick)
+                ActionMenuItem(label: String(localized: "settings"), action: onSettingsClick)
             ])
         }
         .padding(.top, safeAreaInsets.top)

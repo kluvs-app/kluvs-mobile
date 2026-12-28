@@ -13,7 +13,7 @@ struct AuthSignupSheetModifier: ViewModifier {
         content
             .kluvsBottomSheet(
                 isPresented: $isPresented,
-                header: String(localized: "headline_check_your_inbox"),
+                header: String(localized: "check_your_inbox"),
                 onDismiss: onDismiss,
                 content: {
                     AuthSignupSheetSent(email: email)
@@ -33,7 +33,7 @@ private struct AuthSignupSheetSent: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 8) {
-            Text(String(localized: "label_signup_confirmation_sent_to"))
+            Text(String(localized: "signup_confirmation_sent_to"))
                 .kluvsStyle(KluvsTheme.typography.label)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
 
@@ -42,7 +42,7 @@ private struct AuthSignupSheetSent: View {
                 .fontWeight(.medium)
                 .foregroundColor(KluvsTheme.colors.content)
 
-            Text(String(localized: "text_signup_confirmation_body"))
+            Text(String(localized: "signup_confirmation_body"))
                 .kluvsStyle(KluvsTheme.typography.body.medium)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 .multilineTextAlignment(.center)

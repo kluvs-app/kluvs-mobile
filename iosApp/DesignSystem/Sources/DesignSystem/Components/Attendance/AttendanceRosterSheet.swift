@@ -38,11 +38,11 @@ private struct RosterRow: View {
             // component.attendance.roster-avatar: lg
             Avatar(name: attendee.name, avatarUrl: attendee.avatarUrl, size: 40, memberId: attendee.id, isOwn: attendee.isOwn)
             VStack(alignment: .leading, spacing: 0) {
-                Text(attendee.isOwn ? "\(attendee.name) (you)" : attendee.name)
+                Text(attendee.isOwn ? .ds("ds_attendance_name_you", attendee.name) : attendee.name)
                     .kluvsStyle(KluvsTheme.typography.label)
                     .foregroundColor(KluvsTheme.colors.content)
                 if let handle = attendee.handle {
-                    Text("@\(handle)")
+                    Text(verbatim: "@\(handle)")
                         .kluvsStyle(KluvsTheme.typography.finePrint)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -56,7 +56,7 @@ public extension View {
     /// itself, has no actions, and closes by dragging it down or tapping outside. Mirrors Android's
     /// `AttendanceRosterSheet`.
     func attendanceRosterSheet(isPresented: Binding<Bool>, attendees: [Attendee]) -> some View {
-        kluvsBottomSheet(isPresented: isPresented, header: "Attendance · \(attendees.count)") {
+        kluvsBottomSheet(isPresented: isPresented, header: .ds("ds_attendance_roster_title_x", attendees.count)) {
             // Hugs a short roster; a long one scrolls instead of growing past the screen.
             ViewThatFits(in: .vertical) {
                 AttendanceRoster(attendees: attendees)

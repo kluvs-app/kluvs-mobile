@@ -21,18 +21,18 @@ struct MembersTab: View {
 
     var body: some View {
         if members.isEmpty {
-            NoTabData(text: String(localized: "empty_no_members"))
+            NoTabData(text: String(localized: "no_members_in_club"))
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("\(members.count) members")
+                    Text(String.localized("members_x", members.count))
                         .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                     Spacer()
                     // The EmptyState below already carries its own "Invite Members" action, so
                     // this would just be a redundant second invite button.
                     if isAdminOrAbove && !showEmptyState {
-                        OutlinedButton(text: "+ Invite", action: onInviteMember)
+                        OutlinedButton(text: String(localized: "invite"), action: onInviteMember)
                     }
                 }
                 .padding(.bottom, 12)
@@ -41,12 +41,12 @@ struct MembersTab: View {
                     memberRows
                     if showEmptyState {
                         EmptyState(
-                            heading: "Just you, for now.",
-                            body: "Invite a few people and this club starts to feel like one.",
+                            heading: String(localized: "members_empty_heading"),
+                            body: String(localized: "members_empty_body"),
                             illustration: .emptyMembers,
                             inline: true
                         ) {
-                            SecondaryButton(text: "Invite Members", action: onInviteMember)
+                            SecondaryButton(text: String(localized: "invite_members"), action: onInviteMember)
                         }
                     }
                 }
@@ -102,12 +102,12 @@ private struct MemberListItem: View {
                         .kluvsStyle(KluvsTheme.typography.body.large)
                         .foregroundColor(KluvsTheme.colors.content)
                     if isSelf {
-                        Text("YOU")
+                        Text(String(localized: "you").uppercased())
                             .kluvsStyle(KluvsTheme.typography.eyebrow)
                             .foregroundColor(KluvsTheme.colors.accent)
                     }
                 }
-                Text("@\(member.handle)")
+                Text(verbatim: "@\(member.handle)")
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }
@@ -122,7 +122,7 @@ private struct MemberListItem: View {
                         // Modifier.size(32.dp).padding(8.dp) (fixed outer box, smaller visible icon).
                         Icon(
                             type: isReading ? .reading : .readingOff,
-                            contentDescription: isReading ? "Reading" : "Skipping",
+                            contentDescription: String(localized: isReading ? "member_reading" : "member_skipping"),
                             tint: isReading ? KluvsTheme.colors.accent : KluvsTheme.colors.contentMuted
                         )
                         .frame(width: 16, height: 16)
@@ -132,13 +132,13 @@ private struct MemberListItem: View {
                         ActionMenu(items: {
                             var items: [ActionMenuItem] = []
                             if showAdminActions {
-                                items.append(ActionMenuItem(label: "Change Role", action: onChangeRole))
+                                items.append(ActionMenuItem(label: String(localized: "member_change_role"), action: onChangeRole))
                             }
                             if showTransferOwnership {
-                                items.append(ActionMenuItem(label: "Make Owner", action: onTransferOwnership))
+                                items.append(ActionMenuItem(label: String(localized: "member_make_owner"), action: onTransferOwnership))
                             }
                             if showRemove {
-                                items.append(ActionMenuItem(label: "Remove", action: onRemove, isDestructive: true))
+                                items.append(ActionMenuItem(label: String(localized: "button_remove"), action: onRemove, isDestructive: true))
                             }
                             return items
                         }())

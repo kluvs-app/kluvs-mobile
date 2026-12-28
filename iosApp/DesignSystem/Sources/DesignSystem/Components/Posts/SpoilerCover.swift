@@ -23,10 +23,10 @@ public struct SpoilerCover: View {
                 Icon(type: .visibilityOff, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
                     .frame(width: coverIconSize, height: coverIconSize)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Contains spoilers")
+                    Text(String.ds("ds_spoiler_contains"))
                         .kluvsStyle(KluvsTheme.typography.label)
                         .foregroundColor(KluvsTheme.colors.labelVariant)
-                    Text("Tap to reveal")
+                    Text(String.ds("ds_spoiler_tap_to_reveal"))
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -43,7 +43,7 @@ public struct SpoilerCover: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Contains spoilers. Tap to reveal")
+        .accessibilityLabel(String.ds("ds_spoiler_cover_description"))
     }
 }
 
@@ -68,12 +68,12 @@ public struct RevealedSpoiler<Content: View>: View {
                 HStack(spacing: 6) {
                     Icon(type: .visibility, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
                         .frame(width: 14, height: 14)
-                    Text("Spoilers".uppercased())
+                    Text(String.ds("ds_spoiler_label").uppercased())
                         .kluvsStyle(KluvsTheme.typography.eyebrow)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                     Spacer(minLength: 0)
                     Button(action: onHide) {
-                        Text("Hide")
+                        Text(String.ds("ds_spoiler_hide"))
                             .kluvsStyle(KluvsTheme.typography.label)
                             .foregroundColor(KluvsTheme.colors.labelVariant)
                     }

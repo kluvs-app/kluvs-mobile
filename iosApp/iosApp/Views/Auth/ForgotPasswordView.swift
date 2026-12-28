@@ -21,11 +21,11 @@ struct ForgotPasswordView: View {
                 VStack(spacing: 16) {
                     AuthMasthead(
                         voicePhrase: viewModel.isEmailSent
-                            ? String(localized: "headline_check_your_inbox")
-                            : String(localized: "headline_forgot_it"),
+                            ? String(localized: "check_your_inbox")
+                            : String(localized: "forgot_it"),
                         subhead: viewModel.isEmailSent
                             ? nil
-                            : String(localized: "hint_reset_password_subhead")
+                            : String(localized: "reset_password_subhead")
                     )
 
                     Spacer().frame(height: 12)
@@ -34,13 +34,13 @@ struct ForgotPasswordView: View {
                         ResetLinkSentCard(email: viewModel.emailField)
 
                         TextButton(
-                            text: String(localized: "button_back_to_sign_in"),
+                            text: String(localized: "back_to_sign_in"),
                             action: { viewModel.onBackClicked() },
                             emphasized: true
                         )
                     } else {
                         InputField(
-                            label: String(localized: "label_email"),
+                            label: String(localized: "email"),
                             value: Binding(
                                 get: { viewModel.emailField },
                                 set: { viewModel.onEmailFieldChanged($0) }
@@ -54,8 +54,8 @@ struct ForgotPasswordView: View {
 
                         PrimaryButton(
                             text: viewModel.isLoading
-                                ? String(localized: "button_sending")
-                                : String(localized: "button_send_reset_link"),
+                                ? String(localized: "sending")
+                                : String(localized: "send_reset_link"),
                             action: { viewModel.onSendResetLink() },
                             enabled: !viewModel.isLoading,
                             fillWidth: true
@@ -77,7 +77,7 @@ private struct ResetLinkSentCard: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 8) {
-            Text(String(localized: "label_reset_link_sent_to"))
+            Text(String(localized: "reset_link_sent_to"))
                 .kluvsStyle(KluvsTheme.typography.label)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
 
@@ -86,7 +86,7 @@ private struct ResetLinkSentCard: View {
                 .fontWeight(.medium)
                 .foregroundColor(KluvsTheme.colors.content)
 
-            Text(String(localized: "text_reset_link_sent_body"))
+            Text(String(localized: "reset_link_sent_body"))
                 .kluvsStyle(KluvsTheme.typography.body.medium)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 .multilineTextAlignment(.center)

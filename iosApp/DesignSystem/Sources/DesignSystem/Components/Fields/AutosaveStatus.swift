@@ -13,9 +13,9 @@ public struct AutosaveStatusLine: View {
     private var text: String? {
         switch status {
         case .idle: nil
-        case .saving: "Saving…"
-        case .saved(let age): "Saved · \(age)"
-        case .failed: "Couldn't save. Trying again…"
+        case .saving: .ds("ds_autosave_saving")
+        case .saved(let age): .ds("ds_autosave_saved_x", age)
+        case .failed: .ds("ds_autosave_failed")
         }
     }
 

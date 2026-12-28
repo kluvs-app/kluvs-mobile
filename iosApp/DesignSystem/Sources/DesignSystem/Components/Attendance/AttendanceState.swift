@@ -46,9 +46,9 @@ extension AttendanceOption {
     /// A roster group's heading.
     var groupLabel: String {
         switch self {
-        case .yes: "Going"
-        case .maybe: "Maybe"
-        case .no: "Not going"
+        case .yes: .ds("ds_attendance_group_going")
+        case .maybe: .ds("ds_attendance_group_maybe")
+        case .no: .ds("ds_attendance_group_not_going")
         }
     }
 }

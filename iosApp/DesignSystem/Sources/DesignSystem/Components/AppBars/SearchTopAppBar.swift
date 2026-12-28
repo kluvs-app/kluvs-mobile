@@ -30,7 +30,7 @@ public struct SearchTopAppBar<Action: View>: View {
         title: String? = nil,
         onNavigateBack: (() -> Void)? = nil,
         isSearchLoading: Bool = false,
-        searchPlaceholder: String = "Search",
+        searchPlaceholder: String? = nil,
         @ViewBuilder action: @escaping () -> Action = { EmptyView() }
     ) {
         self.header = header
@@ -39,7 +39,7 @@ public struct SearchTopAppBar<Action: View>: View {
         self.title = title
         self.onNavigateBack = onNavigateBack
         self.isSearchLoading = isSearchLoading
-        self.searchPlaceholder = searchPlaceholder
+        self.searchPlaceholder = searchPlaceholder ?? .ds("ds_search")
         self.action = action
     }
 
@@ -66,7 +66,7 @@ public struct SearchTopAppBar<Action: View>: View {
         Group {
             if isSearchActive {
                 HStack {
-                    IconButton(type: .back, contentDescription: "Close search", action: { setSearchActive(false) }, tint: KluvsTheme.colors.content)
+                    IconButton(type: .back, contentDescription: .ds("ds_search_close"), action: { setSearchActive(false) }, tint: KluvsTheme.colors.content)
                     SearchField(value: $searchQuery, placeholder: searchPlaceholder, isLoading: isSearchLoading, focus: $isSearchFieldFocused)
                 }
                 .padding(.horizontal, 8)
@@ -80,7 +80,7 @@ public struct SearchTopAppBar<Action: View>: View {
                 TopAppBar(header: header, title: title, onNavigateBack: onNavigateBack) {
                     Group {
                         action()
-                        OutlinedIconButton(type: .search, contentDescription: "Search", action: { setSearchActive(true) })
+                        OutlinedIconButton(type: .search, contentDescription: .ds("ds_search"), action: { setSearchActive(true) })
                     }
                 }
                 .transition(.opacity)

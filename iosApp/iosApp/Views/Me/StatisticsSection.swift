@@ -18,17 +18,17 @@ struct StatisticsSection: View {
         HStack(spacing: 0) {
             StatColumn(
                 value: "\(statistics.clubsCount)",
-                label: String(localized: "stat_number_of_clubs")
+                label: String(localized: "no_of_clubs")
             )
             statDivider
             StatColumn(
                 value: "\(statistics.booksRead)",
-                label: String(localized: "stat_books_read")
+                label: String(localized: "books_read")
             )
             statDivider
             StatColumn(
-                value: (joinDate?.isEmpty == false ? joinDate! : String(localized: "label_not_available")),
-                label: String(localized: "stat_since")
+                value: (joinDate?.isEmpty == false ? joinDate! : String(localized: "na")),
+                label: String(localized: "since")
             )
         }
     }

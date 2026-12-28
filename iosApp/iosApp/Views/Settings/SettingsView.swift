@@ -153,7 +153,7 @@ struct SettingsView: View {
                     icon: .signOut,
                     fillWidth: true
                 )
-                Text(String(format: NSLocalizedString("version_x", comment: ""), appVersion))
+                Text(String.localized("version_x", appVersion))
                     .kluvsStyle(KluvsTheme.typography.mono)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                     .frame(maxWidth: .infinity, alignment: .trailing)

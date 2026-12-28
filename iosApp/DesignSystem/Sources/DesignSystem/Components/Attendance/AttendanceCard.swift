@@ -33,13 +33,13 @@ public struct AttendanceCard: View {
         VStack(spacing: 0) {
             HStack {
                 if isPast {
-                    Text(selected != nil ? "You said you'd go" : "You didn't answer")
+                    Text(String.ds(selected != nil ? "ds_attendance_past_answered" : "ds_attendance_past_unanswered"))
                         .kluvsStyle(KluvsTheme.typography.label)
                         .foregroundColor(KluvsTheme.colors.content)
                     Spacer()
                     if let selected { AttendanceStatusChip(option: selected) }
                 } else {
-                    Text("Are you going?")
+                    Text(String.ds("ds_attendance_question"))
                         .kluvsStyle(KluvsTheme.typography.label)
                         .foregroundColor(KluvsTheme.colors.content)
                     Spacer()
@@ -51,7 +51,7 @@ public struct AttendanceCard: View {
             Rectangle().fill(KluvsTheme.colors.divider).frame(height: 1)
 
             if attendees.isEmpty {
-                Text(isPast ? "Nobody answered." : "Be the first to answer.")
+                Text(String.ds(isPast ? "ds_attendance_nobody_answered" : "ds_attendance_be_first"))
                     .kluvsStyle(KluvsTheme.typography.caption, feature: true)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,7 +67,7 @@ public struct AttendanceCard: View {
                             .kluvsStyle(KluvsTheme.typography.caption)
                             .foregroundColor(KluvsTheme.colors.contentMuted)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Icon(type: .chevronRight, contentDescription: "See who's coming", tint: KluvsTheme.colors.contentMuted)
+                        Icon(type: .chevronRight, contentDescription: .ds("ds_attendance_open_roster"), tint: KluvsTheme.colors.contentMuted)
                             .frame(width: 14, height: 14)
                     }
                     .padding(16)
@@ -86,16 +86,16 @@ public struct AttendanceCard: View {
         let going = attendees.filter { $0.option == .yes }.count
         let maybe = attendees.filter { $0.option == .maybe }.count
         let notGoing = attendees.filter { $0.option == .no }.count
-        let rest = [
-            maybe > 0 ? "\(maybe) maybe" : nil,
-            notGoing > 0 ? (isPast ? "\(notGoing) said no" : "\(notGoing) not going") : nil
+        let rest: String = [
+            maybe > 0 ? .ds("ds_attendance_count_maybe", maybe) : nil,
+            notGoing > 0 ? .ds(isPast ? "ds_attendance_count_said_no" : "ds_attendance_count_not_going", notGoing) : nil
         ].compactMap { $0 }.joined(separator: " · ")
 
         guard going > 0 else { return Text(rest) }
-        let goingText = Text(isPast ? "\(going) said yes" : "\(going) going")
+        let goingText = Text(String.ds(isPast ? "ds_attendance_count_said_yes" : "ds_attendance_count_going", going))
             .fontWeight(.medium)
             .foregroundColor(KluvsTheme.colors.labelVariant)
-        return rest.isEmpty ? goingText : goingText + Text(" · \(rest)")
+        return rest.isEmpty ? goingText : goingText + Text(verbatim: " · \(rest)")
     }
 }
 
@@ -106,9 +106,9 @@ private struct AttendanceStatusChip: View {
     var body: some View {
         Text({
             switch option {
-            case .yes: "Yes"
-            case .maybe: "Maybe"
-            case .no: "No"
+            case .yes: String.ds("ds_attendance_yes")
+            case .maybe: String.ds("ds_attendance_maybe")
+            case .no: String.ds("ds_attendance_no")
             }
         }())
         .kluvsStyle(KluvsTheme.typography.label)

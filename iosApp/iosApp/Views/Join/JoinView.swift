@@ -25,15 +25,15 @@ struct JoinView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            TopAppBar(header: "Join a Club", onNavigateBack: { viewModel.onBackClicked() })
+            TopAppBar(header: String(localized: "join_title"), onNavigateBack: { viewModel.onBackClicked() })
 
             if viewModel.invitation is Shared.InvitationStatus.Invalid {
                 EmptyState(
-                    heading: "This invite doesn't open.",
-                    body: "It may have expired or been used up. Ask the club for a fresh link.",
+                    heading: String(localized: "join_invalid_heading"),
+                    body: String(localized: "join_invalid_body"),
                     illustration: .inviteInvalid
                 ) {
-                    SecondaryButton(text: "Try another code", action: { viewModel.onTryAnotherCode() })
+                    SecondaryButton(text: String(localized: "join_try_another_code"), action: { viewModel.onTryAnotherCode() })
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -54,14 +54,14 @@ struct JoinView: View {
             VStack(alignment: .leading, spacing: 0) {
                 if viewModel.showsCodeField {
                     InputField(
-                        label: "Invite code",
+                        label: String(localized: "join_code_label"),
                         value: Binding(
                             get: { viewModel.codeInput },
                             set: { viewModel.onCodeChanged($0) }
                         ),
                         error: viewModel.codeError,
-                        helperText: "Your invite link works too. We'll show you the club before you join.",
-                        placeholder: "Paste a link or code",
+                        helperText: String(localized: "join_code_hint"),
+                        placeholder: String(localized: "join_code_placeholder"),
                         enabled: viewModel.isCodeFieldEnabled,
                         keyboardType: .URL
                     )
@@ -81,7 +81,7 @@ struct JoinView: View {
 
             if viewModel.showsJoin {
                 PrimaryButton(
-                    text: viewModel.joinLabel,
+                    text: String(localized: viewModel.isJoining ? "join_in_progress" : "join_action"),
                     action: { viewModel.onJoinClicked() },
                     enabled: viewModel.canJoin,
                     fillWidth: true
@@ -114,8 +114,8 @@ struct JoinView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case is Shared.InvitationStatus.CouldNotLoad:
             EmptyState(
-                heading: "Can't reach the club.",
-                body: "Check your connection and try again.",
+                heading: String(localized: "join_unreachable_heading"),
+                body: String(localized: "join_unreachable_body"),
                 illustration: .connectionError,
                 inline: true
             ) {
@@ -143,7 +143,7 @@ private struct CodeLine: View {
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            TextButton(text: "Change", action: onChange)
+            TextButton(text: String(localized: "button_change"), action: onChange)
         }
         .frame(height: 40)
     }
@@ -157,7 +157,7 @@ private struct InvitationView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Text("You're invited to".uppercased())
+            Text(String(localized: "join_invited_to").uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
 
@@ -170,7 +170,7 @@ private struct InvitationView: View {
             FillAvatarStack(initials: preview.memberInitials, total: Int(preview.memberCount))
                 .padding(.top, nameToMembers)
 
-            Text(invitation.countLine)
+            Text(preview.countLine)
                 .kluvsStyle(KluvsTheme.typography.caption)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 .padding(.top, membersToCount)
@@ -185,7 +185,7 @@ private struct InvitationView: View {
 /// The Now reading Standard Card, or "Between books" when the club has no current read.
 private struct NowReadingCard: View {
     let book: Shared.InviteBook?
-    let nextDiscussion: Shared.NextDiscussionText?
+    let nextDiscussion: Shared.NextDiscussionInfo?
 
     @Environment(\.colorScheme) private var colorScheme
 
@@ -199,10 +199,10 @@ private struct NowReadingCard: View {
                 }
             } else {
                 VStack(spacing: 4) {
-                    Text("Between books")
+                    Text("join_between_books_heading")
                         .kluvsStyle(KluvsTheme.typography.title.medium, feature: true)
                         .foregroundColor(KluvsTheme.colors.content)
-                    Text("They're picking what to read next.")
+                    Text("join_between_books_body")
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -224,7 +224,7 @@ private struct NowReadingCard: View {
 
     private func bookInfo(_ book: Shared.InviteBook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("Now reading".uppercased())
+            Text(String(localized: "join_now_reading").uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
 
@@ -250,10 +250,10 @@ private struct NowReadingCard: View {
                         .frame(width: 16, height: 16)
                         .padding(.top, 1)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(nextDiscussion.dateTime)
+                        Text(nextDiscussion.whenText)
                             .kluvsStyle(KluvsTheme.typography.label)
                             .foregroundColor(KluvsTheme.colors.content)
-                        Text(nextDiscussion.hint)
+                        Text(nextDiscussion.hintText)
                             .kluvsStyle(KluvsTheme.typography.caption)
                             .foregroundColor(KluvsTheme.colors.contentMuted)
                     }
@@ -270,7 +270,7 @@ private struct NowReadingCard: View {
 private func previewInvitation(
     memberCount: Int32 = 42,
     book: Shared.InviteBook? = Shared.InviteBook(title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", imageUrl: nil),
-    nextDiscussion: Shared.NextDiscussionText? = Shared.NextDiscussionText(dateTime: "Tomorrow at 7:00 PM", hint: "Next discussion")
+    nextDiscussion: Shared.NextDiscussionInfo? = Shared.NextDiscussionInfo(daysAway: 1, time: "7:00 PM", dateTime: "January 5, 2027 at 7:00 PM")
 ) -> Shared.InvitationStatus.Loaded {
     let initials = ["MR", "DO", "AS", "BC", "CD", "DP", "EF", "GH", "IJ", "KL", "MN", "OP", "QR", "ST"]
     let preview = Shared.InvitePreview(

@@ -58,7 +58,7 @@ private struct OverflowChip: View {
     let font: Font
 
     var body: some View {
-        Text("+\(extra)")
+        Text(verbatim: "+\(extra)")
             .font(font)
             .lineLimit(1)
             .foregroundColor(KluvsTheme.colors.onAvatarOverflow)
@@ -106,7 +106,7 @@ public struct FillAvatarStack: View {
         }
         .frame(height: fillAvatarSize)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(total == 1 ? "1 member" : "\(total) members")
+        .accessibilityLabel(String.ds("ds_avatar_stack_members_x", total))
     }
 
     /// How many avatars show and the `+N` (0 for no chip) for a row `width` wide.

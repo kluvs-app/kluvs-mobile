@@ -63,13 +63,13 @@ public struct BottomSheetFooter: View {
         actionLabel: String,
         onAction: @escaping () -> Void,
         onCancel: @escaping () -> Void,
-        cancelLabel: String = "Cancel",
+        cancelLabel: String? = nil,
         actionEnabled: Bool = true
     ) {
         self.actionLabel = actionLabel
         self.onAction = onAction
         self.onCancel = onCancel
-        self.cancelLabel = cancelLabel
+        self.cancelLabel = cancelLabel ?? .ds("ds_action_cancel")
         self.actionEnabled = actionEnabled
     }
 

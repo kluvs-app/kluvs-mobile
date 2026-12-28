@@ -30,7 +30,7 @@ public struct ComposerTrigger: View {
                 }
                 Group {
                     if draftLine.isEmpty {
-                        Text("Share a thought about this discussion…")
+                        Text(String.ds("ds_post_composer_prompt"))
                     } else {
                         Text(draftLine)
                     }

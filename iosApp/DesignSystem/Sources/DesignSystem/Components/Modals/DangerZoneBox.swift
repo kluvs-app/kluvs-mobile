@@ -17,7 +17,7 @@ public struct DangerZoneBox: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("DANGER ZONE")
+            Text(String.ds("ds_danger_zone").uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
             SecondaryButton(text: actionLabel, action: onActionTap, buttonColor: KluvsTheme.colors.danger)

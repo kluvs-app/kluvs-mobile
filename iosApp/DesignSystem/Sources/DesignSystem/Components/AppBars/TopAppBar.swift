@@ -43,7 +43,7 @@ public struct TopAppBar<Action: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
                 if let onNavigateBack {
-                    IconButton(type: .back, contentDescription: "Back", action: onNavigateBack, tint: KluvsTheme.colors.contentMuted)
+                    IconButton(type: .back, contentDescription: .ds("ds_app_bar_back"), action: onNavigateBack, tint: KluvsTheme.colors.contentMuted)
                 }
                 Text(header.uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)

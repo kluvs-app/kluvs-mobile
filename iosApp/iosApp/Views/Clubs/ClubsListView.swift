@@ -42,7 +42,7 @@ struct ClubsFAB: View {
 
     var body: some View {
         Button(action: action) {
-            Icon(type: .add, contentDescription: "New club", tint: KluvsTheme.colors.onAccent)
+            Icon(type: .add, contentDescription: String(localized: "clubs_new_club"), tint: KluvsTheme.colors.onAccent)
                 .frame(width: 24, height: 24)
                 .frame(width: 56, height: 56)
                 .background(KluvsTheme.colors.accent)
