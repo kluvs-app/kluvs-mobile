@@ -21,7 +21,6 @@ use `kotlinx-datetime`.
 | `ReadingProgress`, `ReadingLog` | Reading progress and history |
 | `DiscussionNote`, `AttendanceRoster`, `AttendanceStatus` | Discussion notes and attendance |
 | `ClubPreview` | Invite-link preview of a club |
-| `Server` | Discord server |
 | `AppError`, `UserFacingException` | Error vocabulary shown to the UI |
 
 ## Dependencies

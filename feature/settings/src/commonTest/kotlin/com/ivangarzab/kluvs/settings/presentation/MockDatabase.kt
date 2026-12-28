@@ -11,7 +11,6 @@ import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
 import com.ivangarzab.kluvs.database.dao.MemberDao
 import com.ivangarzab.kluvs.database.dao.ProgressDao
-import com.ivangarzab.kluvs.database.dao.ServerDao
 import com.ivangarzab.kluvs.database.dao.SessionDao
 import com.ivangarzab.kluvs.database.dao.ShelfDao
 import dev.mokkery.MockMode
@@ -26,7 +25,6 @@ import dev.mokkery.mock
 internal fun mockDatabaseForSignOut(): KluvsDatabase {
     val database = mock<KluvsDatabase>()
     every { database.clubDao() } returns mock<ClubDao>(MockMode.autoUnit)
-    every { database.serverDao() } returns mock<ServerDao>(MockMode.autoUnit)
     every { database.memberDao() } returns mock<MemberDao>(MockMode.autoUnit)
     every { database.sessionDao() } returns mock<SessionDao>(MockMode.autoUnit)
     every { database.bookDao() } returns mock<BookDao>(MockMode.autoUnit)

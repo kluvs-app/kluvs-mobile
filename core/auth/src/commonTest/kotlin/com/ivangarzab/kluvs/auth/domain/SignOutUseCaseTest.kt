@@ -11,7 +11,6 @@ import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
 import com.ivangarzab.kluvs.database.dao.MemberDao
 import com.ivangarzab.kluvs.database.dao.ProgressDao
-import com.ivangarzab.kluvs.database.dao.ServerDao
 import com.ivangarzab.kluvs.database.dao.SessionDao
 import com.ivangarzab.kluvs.database.dao.ShelfDao
 import dev.mokkery.MockMode
@@ -42,7 +41,6 @@ class SignOutUseCaseTest {
 
         // Set up mock DAOs that SignOutUseCase will call
         clubDao = mock<ClubDao>()
-        val serverDao = mock<ServerDao>()
         val memberDao = mock<MemberDao>()
         val sessionDao = mock<SessionDao>()
         val bookDao = mock<BookDao>()
@@ -57,7 +55,6 @@ class SignOutUseCaseTest {
 
         database = mock<KluvsDatabase>()
         every { database.clubDao() } returns clubDao
-        every { database.serverDao() } returns serverDao
         every { database.memberDao() } returns memberDao
         every { database.sessionDao() } returns sessionDao
         every { database.bookDao() } returns bookDao
@@ -72,7 +69,6 @@ class SignOutUseCaseTest {
 
         // Mock the suspend delete methods to return Unit
         everySuspend { clubDao.deleteAll() } returns Unit
-        everySuspend { serverDao.deleteAll() } returns Unit
         everySuspend { memberDao.deleteAll() } returns Unit
         everySuspend { memberDao.deleteAllCrossRefs() } returns Unit
         everySuspend { sessionDao.deleteAll() } returns Unit

@@ -5,7 +5,6 @@ import com.ivangarzab.kluvs.api.models.ClubDetailDto
 import com.ivangarzab.kluvs.api.models.ClubDto
 import com.ivangarzab.kluvs.api.models.ClubMemberDto
 import com.ivangarzab.kluvs.api.models.MemberClubEntryDto
-import com.ivangarzab.kluvs.api.models.ServerClubSummaryDto
 import com.ivangarzab.kluvs.api.models.SessionDto
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.Role
@@ -204,51 +203,6 @@ class ClubMappersTest {
     }
 
     @Test
-    fun `ServerClubSummaryDto toDomain maps basic fields`() {
-        // Given: A club embedded in a single-server response, with member_count/latest_session
-        val dto = ServerClubSummaryDto(
-            id = "club-1",
-            name = "Server Club",
-            discordChannel = "123456789",
-            memberCount = 10,
-            latestSession = com.ivangarzab.kluvs.api.models.ServerClubLatestSessionDto(
-                id = "session-1",
-                dueDate = "2024-12-31"
-            )
-        )
-
-        // When: Mapping to domain
-        val domain = dto.toDomain()
-
-        // Then: Basic fields are mapped; activeSession is null (latest_session has no book id)
-        assertEquals("club-1", domain.id)
-        assertEquals("Server Club", domain.name)
-        assertEquals("123456789", domain.discordChannel)
-        assertNull(domain.activeSession)
-        assertNull(domain.members)
-        assertNull(domain.pastSessions)
-        assertTrue(domain.shameList.isEmpty())
-    }
-
-    @Test
-    fun `ServerClubSummaryDto toDomain handles null latest session`() {
-        // Given: A club without a latest session
-        val dto = ServerClubSummaryDto(
-            id = "club-2",
-            name = "Empty Club",
-            memberCount = 0,
-            latestSession = null
-        )
-
-        // When: Mapping to domain
-        val domain = dto.toDomain()
-
-        // Then: No active session
-        assertEquals("club-2", domain.id)
-        assertNull(domain.activeSession)
-    }
-
-    @Test
     fun `ClubDto with foundedDate maps to LocalDate`() {
         // Given: A ClubDto with foundedDate
         val dto = ClubDto(
@@ -285,26 +239,5 @@ class ClubMappersTest {
 
         // Then: foundedDate is null
         assertNull(domain.foundedDate)
-    }
-
-    @Test
-    fun `ServerClubSummaryDto with foundedDate maps to LocalDate`() {
-        // Given: A club embedded in a single-server response, with foundedDate
-        val dto = ServerClubSummaryDto(
-            id = "club-1",
-            name = "Server Club",
-            foundedDate = "2023-12-25",
-            memberCount = 5,
-            latestSession = null
-        )
-
-        // When: Mapping to domain
-        val domain = dto.toDomain()
-
-        // Then: foundedDate is parsed correctly
-        assertNotNull(domain.foundedDate)
-        assertEquals(2023, domain.foundedDate?.year)
-        assertEquals(12, domain.foundedDate?.monthNumber)
-        assertEquals(25, domain.foundedDate?.dayOfMonth)
     }
 }
