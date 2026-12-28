@@ -11,7 +11,6 @@ import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
 import com.ivangarzab.kluvs.database.dao.MemberDao
 import com.ivangarzab.kluvs.database.dao.ProgressDao
-import com.ivangarzab.kluvs.database.dao.ServerDao
 import com.ivangarzab.kluvs.database.dao.SessionDao
 import com.ivangarzab.kluvs.database.dao.ShelfDao
 import com.ivangarzab.kluvs.database.entities.BookEntity
@@ -19,7 +18,6 @@ import com.ivangarzab.kluvs.database.entities.ClubEntity
 import com.ivangarzab.kluvs.database.entities.ClubMemberCrossRef
 import com.ivangarzab.kluvs.database.entities.DiscussionEntity
 import com.ivangarzab.kluvs.database.entities.MemberEntity
-import com.ivangarzab.kluvs.database.entities.ServerEntity
 import com.ivangarzab.kluvs.database.entities.SessionEntity
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
@@ -48,7 +46,6 @@ class DatabaseMockFixture {
     val bookDao: BookDao = mock<BookDao>()
     val bookEnrichmentDao: BookEnrichmentDao = mock<BookEnrichmentDao>()
     val discussionDao: DiscussionDao = mock<DiscussionDao>()
-    val serverDao: ServerDao = mock<ServerDao>()
     val shelfDao: ShelfDao = mock<ShelfDao>()
     val likeDao: LikeDao = mock<LikeDao>()
     val progressDao: ProgressDao = mock<ProgressDao>()
@@ -63,7 +60,6 @@ class DatabaseMockFixture {
         every { db.bookDao() } returns bookDao
         every { db.bookEnrichmentDao() } returns bookEnrichmentDao
         every { db.discussionDao() } returns discussionDao
-        every { db.serverDao() } returns serverDao
         every { db.shelfDao() } returns shelfDao
         every { db.likeDao() } returns likeDao
         every { db.progressDao() } returns progressDao
@@ -114,10 +110,6 @@ class DatabaseMockFixture {
         everySuspend { discussionDao.deleteDiscussionsForSession(any()) } returns Unit
         everySuspend { discussionDao.deleteDiscussionById(any()) } returns Unit
 
-        everySuspend { serverDao.insertServer(any()) } returns Unit
-        everySuspend { serverDao.deleteServer(any()) } returns Unit
-        everySuspend { serverDao.deleteAll() } returns Unit
-
         everySuspend { shelfDao.insertShelfEntry(any()) } returns Unit
         everySuspend { shelfDao.insertShelfEntries(any()) } returns Unit
         everySuspend { shelfDao.deleteShelfEntry(any()) } returns Unit
@@ -166,8 +158,6 @@ class DatabaseMockFixture {
         everySuspend { sessionDao.getSessionMembers(any()) } returns emptyList()
         everySuspend { bookDao.getBook(any()) } returns null
         everySuspend { bookDao.getAllBooks() } returns emptyList()
-        everySuspend { serverDao.getServer(any()) } returns null
-        everySuspend { serverDao.getAllServers() } returns emptyList()
         everySuspend { discussionDao.getDiscussionsForSession(any()) } returns emptyList()
         everySuspend { discussionDao.getDiscussion(any()) } returns null
         everySuspend { memberDao.getClubMemberCrossRefsForMember(any()) } returns emptyList()

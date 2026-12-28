@@ -24,7 +24,6 @@ class SignOutUseCase(
     private suspend fun clearLocalData() {
         Bark.v("Clearing local database on sign out")
         database.clubDao().deleteAll()
-        database.serverDao().deleteAll()
         database.memberDao().deleteAll()
         database.memberDao().deleteAllCrossRefs()
         database.sessionDao().deleteAll()

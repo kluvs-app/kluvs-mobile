@@ -10,12 +10,6 @@ import kotlin.time.Duration.Companion.minutes
  */
 object CacheTTL {
     /**
-     * Server data TTL: 7 days
-     * Servers rarely change (name, icon, member count)
-     */
-    val SERVER: Duration = 7.days
-
-    /**
      * Club data TTL: 15 minutes
      * Clubs embed dynamic nested data (activeSession, members) that changes often,
      * so this can't be as long-lived as the club's own static fields would allow.
