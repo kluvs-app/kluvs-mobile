@@ -188,20 +188,6 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun `validateAndSignIn with short password shows error`() {
-        // Given
-        viewModel.onEmailFieldChanged("test@example.com")
-        viewModel.onPasswordFieldChanged("12345") // Only 5 characters
-
-        // When
-        viewModel.validateAndSignIn()
-
-        // Then
-        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
-    }
-
-    @Test
     fun `validateAndSignIn with valid credentials calls repository`() = runTest {
         // Given
         val user = User("user-id", "test@example.com", "Test User", null, AuthProvider.EMAIL)
@@ -276,7 +262,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertEquals("Password must be at least 8 characters", viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -477,7 +463,7 @@ class AuthViewModelTest {
 
         // Then
         assertEquals("Please enter a valid email", viewModel.state.value.emailError)
-        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertEquals("Password must be at least 8 characters", viewModel.state.value.passwordError)
         assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
     }
 

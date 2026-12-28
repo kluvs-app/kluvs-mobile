@@ -16,6 +16,8 @@ data class CredentialErrors(
  * sign up (email + password + confirmation) and password reset (email only).
  *
  * Pass only the fields the form has; a null [password] or [confirmPassword] skips that check.
+ * The minimum length applies only when a password is being set (sign up), so that sign in still
+ * accepts an older, shorter password.
  */
 class ValidateCredentialsUseCase {
 
@@ -32,7 +34,7 @@ class ValidateCredentialsUseCase {
         password = password?.let {
             when {
                 it.isBlank() -> "Password is required"
-                it.length < MIN_PASSWORD_LENGTH -> "Password must be at least $MIN_PASSWORD_LENGTH characters"
+                confirmPassword != null && it.length < MIN_PASSWORD_LENGTH -> "Password must be at least $MIN_PASSWORD_LENGTH characters"
                 else -> null
             }
         },
@@ -43,6 +45,6 @@ class ValidateCredentialsUseCase {
 
     private companion object {
         val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
-        const val MIN_PASSWORD_LENGTH = 6
+        const val MIN_PASSWORD_LENGTH = 8
     }
 }

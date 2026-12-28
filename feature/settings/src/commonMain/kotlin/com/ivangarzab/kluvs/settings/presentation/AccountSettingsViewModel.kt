@@ -159,7 +159,7 @@ class AccountSettingsViewModel(
 
         val newPasswordError = when {
             form.newPassword.isBlank() -> "Password is required"
-            form.newPassword.length < 6 -> "Password must be at least 6 characters"
+            form.newPassword.length < 8 -> "Password must be at least 8 characters"
             else -> null
         }
         val confirmPasswordError = when {
