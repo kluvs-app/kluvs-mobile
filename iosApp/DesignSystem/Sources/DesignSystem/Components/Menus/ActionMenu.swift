@@ -31,15 +31,10 @@ public struct ActionMenu: View {
     var icon: IconType
     var contentDescription: String?
 
-    public init(items: [ActionMenuItem], icon: IconType = .more, contentDescription: String?) {
+    public init(items: [ActionMenuItem], icon: IconType = .more, contentDescription: String? = .ds("ds_menu_more_options")) {
         self.items = items
         self.icon = icon
         self.contentDescription = contentDescription
-    }
-
-    /// A menu described as "More options".
-    public init(items: [ActionMenuItem], icon: IconType = .more) {
-        self.init(items: items, icon: icon, contentDescription: .ds("ds_menu_more_options"))
     }
 
     public var body: some View {

@@ -30,7 +30,7 @@ public struct SearchTopAppBar<Action: View>: View {
         title: String? = nil,
         onNavigateBack: (() -> Void)? = nil,
         isSearchLoading: Bool = false,
-        searchPlaceholder: String? = nil,
+        searchPlaceholder: String = .ds("ds_search"),
         @ViewBuilder action: @escaping () -> Action = { EmptyView() }
     ) {
         self.header = header
@@ -39,7 +39,7 @@ public struct SearchTopAppBar<Action: View>: View {
         self.title = title
         self.onNavigateBack = onNavigateBack
         self.isSearchLoading = isSearchLoading
-        self.searchPlaceholder = searchPlaceholder ?? .ds("ds_search")
+        self.searchPlaceholder = searchPlaceholder
         self.action = action
     }
 

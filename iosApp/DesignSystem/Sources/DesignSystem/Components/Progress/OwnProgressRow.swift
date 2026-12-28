@@ -25,13 +25,13 @@ public struct OwnProgressRow: View {
         percent: Int?,
         statusLabel: String?,
         onUpdateProgress: @escaping () -> Void,
-        leftLabel: String? = nil,
+        leftLabel: String = .ds("ds_progress_yours"),
         leftLabelEmphasized: Bool = false
     ) {
         self.percent = percent
         self.statusLabel = statusLabel
         self.onUpdateProgress = onUpdateProgress
-        self.leftLabel = leftLabel ?? .ds("ds_progress_yours")
+        self.leftLabel = leftLabel
         self.leftLabelEmphasized = leftLabelEmphasized
     }
 

@@ -122,8 +122,8 @@ public extension View {
         isPresented: Binding<Bool>,
         title: String,
         message: String,
-        confirmLabel: String,
-        dismissLabel: String?,
+        confirmLabel: String = .ds("ds_action_confirm"),
+        dismissLabel: String? = .ds("ds_action_cancel"),
         isDestructive: Bool = false,
         onDismiss: (() -> Void)? = nil,
         onConfirm: @escaping () -> Void
@@ -140,28 +140,6 @@ public extension View {
                 onConfirm: onConfirm
             )
         }
-    }
-
-    /// The same dialog with the usual "Cancel" button.
-    func kluvsConfirmationDialog(
-        isPresented: Binding<Bool>,
-        title: String,
-        message: String,
-        confirmLabel: String,
-        isDestructive: Bool = false,
-        onDismiss: (() -> Void)? = nil,
-        onConfirm: @escaping () -> Void
-    ) -> some View {
-        kluvsConfirmationDialog(
-            isPresented: isPresented,
-            title: title,
-            message: message,
-            confirmLabel: confirmLabel,
-            dismissLabel: .ds("ds_action_cancel"),
-            isDestructive: isDestructive,
-            onDismiss: onDismiss,
-            onConfirm: onConfirm
-        )
     }
 }
 

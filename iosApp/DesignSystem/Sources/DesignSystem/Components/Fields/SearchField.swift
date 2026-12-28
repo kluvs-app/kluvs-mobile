@@ -21,13 +21,13 @@ public struct SearchField: View {
 
     public init(
         value: Binding<String>,
-        placeholder: String? = nil,
+        placeholder: String = .ds("ds_search"),
         enabled: Bool = true,
         isLoading: Bool = false,
         focus: FocusState<Bool>.Binding? = nil
     ) {
         self._value = value
-        self.placeholder = placeholder ?? .ds("ds_search")
+        self.placeholder = placeholder
         self.enabled = enabled
         self.isLoading = isLoading
         self.focus = focus
