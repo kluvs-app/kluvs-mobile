@@ -19,7 +19,7 @@ Every user-facing word lives in a string resource. Previews, logs, test fixtures
 | is a message a ViewModel picks (a snackbar) | App, through a `TextKey` | `UiText.resolve()` |
 | depends on a fact from shared code (an age, a count, past or upcoming) | App | a UI mapper over the typed value |
 
-Two files per platform, never one per feature.
+Two files per platform, never one per feature. The one exception is `core/notifications`, which keeps its own `strings.xml` for the text it gives Android itself (the notification channel's name): the module can't see the app's strings.
 
 ## Shared code writes no display text
 - `UiText` (`core/presentation/.../presentation/text/`) is text shared code picks and a platform shows: `Res(TextKey)` for our copy, `Raw(String)` for text shown as is.

@@ -18,30 +18,41 @@ internal fun UiText.resolve(resources: Resources): String = when (this) {
 }
 
 private fun TextKey.resolve(resources: Resources): String = when (this) {
-    is TextKey.WelcomeToClub -> resources.getString(R.string.welcome_to_club_x, clubName)
-    is TextKey.SessionEnded -> creditedCount
-        ?.let { resources.getQuantityString(R.plurals.session_ended_credited_x, it, it) }
-        ?: resources.getString(R.string.session_ended)
+    // Profile and account
     TextKey.ProfileUpdated -> resources.getString(R.string.save_success)
     TextKey.PasswordUpdated -> resources.getString(R.string.password_updated)
+
+    // Clubs
     TextKey.ClubCreated -> resources.getString(R.string.club_created)
     TextKey.ClubNameUpdated -> resources.getString(R.string.club_name_updated)
     TextKey.ClubDeleted -> resources.getString(R.string.club_deleted)
     TextKey.ClubLeft -> resources.getString(R.string.club_left)
+    is TextKey.WelcomeToClub -> resources.getString(R.string.welcome_to_club_x, clubName)
     TextKey.JoinPolicyUpdated -> resources.getString(R.string.join_policy_updated)
     TextKey.InviteLinkRotated -> resources.getString(R.string.invite_link_rotated)
+
+    // Members
     TextKey.MemberRoleUpdated -> resources.getString(R.string.member_role_updated)
     TextKey.MemberRemoved -> resources.getString(R.string.member_removed)
     TextKey.OwnershipTransferred -> resources.getString(R.string.ownership_transferred)
+
+    // Sessions
     TextKey.SessionCreated -> resources.getString(R.string.session_created)
     TextKey.SessionUpdated -> resources.getString(R.string.session_updated)
     TextKey.SessionDeleted -> resources.getString(R.string.session_deleted)
+    is TextKey.SessionEnded -> creditedCount
+        ?.let { resources.getQuantityString(R.plurals.session_ended_credited_x, it, it) }
+        ?: resources.getString(R.string.session_ended)
     TextKey.ProgressUpdated -> resources.getString(R.string.progress_updated)
     TextKey.ReadJoined -> resources.getString(R.string.read_joined)
     TextKey.ReadOptedOut -> resources.getString(R.string.read_opted_out)
+
+    // Discussions
     TextKey.DiscussionCreated -> resources.getString(R.string.discussion_created)
     TextKey.DiscussionUpdated -> resources.getString(R.string.discussion_updated)
     TextKey.DiscussionDeleted -> resources.getString(R.string.discussion_deleted)
+
+    // Auth failures
     TextKey.AuthInvalidCredentials -> resources.getString(R.string.error_invalid_credentials)
     TextKey.AuthEmailNotConfirmed -> resources.getString(R.string.error_email_not_confirmed)
     TextKey.AuthNoConnection -> resources.getString(R.string.error_no_connection)
