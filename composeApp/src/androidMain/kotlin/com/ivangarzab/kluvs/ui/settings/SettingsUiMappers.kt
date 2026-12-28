@@ -18,6 +18,7 @@ import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.settings.presentation.NotificationSummary
 import com.ivangarzab.kluvs.settings.presentation.NotificationToggle
+import com.ivangarzab.kluvs.settings.presentation.NotificationToggleGroup
 
 internal const val FAQ_URL = "https://kluvs.com/faq"
 internal const val PRIVACY_POLICY_URL = "https://kluvs.com/privacy"
@@ -103,4 +104,10 @@ internal fun NotificationToggle.captionRes(): Int = when (this) {
     NotificationToggle.NEW_DISCUSSIONS -> R.string.notifications_new_discussions_caption
     NotificationToggle.NEW_BOOK -> R.string.notifications_new_book_caption
     NotificationToggle.NEW_MEMBERS -> R.string.notifications_new_members_caption
+}
+
+@StringRes
+internal fun NotificationToggleGroup.headingRes(): Int = when (this) {
+    NotificationToggleGroup.DISCUSSIONS -> R.string.notifications_group_discussions
+    NotificationToggleGroup.CLUBS -> R.string.notifications_group_clubs
 }

@@ -143,11 +143,6 @@ private fun Notice(notice: NotificationNotice, onAction: () -> Unit) {
     }
 }
 
-private fun NotificationToggleGroup.headingRes(): Int = when (this) {
-    NotificationToggleGroup.DISCUSSIONS -> R.string.notifications_group_discussions
-    NotificationToggleGroup.CLUBS -> R.string.notifications_group_clubs
-}
-
 @PreviewLightDark
 @Composable
 private fun Preview_NotificationSettingsScreen() = KluvsTheme {

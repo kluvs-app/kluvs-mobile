@@ -23,6 +23,7 @@ import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Role
+import com.ivangarzab.kluvs.ui.components.descriptionRes
 import com.ivangarzab.kluvs.ui.components.labelRes
 
 private val assignableRoles = listOf(Role.ADMIN, Role.MEMBER)
@@ -91,10 +92,7 @@ fun ChangeRoleBottomSheet(
                             color = KluvsTheme.colors.content,
                         )
                         Text(
-                            text = when (role) {
-                                Role.ADMIN -> stringResource(R.string.role_admin_description)
-                                else -> stringResource(R.string.role_member_description)
-                            },
+                            text = stringResource(role.descriptionRes()),
                             style = KluvsTheme.typography.caption,
                             color = KluvsTheme.colors.contentMuted,
                         )

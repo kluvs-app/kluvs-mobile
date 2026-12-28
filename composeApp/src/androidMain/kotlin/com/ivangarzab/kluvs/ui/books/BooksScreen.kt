@@ -250,7 +250,7 @@ private fun ShelfSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
             Text(
-                text = sectionLabel(section).uppercase(),
+                text = stringResource(section.labelRes()).uppercase(),
                 style = KluvsTheme.typography.eyebrow,
                 color = KluvsTheme.colors.contentMuted
             )
@@ -358,14 +358,6 @@ private fun SearchEmptyState(heading: String, body: String, illustration: Illust
     // Neither the "haven't searched yet" nor the "no matches" variant has a real destination
     // to send the user to, so this carries no action.
     EmptyState(modifier = Modifier.fillMaxSize(), heading = heading, body = body, illustration = illustration)
-}
-
-@Composable
-private fun sectionLabel(status: ShelfStatus): String = when (status) {
-    ShelfStatus.CURRENTLY_READING -> stringResource(R.string.shelf_currently_reading)
-    ShelfStatus.READ -> stringResource(R.string.shelf_read)
-    ShelfStatus.WANT_TO_READ -> stringResource(R.string.shelf_want_to_read)
-    ShelfStatus.NOT_FINISHED -> stringResource(R.string.shelf_not_finished)
 }
 
 @PreviewLightDark
