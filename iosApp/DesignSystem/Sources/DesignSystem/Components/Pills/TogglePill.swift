@@ -83,7 +83,7 @@ public struct TogglePill: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(checked ? checkedLabel : label)
-        .accessibilityValue(checked ? "On" : "Off")
+        .accessibilityValue(String.ds(checked ? "ds_switch_on" : "ds_switch_off"))
         .accessibilityAddTraits(.isToggle)
     }
 }

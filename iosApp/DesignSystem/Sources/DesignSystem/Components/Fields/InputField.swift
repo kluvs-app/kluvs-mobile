@@ -10,7 +10,7 @@ private struct CharacterCounter: View {
     let maxLength: Int
 
     var body: some View {
-        Text("\(count.formatted()) / \(maxLength.formatted())")
+        Text(verbatim: "\(count.formatted()) / \(maxLength.formatted())")
             .kluvsStyle(KluvsTheme.typography.finePrint)
             .foregroundColor(count > maxLength ? KluvsTheme.colors.danger : KluvsTheme.colors.contentMuted)
             .frame(maxWidth: .infinity, alignment: .trailing)

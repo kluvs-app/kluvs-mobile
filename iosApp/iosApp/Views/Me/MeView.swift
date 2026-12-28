@@ -10,7 +10,7 @@ struct MeView: View {
     @State private var progressPercentText = ""
     @State private var progressMarkFinished = false
     @State private var progressLastAutoTriggerValue: String? = nil
-    @State private var progressSheetHeader = "Track Progress"
+    @State private var progressSheetHeader = String(localized: "progress_track")
 
     /// The shelf item whose progress sheet is open, from the shared ViewModel's `activeModal`.
     private var editingShelfItem: Binding<Shared.ShelfItem?> {
@@ -64,10 +64,8 @@ struct MeView: View {
                         }
 
                         EmptyState(
-                            heading: "Nothing to track yet.",
-                            body: (viewModel.statistics?.clubsCount ?? 0) > 0
-                                ? "Once one of your clubs starts a session, your next read will show up here."
-                                : "Join or start a club and your next read will show up here.",
+                            heading: String(localized: "me_empty_heading"),
+                            body: String(localized: (viewModel.statistics?.clubsCount ?? 0) > 0 ? "me_empty_body_in_club" : "me_empty_body_no_club"),
                             illustration: .emptyTracking
                         )
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -113,7 +111,7 @@ struct MeView: View {
                                     progressPercentText = percentComplete.map { formatPercent($0) } ?? ""
                                     progressMarkFinished = item?.ownProgress?.isCompleted ?? false
                                     progressLastAutoTriggerValue = nil
-                                    progressSheetHeader = item?.ownProgress != nil ? "Update Progress" : "Track Progress"
+                                    progressSheetHeader = String(localized: item?.ownProgress != nil ? "progress_update_title" : "progress_track")
                                     viewModel.onOpenModal(MeSheet.UpdateProgress(sessionId: sessionId))
                                 }
                             )
@@ -154,7 +152,7 @@ struct MeView: View {
                 }
             }()
             BottomSheetFooter(
-                actionLabel: "Save Progress",
+                actionLabel: String(localized: "progress_save"),
                 onAction: {
                     let page = progressType == .page ? Int32(progressCurrentPageText) : nil
                     let percent: Int32? = progressType == .percent
@@ -177,7 +175,7 @@ struct MeView: View {
                 get: { viewModel.activeModal == MeSheet.ReadingLog.shared },
                 set: { if !$0 { viewModel.onDismissModal() } }
             ),
-            header: "Reading Log"
+            header: String(localized: "reading_log")
         ) {
             ReadingLogFields(log: viewModel.readingLog, isLoading: viewModel.isReadingLogLoading)
         }
@@ -208,7 +206,7 @@ struct ProfileSection: View {
                     .kluvsStyle(KluvsTheme.typography.headline.small)
                     .foregroundColor(KluvsTheme.colors.content)
 
-                Text("@\(profile.handle ?? "")")
+                Text(verbatim: "@\(profile.handle ?? "")")
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }

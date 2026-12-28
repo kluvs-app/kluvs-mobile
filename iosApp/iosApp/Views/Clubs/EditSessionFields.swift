@@ -17,16 +17,16 @@ struct EditSessionFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SwitchRow(label: "Set a due date", checked: $hasDueDate)
+            SwitchRow(label: String(localized: "session_set_due_date"), checked: $hasDueDate)
             if hasDueDate {
                 DatePicker(
-                    "Due Date",
+                    "session_due_date",
                     selection: $dueDate,
                     displayedComponents: [.date]
                 )
                 .datePickerStyle(.compact)
             }
-            Text("When should members finish reading this book?")
+            Text("session_due_date_hint")
                 .kluvsStyle(KluvsTheme.typography.caption)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
         }

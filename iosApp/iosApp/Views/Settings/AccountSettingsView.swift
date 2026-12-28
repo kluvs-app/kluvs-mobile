@@ -56,7 +56,7 @@ struct AccountSettingsView: View {
         )
         .kluvsConfirmationDialog(
             isPresented: Binding(get: { viewModel.activeModal is AccountSettingsDialog.Unlink }, set: { _ in }),
-            title: String(format: NSLocalizedString("account_unlink_title", comment: ""), unlinkProvider?.label ?? ""),
+            title: .localized("account_unlink_title", unlinkProvider?.label ?? ""),
             message: unlinkMessage,
             confirmLabel: String(localized: "account_unlink"),
             isDestructive: true,
@@ -81,7 +81,7 @@ struct AccountSettingsView: View {
     private var unlinkMessage: String {
         guard let provider = unlinkProvider else { return "" }
         if provider == .discord { return String(localized: "account_unlink_message_discord") }
-        return String(format: NSLocalizedString("account_unlink_message", comment: ""), provider.label)
+        return .localized("account_unlink_message", provider.label)
     }
 
     @ViewBuilder

@@ -17,7 +17,7 @@ struct ShelfSection: View {
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 Spacer()
                 if !shelf.isEmpty {
-                    Text(String(format: NSLocalizedString("books_in_progress_x", comment: ""), shelf.count))
+                    Text(String.localized("books_in_progress_x", shelf.count))
                         .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }

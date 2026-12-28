@@ -21,9 +21,9 @@ struct PostComposerFields: View {
                 lineLimit: 4...12
             )
             SwitchRow(
-                label: "Contains spoilers",
+                label: String(localized: "post_spoilers"),
                 checked: $hasSpoilers,
-                supportingText: "Hidden until each reader taps to reveal"
+                supportingText: String(localized: "post_spoilers_hint")
             )
         }
     }

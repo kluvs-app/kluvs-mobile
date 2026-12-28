@@ -6,7 +6,7 @@ import DesignSystem
 /// Color is theme-aware: cream on dark, dark chocolate on light.
 struct KluvsWordmark: View {
     var body: some View {
-        Text("KLUVS")
+        Text(String(localized: "app_name").uppercased())
             .font(.ebGaramondBold(size: 24))
             .kerning(24 * 0.18)
             .foregroundColor(KluvsTheme.colors.labelVariant)

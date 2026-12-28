@@ -136,7 +136,7 @@ public struct SettingsRow<Leading: View>: View {
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
-        .accessibilityHint(trailing == .externalLink ? Text("Opens in the browser") : Text(""))
+        .accessibilityHint(trailing == .externalLink ? String.ds("ds_settings_opens_in_browser") : "")
     }
 }
 
@@ -177,7 +177,7 @@ public struct SettingsSwitchRow: View {
         .disabled(!enabled)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(checked ? Text("On") : Text("Off"))
+        .accessibilityValue(String.ds(checked ? "ds_switch_on" : "ds_switch_off"))
         .accessibilityAddTraits(.isToggle)
     }
 }

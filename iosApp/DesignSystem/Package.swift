@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "DesignSystem",
+    defaultLocalization: "en",
     platforms: [
         .iOS(.v17)
     ],
@@ -19,7 +20,8 @@ let package = Package(
             resources: [
                 .process("Resources/Icons.xcassets"),
                 .process("Resources/Illustrations.xcassets"),
-                .process("Resources/Loading.xcassets")
+                .process("Resources/Loading.xcassets"),
+                .process("Resources/Localizable.xcstrings")
             ]
         )
     ]

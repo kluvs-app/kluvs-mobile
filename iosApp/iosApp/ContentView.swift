@@ -61,7 +61,7 @@ struct ContentView: View {
                 MainActor.assumeIsolated { stacks.apply(command) }
             }
             pendingJoinCoordinator.onAutoJoinFailed = { message in
-                snackbars.show(SnackbarData(message: message ?? "Failed to join club", variant: .danger))
+                snackbars.show(SnackbarData(message: message ?? String(localized: "join_failed"), variant: .danger))
             }
         }
         .onOpenURL { url in

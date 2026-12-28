@@ -14,7 +14,7 @@ struct MaterialBottomNavBar: View {
             MaterialNavBarItem(
                 icon: .profileOutlined,
                 selectedIcon: .profile,
-                label: String(localized: "tab_me"),
+                label: String(localized: "me"),
                 isSelected: selectedTab == .me,
                 action: { onTabSelected(.me) }
             )
@@ -22,7 +22,7 @@ struct MaterialBottomNavBar: View {
             MaterialNavBarItem(
                 icon: .clubOutlined,
                 selectedIcon: .club,
-                label: String(localized: "tab_clubs"),
+                label: String(localized: "clubs"),
                 isSelected: selectedTab == .clubs,
                 action: { onTabSelected(.clubs) }
             )
@@ -30,7 +30,7 @@ struct MaterialBottomNavBar: View {
             MaterialNavBarItem(
                 icon: .bookOutlined,
                 selectedIcon: .book,
-                label: String(localized: "tab_books"),
+                label: String(localized: "books"),
                 isSelected: selectedTab == .books,
                 action: { onTabSelected(.books) }
             )

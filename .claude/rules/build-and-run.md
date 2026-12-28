@@ -13,6 +13,10 @@
 ## Iterating on visual changes
 - While the user is iterating on one platform, change only that platform. Mirror to the other platform and to `design-system` docs only after they confirm the result. Touching every platform mid-experiment makes each "try something else" N times as expensive.
 
+## Files Xcode rewrites
+- Xcode rewrites `project.pbxproj`, the shared schemes, `Package.resolved` and the string catalogs by itself. Commit those changes with the work in progress, in their own `chore(ios)` commit. Don't leave them uncommitted or revert them.
+- Read the diff first. Formatting, reordering and empty entries are fine to commit. If it changes a build setting, signing, the version or build number, a target or a package version, and the task didn't call for it, ask first.
+
 ## iOS CI is Xcode Cloud
 - Fix Xcode Cloud problems inside Xcode Cloud (`iosApp/ci_scripts/`, project config, workflow settings).
 - Never suggest enabling the disabled `ios-tests` job in `.github/workflows/unit-tests.yml`, or any GitHub Actions macOS runner, as a fix or fallback. macOS runners cost too much, and Xcode Cloud also runs the archive/TestFlight release pipeline, so green PR checks on Actions don't fix anything.

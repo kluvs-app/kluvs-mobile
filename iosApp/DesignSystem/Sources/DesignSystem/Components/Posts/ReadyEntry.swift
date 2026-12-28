@@ -21,17 +21,28 @@ public struct ReadyEntry: View {
         self.isPast = isPast
     }
 
+    /// The sentence with its name highlighted. The name can sit anywhere in a translated sentence.
+    private var sentence: Text {
+        let text = author.readySentence(isPast: isPast)
+        guard let name = text.range(of: author.readyName) else { return muted(text) }
+        return muted(text[..<name.lowerBound])
+            + Text(text[name])
+                .fontWeight(.medium)
+                .foregroundColor(KluvsTheme.colors.labelVariant)
+            + muted(text[name.upperBound...])
+    }
+
+    private func muted(_ text: some StringProtocol) -> Text {
+        Text(text)
+            .italic()
+            .foregroundColor(KluvsTheme.colors.contentMuted)
+    }
+
     public var body: some View {
-        let text = readyEntryText(author: author, isPast: isPast)
         HStack(spacing: 8) {
             Avatar(name: author.name, avatarUrl: author.avatarUrl, size: readyAvatarSize, memberId: author.id, isOwn: author.isOwn)
             HStack(spacing: 6) {
-                (Text(text.name)
-                    .fontWeight(.medium)
-                    .foregroundColor(KluvsTheme.colors.labelVariant)
-                 + Text(text.rest)
-                    .italic()
-                    .foregroundColor(KluvsTheme.colors.contentMuted))
+                sentence
                     .kluvsStyle(KluvsTheme.typography.caption)
                 Icon(type: .check, contentDescription: nil, tint: KluvsTheme.colors.success)
                     .frame(width: readyCheckSize, height: readyCheckSize)

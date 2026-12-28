@@ -24,23 +24,25 @@ let postClampLines = 6
 
 /// A post's sub line: handle · time · "edited", leaving out what's missing.
 func postSubLine(handle: String?, timeLabel: String?, isEdited: Bool) -> String {
-    [handle.map { "@\($0)" }, timeLabel, isEdited ? "edited" : nil]
+    [handle.map { "@\($0)" }, timeLabel, isEdited ? .ds("ds_post_edited") : nil]
         .compactMap { $0 }
         .joined(separator: " · ")
 }
 
-/// A Ready entry's sentence, split around the name: "{First name}" + " is ready for this
-/// discussion", "You" + " are ready…", and the past tense once the discussion has happened.
-func readyEntryText(author: PostAuthor, isPast: Bool) -> (name: String, rest: String) {
-    let name = author.isOwn
-        ? "You"
-        : String(author.name.trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "")
-    let verb: String
-    switch (author.isOwn, isPast) {
-    case (true, true): verb = "were"
-    case (true, false): verb = "are"
-    case (false, true): verb = "was"
-    case (false, false): verb = "is"
+extension PostAuthor {
+    /// Who a Ready entry is about: "You", or the member's first name.
+    var readyName: String {
+        if isOwn { return .ds("ds_ready_you") }
+        return String(name.trimmingCharacters(in: .whitespaces).split(separator: " ").first ?? "")
     }
-    return (name, " \(verb) ready for this discussion")
+
+    /// A Ready entry's sentence about `readyName`, in the past tense once the discussion has happened.
+    func readySentence(isPast: Bool) -> String {
+        switch (isOwn, isPast) {
+        case (true, true): .ds("ds_ready_own_past", readyName)
+        case (true, false): .ds("ds_ready_own", readyName)
+        case (false, true): .ds("ds_ready_other_past", readyName)
+        case (false, false): .ds("ds_ready_other", readyName)
+        }
+    }
 }
