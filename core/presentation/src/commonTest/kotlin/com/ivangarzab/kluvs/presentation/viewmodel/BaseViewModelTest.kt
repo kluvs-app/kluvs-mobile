@@ -3,11 +3,11 @@ package com.ivangarzab.kluvs.presentation.viewmodel
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -112,8 +112,8 @@ class BaseViewModelTest {
         val viewModel = TestViewModel()
         val collected = mutableListOf<ScreenEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(collected) }
-        val first = ScreenEffect.ShowSnackbar(SnackbarMessage.Text("first"))
-        val second = ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.SAVE_SUCCESS))
+        val first = ScreenEffect.ShowSnackbar(UiText.Raw("first"))
+        val second = ScreenEffect.ShowSnackbar(UiText.Res(TextKey.ProfileUpdated))
 
         viewModel.notify(first)
         viewModel.notify(second)
@@ -124,7 +124,7 @@ class BaseViewModelTest {
     @Test
     fun `screen effects sent while nobody listens are dropped`() = runTest {
         val viewModel = TestViewModel()
-        viewModel.notify(ScreenEffect.ShowSnackbar(SnackbarMessage.Text("missed")))
+        viewModel.notify(ScreenEffect.ShowSnackbar(UiText.Raw("missed")))
 
         val collected = mutableListOf<ScreenEffect>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.screenEffects.toList(collected) }

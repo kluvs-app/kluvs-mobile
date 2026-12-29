@@ -8,8 +8,8 @@ import kotlin.math.roundToInt
 /**
  * UI model for the signed-in member's own reading progress on a session.
  *
- * [percent] and [label] are pre-computed for direct display, mirroring the
- * web app's ProgressRow ("X of Y pages", "N% complete", "Finished").
+ * [percent] is pre-computed for direct display. [label] says which wording applies, mirroring the
+ * web app's ProgressRow ("X of Y pages", "N% complete", "Finished"); each platform words it.
  *
  * Shared between the Clubs and Me screens — both track progress against a session.
  */
@@ -20,8 +20,15 @@ data class OwnProgressInfo(
     val percentComplete: Float?,
     val isCompleted: Boolean,
     val percent: Int,
-    val label: String
+    val label: ProgressLabel
 )
+
+/** What a progress row's status says. */
+sealed class ProgressLabel {
+    data object Finished : ProgressLabel()
+    data class Pages(val current: Int, val total: Int) : ProgressLabel()
+    data class Percent(val value: Int) : ProgressLabel()
+}
 
 /**
  * Builds the display-ready [OwnProgressInfo] from a [ReadingProgress],
@@ -37,9 +44,9 @@ fun ReadingProgress.toOwnProgressInfo(pageCount: Int?): OwnProgressInfo {
         else -> 0
     }
     val label = when {
-        status == ProgressStatus.COMPLETED -> "Finished"
-        type == ProgressType.PAGE && pageCount != null -> "${currentPage ?: 0} of $pageCount pages"
-        else -> "${(percentComplete ?: 0f).roundToInt()}% complete"
+        status == ProgressStatus.COMPLETED -> ProgressLabel.Finished
+        type == ProgressType.PAGE && pageCount != null -> ProgressLabel.Pages(current = currentPage ?: 0, total = pageCount)
+        else -> ProgressLabel.Percent((percentComplete ?: 0f).roundToInt())
     }
     return OwnProgressInfo(
         progressId = id,

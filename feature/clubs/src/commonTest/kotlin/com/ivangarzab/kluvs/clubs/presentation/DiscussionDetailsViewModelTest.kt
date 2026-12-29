@@ -59,6 +59,7 @@ import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import dev.mokkery.MockMode
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
@@ -775,7 +776,7 @@ class DiscussionDetailsViewModelTest {
         viewModel.onDeleteDiscussion()
 
         assertNull(viewModel.activeModal.value)
-        assertEquals(ScreenEffect.ShowSnackbar.success("Discussion deleted"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.success(TextKey.DiscussionDeleted), effects.last())
         assertEquals(listOf<NavCommand>(NavCommand.Back), commands)
     }
 
@@ -1276,24 +1277,6 @@ class DiscussionDetailsViewModelTest {
 
         viewModel.onHideSpoiler("p1")
         assertTrue(viewModel.state.value.revealedSpoilerIds.isEmpty())
-    }
-
-    @Test
-    fun `postTimeLabel capitalizes just now`() {
-        val now = 1_800_000_000_000L
-        assertEquals("Just now", postTimeLabel(now - 30_000, now))
-        assertEquals("5m", postTimeLabel(now - 5 * 60_000, now))
-    }
-
-    // -------------------------------------------------------------------------
-    // Saved age label
-    // -------------------------------------------------------------------------
-
-    @Test
-    fun `savedAgeLabel ages like post timestamps`() {
-        val now = 1_800_000_000_000L
-        assertEquals("just now", savedAgeLabel(now - 30_000, now))
-        assertEquals("5m", savedAgeLabel(now - 5 * 60_000, now))
     }
 
     private companion object {

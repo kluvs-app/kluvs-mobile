@@ -5,11 +5,10 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.model.AuthProvider
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.CompleteIdentityLinkUseCase
@@ -180,7 +179,7 @@ class AccountSettingsViewModel(
                     Bark.i("Password set successfully")
                     updateForm { it.copy(isSaving = false) }
                     closeModal(ifShowing = AccountSettingsSheet.Password)
-                    send(ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.PASSWORD_UPDATED)))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.PasswordUpdated))
                     // An added password makes Email a sign-in method
                     reloadIdentities(forceRefresh = true)
                 }

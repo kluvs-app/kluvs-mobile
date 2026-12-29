@@ -70,7 +70,8 @@ data class ClubDetails(
 data class ActiveSessionDetails(
     val sessionId: String,
     val book: BookInfo,
-    val dueDate: String,
+    /** Null when the session has no due date. */
+    val dueDate: String?,
     val rawDueDate: LocalDateTime?,
     val discussions: List<DiscussionTimelineItemInfo>,
     /** ID of the session's book — needed to create a progress entry against it. */
@@ -98,7 +99,8 @@ data class SessionParticipantInfo(
 data class DiscussionTimelineItemInfo(
     val id: String,
     val title: String,
-    val location: String,
+    /** Null when no location is set. */
+    val location: String?,
     val date: String,
     val rawDate: LocalDateTime,
     val isPast: Boolean,
@@ -125,7 +127,8 @@ data class BookInfo(
  */
 data class DiscussionInfo(
     val title: String,
-    val location: String,
+    /** Null when no location is set. */
+    val location: String?,
     val formattedDate: String
 )
 
@@ -143,9 +146,6 @@ data class MemberListItemInfo(
     val role: Role,
     val userId: String? = null
 )
-
-/** Shown in place of a discussion's location when it has none. */
-private const val NO_LOCATION = "TBD..."
 
 /**
  * Builds a [ClubListItem] row. The club's members and active session are absent when its full
@@ -185,7 +185,7 @@ fun ClubOverview.toClubDetails(inviteUrl: (String) -> String): ClubDetails = Clu
     nextDiscussion = activeSession?.nextDiscussion?.let {
         DiscussionInfo(
             title = it.title,
-            location = it.location ?: NO_LOCATION,
+            location = it.location,
             formattedDate = it.date.toDisplayText(DateTimeFormat.FULL)
         )
     },
@@ -206,13 +206,13 @@ fun SessionTimeline.toActiveSessionDetails(): ActiveSessionDetails {
         participants = session.members.map { member ->
             SessionParticipantInfo(memberId = member.memberId, isReading = member.isReading)
         },
-        dueDate = session.dueDate?.toDisplayText(DateTimeFormat.DATE_ONLY) ?: "No due date",
+        dueDate = session.dueDate?.toDisplayText(DateTimeFormat.DATE_ONLY),
         rawDueDate = session.dueDate,
         discussions = session.discussions.mapIndexed { index, discussion ->
             DiscussionTimelineItemInfo(
                 id = discussion.id,
                 title = discussion.title,
-                location = discussion.location ?: NO_LOCATION,
+                location = discussion.location,
                 date = discussion.date.toDisplayText(DateTimeFormat.FULL),
                 rawDate = discussion.date,
                 isPast = nextIndex == -1 || index < nextIndex,

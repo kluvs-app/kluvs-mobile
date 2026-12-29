@@ -34,23 +34,13 @@ struct BookDetailActionsView: View {
                     options: assignableShelfStatuses,
                     selected: shelfStatus,
                     onSelect: onShelfChange,
-                    label: shelfLabel,
+                    label: { $0.label },
                     placeholder: String(localized: "shelf_add_to_shelf"),
                     clearLabel: String(localized: "shelf_none"),
                     enabled: !isMutationInProgress
                 )
             }
         }
-    }
-}
-
-private func shelfLabel(_ status: Shared.ShelfStatus) -> String {
-    switch status {
-    case .currentlyReading: return String(localized: "shelf_currently_reading")
-    case .read: return String(localized: "shelf_read")
-    case .wantToRead: return String(localized: "shelf_want_to_read")
-    case .notFinished: return String(localized: "shelf_not_finished")
-    default: return ""
     }
 }
 

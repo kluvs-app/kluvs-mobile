@@ -48,12 +48,7 @@ fun BookDetailActions(
             enabled = !isMutationInProgress
         )
 
-        val shelfLabels = mapOf(
-            ShelfStatus.CURRENTLY_READING to stringResource(R.string.shelf_currently_reading),
-            ShelfStatus.READ to stringResource(R.string.shelf_read),
-            ShelfStatus.WANT_TO_READ to stringResource(R.string.shelf_want_to_read),
-            ShelfStatus.NOT_FINISHED to stringResource(R.string.shelf_not_finished),
-        )
+        val shelfLabels = ShelfStatus.entries.associateWith { stringResource(it.labelRes()) }
 
         Dropdown(
             options = ShelfStatus.entries,
@@ -65,12 +60,4 @@ fun BookDetailActions(
             enabled = !isMutationInProgress
         )
     }
-}
-
-@Composable
-private fun shelfActionLabel(status: ShelfStatus): String = when (status) {
-    ShelfStatus.CURRENTLY_READING -> stringResource(R.string.shelf_currently_reading)
-    ShelfStatus.READ -> stringResource(R.string.shelf_read)
-    ShelfStatus.WANT_TO_READ -> stringResource(R.string.shelf_want_to_read)
-    ShelfStatus.NOT_FINISHED -> stringResource(R.string.shelf_not_finished)
 }

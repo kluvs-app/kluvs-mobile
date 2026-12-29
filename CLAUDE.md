@@ -58,6 +58,7 @@ Rules in `.claude/rules/` load automatically when you touch matching files.
 | Codegen, regen PRs, mappers, integration-test auth | `codegen-and-data.md` |
 | Building, running, Xcode Cloud | `build-and-run.md` |
 | Components, design system, previews, sheets | `ui-components.md` |
+| Where copy lives, `UiText`/`TextKey`, plurals, key names | `strings.md` |
 | AppCoordinator, feature navigation, invite links | `navigation.md` |
 | Auth and session handling | `auth.md` |
 | Test layout, Native test-name trap | `testing.md` |

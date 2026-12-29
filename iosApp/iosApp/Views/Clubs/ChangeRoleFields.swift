@@ -25,12 +25,10 @@ struct ChangeRoleFields: View {
             ForEach(assignableRoles, id: \.ordinal) { role in
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(role.name.capitalized)
+                        Text(role.label)
                             .kluvsStyle(KluvsTheme.typography.body.medium)
                             .foregroundColor(KluvsTheme.colors.content)
-                        Text(role == .admin
-                             ? "Can create and manage sessions and discussions"
-                             : "Regular club member")
+                        Text(role.roleDescription)
                             .kluvsStyle(KluvsTheme.typography.caption)
                             .foregroundColor(KluvsTheme.colors.contentMuted)
                     }

@@ -89,11 +89,11 @@ private struct ShelfContent: View {
             ErrorView(error: error, onRetry: { viewModel.loadShelf() })
         case .empty:
             EmptyState(
-                heading: "Nothing shelved yet.",
-                body: "Search for a book and add it to Want to Read, Read, or Not Finished.",
+                heading: String(localized: "shelf_empty_heading"),
+                body: String(localized: "shelf_empty_body"),
                 illustration: .emptyShelf
             ) {
-                SecondaryButton(text: "Search Books", action: onSearchBooks)
+                SecondaryButton(text: String(localized: "shelf_empty_action"), action: onSearchBooks)
             }
         case .content:
             ScrollView {
@@ -123,10 +123,10 @@ private struct ShelfSectionView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .center, spacing: 8) {
                 // Eyebrow — design-system component.eyebrow: IBM Plex Sans 11px/500, uppercase, 0.14em tracking
-                Text(sectionLabel(section).uppercased())
+                Text(section.label.uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
-                Text("\(entries.count)")
+                Text(verbatim: "\(entries.count)")
                     .kluvsStyle(KluvsTheme.typography.finePrint)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }
@@ -149,16 +149,6 @@ private struct ShelfSectionView: View {
                 .padding(.horizontal, 16)
             }
         }
-    }
-}
-
-private func sectionLabel(_ status: Shared.ShelfStatus) -> String {
-    switch status {
-    case .currentlyReading: return String(localized: "shelf_currently_reading")
-    case .read: return String(localized: "shelf_read")
-    case .wantToRead: return String(localized: "shelf_want_to_read")
-    case .notFinished: return String(localized: "shelf_not_finished")
-    default: return ""
     }
 }
 
@@ -186,7 +176,7 @@ private struct SearchContent: View {
                 // Text only, by design (design-system/docs/states.md)
                 SearchEmptyState(
                     heading: String(localized: "no_matches"),
-                    bodyText: String(format: String(localized: "no_books_found_for_x"), viewModel.query)
+                    bodyText: .localized("no_books_found_for_x", viewModel.query)
                 )
             } else {
                 ScrollView {

@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.res.pluralStringResource
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsModal
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -175,16 +176,16 @@ fun ClubsScreenContent(
                             if (isAdminOrAbove) {
                                 add(
                                     ActionMenuItem(
-                                        label = "Share",
+                                        label = stringResource(R.string.button_share),
                                         onClick = { onOpenModal(ClubDetailsSheet.ShareClub) }
                                     )
                                 )
                             }
                             if (canManageClub) {
-                                add(ActionMenuItem(label = "Edit", onClick = { onOpenModal(ClubDetailsSheet.EditClub) }))
+                                add(ActionMenuItem(label = stringResource(R.string.button_edit), onClick = { onOpenModal(ClubDetailsSheet.EditClub) }))
                                 add(
                                     ActionMenuItem(
-                                        label = "Delete",
+                                        label = stringResource(R.string.button_delete),
                                         onClick = { onOpenModal(ClubDetailsDialog.DeleteClub) },
                                         isDestructive = true
                                     )
@@ -192,14 +193,14 @@ fun ClubsScreenContent(
                             } else {
                                 add(
                                     ActionMenuItem(
-                                        label = "Leave Club",
+                                        label = stringResource(R.string.club_leave),
                                         onClick = { onOpenModal(ClubDetailsDialog.LeaveClub) },
                                         isDestructive = true
                                     )
                                 )
                             }
                         },
-                        contentDescription = "Club options"
+                        contentDescription = stringResource(R.string.club_options)
                     )
                 }
             },
@@ -360,7 +361,7 @@ private fun ClubMetaRow(
             MetaDot()
         }
         Text(
-            text = stringResource(R.string.x_members, memberCount).uppercase(),
+            text = pluralStringResource(R.plurals.members_x, memberCount, memberCount).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = KluvsTheme.colors.contentMuted
         )

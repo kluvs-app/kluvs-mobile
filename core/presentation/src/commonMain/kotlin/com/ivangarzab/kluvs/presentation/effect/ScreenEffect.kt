@@ -1,5 +1,8 @@
 package com.ivangarzab.kluvs.presentation.effect
 
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
+
 /**
  * A one-shot event the visible screen reacts to (show a snackbar): it needs this screen and
  * leaves nothing behind once it's shown. One shared listener per platform shows every case, so
@@ -13,43 +16,20 @@ sealed class ScreenEffect {
      * [tone] is the only style choice.
      */
     data class ShowSnackbar(
-        val message: SnackbarMessage,
+        val message: UiText,
         val tone: SnackbarTone = SnackbarTone.SUCCESS
     ) : ScreenEffect() {
         companion object {
-            /** A success snackbar with text built in Kotlin. */
-            fun success(text: String) = ShowSnackbar(SnackbarMessage.Text(text), SnackbarTone.SUCCESS)
+            /** A success snackbar. Its text always comes from the app's strings. */
+            fun success(key: TextKey) = ShowSnackbar(UiText.Res(key), SnackbarTone.SUCCESS)
 
-            /** A danger snackbar with text built in Kotlin, usually from `toDisplayMessage()`. */
-            fun error(text: String) = ShowSnackbar(SnackbarMessage.Text(text), SnackbarTone.DANGER)
+            /** A danger snackbar with text from the app's strings. */
+            fun error(key: TextKey) = ShowSnackbar(UiText.Res(key), SnackbarTone.DANGER)
+
+            /** A danger snackbar with an error's text, usually from `toDisplayMessage()`. */
+            fun error(text: String) = ShowSnackbar(UiText.Raw(text), SnackbarTone.DANGER)
         }
     }
-}
-
-/** What a snackbar says. */
-sealed class SnackbarMessage {
-    /** Text already built in Kotlin, such as an error from `toDisplayMessage()`. */
-    data class Text(val text: String) : SnackbarMessage()
-
-    /** A notice each platform's listener turns into its own string resource. */
-    data class Notice(val key: NoticeKey) : SnackbarMessage()
-}
-
-/** Snackbar notices whose text lives in platform string resources. */
-enum class NoticeKey {
-    SAVE_SUCCESS,
-    PASSWORD_UPDATED,
-
-    // Auth failures, one per user-facing `AuthError` (mapped in feature/auth)
-    AUTH_INVALID_CREDENTIALS,
-    AUTH_EMAIL_NOT_CONFIRMED,
-    AUTH_NO_CONNECTION,
-    AUTH_RATE_LIMIT_EXCEEDED,
-    AUTH_USER_NOT_FOUND,
-    AUTH_WEAK_PASSWORD,
-    AUTH_USER_ALREADY_EXISTS,
-    AUTH_AUTHENTICATION_FAILED,
-    AUTH_UNEXPECTED_ERROR
 }
 
 /** The design system's two snackbar tones. */

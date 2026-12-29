@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.member.presentation
 
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
 import kotlinx.coroutines.CompletableDeferred
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -456,7 +457,7 @@ class MeViewModelTest {
         // Then
         val item = viewModel.state.value.shelf.first { it.sessionId == "s1" }
         assertEquals("p1", item.ownProgress?.progressId)
-        assertEquals("100 of 200 pages", item.ownProgress?.label)
+        assertEquals(ProgressLabel.Pages(current = 100, total = 200), item.ownProgress?.label)
         assertNull(viewModel.activeModal.value, "A successful save closes the progress sheet")
     }
 

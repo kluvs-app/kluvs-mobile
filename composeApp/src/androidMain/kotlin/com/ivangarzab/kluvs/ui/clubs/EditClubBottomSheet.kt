@@ -8,8 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
@@ -39,11 +41,11 @@ fun EditClubBottomSheet(
     val hasChanges = trimmedName != currentName
 
     BottomSheet(
-        header = "Edit Club",
+        header = stringResource(R.string.edit_club_title),
         onDismiss = onDismiss,
         footer = {
             BottomSheetFooter(
-                actionLabel = "Save",
+                actionLabel = stringResource(R.string.button_save),
                 onAction = { onSave(trimmedName) },
                 onCancel = onDismiss,
                 actionEnabled = hasChanges && trimmedName.isNotEmpty(),
@@ -51,8 +53,8 @@ fun EditClubBottomSheet(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            InputField(label = "Club Name", value = name, onValueChange = { name = it })
-            DangerZoneBox(actionLabel = "Delete club", onActionClick = onDeleteClub)
+            InputField(label = stringResource(R.string.club_name), value = name, onValueChange = { name = it })
+            DangerZoneBox(actionLabel = stringResource(R.string.edit_club_delete), onActionClick = onDeleteClub)
         }
     }
 }

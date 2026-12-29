@@ -40,6 +40,7 @@ import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlin.time.Clock
@@ -672,7 +673,7 @@ class DiscussionDetailsViewModel(
                         )
                     }
                     closeModal(ifShowing = DiscussionDetailsSheet.EditDiscussion)
-                    send(ScreenEffect.ShowSnackbar.success("Discussion updated"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.DiscussionUpdated))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Update discussion. ${error.message}", error)
@@ -693,7 +694,7 @@ class DiscussionDetailsViewModel(
                 .onSuccess {
                     stopSaving()
                     updateState { it.copy(isOperationInProgress = false) }
-                    send(ScreenEffect.ShowSnackbar.success("Discussion deleted"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.DiscussionDeleted))
                     back()
                 }
                 .onFailure { error ->

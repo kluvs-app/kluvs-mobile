@@ -118,11 +118,11 @@ fun MemberListItem(
                 if (showAdminActions || showRemove || showTransferOwnership) {
                     ActionMenu(
                         items = buildList {
-                            if (showAdminActions) add(ActionMenuItem(label = "Change Role", onClick = onChangeRole))
-                            if (showTransferOwnership) add(ActionMenuItem(label = "Make Owner", onClick = onTransferOwnership))
-                            if (showRemove) add(ActionMenuItem(label = "Remove", onClick = onRemove, isDestructive = true))
+                            if (showAdminActions) add(ActionMenuItem(label = stringResource(R.string.member_change_role), onClick = onChangeRole))
+                            if (showTransferOwnership) add(ActionMenuItem(label = stringResource(R.string.member_make_owner), onClick = onTransferOwnership))
+                            if (showRemove) add(ActionMenuItem(label = stringResource(R.string.button_remove), onClick = onRemove, isDestructive = true))
                         },
-                        contentDescription = "Member options"
+                        contentDescription = stringResource(R.string.member_options)
                     )
                 }
             }

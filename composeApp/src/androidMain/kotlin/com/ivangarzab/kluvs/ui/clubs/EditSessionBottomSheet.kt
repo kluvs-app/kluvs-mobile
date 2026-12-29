@@ -8,8 +8,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.fields.PickerField
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
@@ -46,11 +48,11 @@ fun EditSessionBottomSheet(
     val hasChanges = selectedDateMillis != initialDueDateMillis
 
     BottomSheet(
-        header = "Edit Session",
+        header = stringResource(R.string.session_edit),
         onDismiss = onDismiss,
         footer = {
             BottomSheetFooter(
-                actionLabel = "Save",
+                actionLabel = stringResource(R.string.button_save),
                 onAction = {
                     val dueDate = selectedDateMillis?.let { millis -> buildLocalDateTime(millis, 23, 59) }
                     onSave(dueDate)
@@ -61,7 +63,7 @@ fun EditSessionBottomSheet(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            PickerField(label = "Due Date (optional)", value = dateDisplayText, onClick = { showDatePicker = true })
+            PickerField(label = stringResource(R.string.session_due_date_optional), value = dateDisplayText, onClick = { showDatePicker = true })
         }
     }
 

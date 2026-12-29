@@ -34,9 +34,9 @@ struct ShelfRow: View {
 
                 OwnProgressRow(
                     percent: item.ownProgress.map { Int($0.percent) },
-                    statusLabel: item.ownProgress?.label,
+                    statusLabel: item.ownProgress?.label.text,
                     onUpdateProgress: { onUpdateProgress(item.sessionId) },
-                    leftLabel: item.nextDiscussionDate.map { "Next · \($0)" } ?? "Your progress"
+                    leftLabel: item.nextDiscussionDate.map { .localized("shelf_next_discussion_x", $0) } ?? String(localized: "shelf_your_progress")
                 )
             }
         }

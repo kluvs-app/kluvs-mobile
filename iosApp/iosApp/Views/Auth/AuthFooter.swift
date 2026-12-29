@@ -13,7 +13,7 @@ struct AuthFooter: View {
 
             Spacer().frame(height: 20)
 
-            Text(String(localized: "text_reading_done_together"))
+            Text(String(localized: "reading_done_best_together"))
                 .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 .multilineTextAlignment(.center)

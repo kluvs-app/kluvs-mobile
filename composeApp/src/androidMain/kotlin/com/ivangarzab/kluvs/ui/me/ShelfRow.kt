@@ -15,10 +15,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.member.presentation.ShelfItem
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
@@ -26,6 +28,8 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlaceholder
 import com.ivangarzab.kluvs.designsystem.components.progress.OwnProgressRow
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
+import com.ivangarzab.kluvs.ui.components.text
 
 /**
  * A single "On Your Shelf" row: the active-session book for one of the
@@ -89,9 +93,10 @@ fun ShelfRow(
 
             OwnProgressRow(
                 percent = item.ownProgress?.percent,
-                statusLabel = item.ownProgress?.label,
+                statusLabel = item.ownProgress?.label?.text(),
                 onUpdateProgress = { onUpdateProgress(item.sessionId) },
-                leftLabel = item.nextDiscussionDate?.let { "Next · $it" } ?: "Your progress"
+                leftLabel = item.nextDiscussionDate?.let { stringResource(R.string.shelf_next_discussion_x, it) }
+                    ?: stringResource(R.string.shelf_your_progress)
             )
         }
     }
@@ -119,7 +124,7 @@ private fun Preview_ShelfRow() = KluvsTheme {
                 percentComplete = null,
                 isCompleted = false,
                 percent = 13,
-                label = "42 of 328 pages"
+                label = ProgressLabel.Pages(current = 42, total = 328)
             )
         ),
         onUpdateProgress = {}

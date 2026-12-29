@@ -41,7 +41,8 @@ fun ReadyEntry(
     isPast: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val (name, rest) = readyEntryText(author, isPast)
+    val name = author.readyName()
+    val sentence = author.readySentence(name, isPast)
     val caption = KluvsTheme.typography.caption
     Row(
         modifier = modifier
@@ -64,10 +65,13 @@ fun ReadyEntry(
         ) {
             Text(
                 text = buildAnnotatedString {
+                    // The name can sit anywhere in a translated sentence
+                    val italic = SpanStyle(fontStyle = FontStyle.Italic)
+                    withStyle(italic) { append(sentence.substringBefore(name)) }
                     withStyle(SpanStyle(fontWeight = FontWeight.Medium, color = KluvsTheme.colors.labelVariant)) {
                         append(name)
                     }
-                    withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { append(rest) }
+                    withStyle(italic) { append(sentence.substringAfter(name)) }
                 },
                 style = caption,
                 color = KluvsTheme.colors.contentMuted,

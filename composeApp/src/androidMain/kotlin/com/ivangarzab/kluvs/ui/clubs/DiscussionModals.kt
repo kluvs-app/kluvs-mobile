@@ -79,17 +79,17 @@ private fun DiscussionDialogHost(
 ) {
     when (dialog) {
         DiscussionDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
-            title = "Delete Discussion",
-            message = "Are you sure you want to delete this discussion?",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.delete_discussion_title),
+            message = stringResource(R.string.delete_discussion_message),
+            confirmLabel = stringResource(R.string.button_delete),
             isDestructive = true,
             onConfirm = viewModel::onDeleteDiscussion,
             onDismiss = viewModel::onDismissModal
         )
         is DiscussionDetailsDialog.DeletePost -> ConfirmationDialog(
-            title = "Delete Post",
-            message = "Are you sure you want to delete this post?",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.delete_post_title),
+            message = stringResource(R.string.delete_post_message),
+            confirmLabel = stringResource(R.string.button_delete),
             isDestructive = true,
             onConfirm = viewModel::onDeletePost,
             onDismiss = viewModel::onDismissModal

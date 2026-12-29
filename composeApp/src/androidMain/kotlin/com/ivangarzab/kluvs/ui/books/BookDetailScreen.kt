@@ -44,13 +44,11 @@ import com.ivangarzab.kluvs.books.presentation.BookDetailsViewModel
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverCorner
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlaceholder
 import com.ivangarzab.kluvs.model.Book
-import com.ivangarzab.kluvs.model.BookVolumeInfo
 import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
-import com.ivangarzab.kluvs.presentation.util.formatBookYear
 import com.ivangarzab.kluvs.ui.components.CreditText
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import org.koin.compose.viewmodel.koinViewModel
@@ -163,7 +161,7 @@ fun BookDetailScreenContent(
                         )
                     }
                     Text(
-                        text = metaLine(book, volumeInfo),
+                        text = book.metaLine(volumeInfo),
                         style = KluvsTheme.typography.caption,
                         color = KluvsTheme.colors.contentMuted
                     )
@@ -208,7 +206,7 @@ fun BookDetailScreenContent(
                 CreditText(R.string.credits_book_data)
             }
 
-            val detailRows = buildDetailRows(book, volumeInfo)
+            val detailRows = book.detailRows(volumeInfo)
             if (detailRows.isNotEmpty()) {
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -295,44 +293,12 @@ private fun DetailRow(label: String, value: String) {
     }
 }
 
-private fun metaLine(book: Book, volumeInfo: BookVolumeInfo?): String {
-    return listOfNotNull(
-        book.author,
-        book.year?.let(::formatBookYear),
-        book.pageCount?.let { "$it pages" },
-        volumeInfo?.publisher
-    ).joinToString(" · ")
-}
-
-private fun buildDetailRows(book: Book, volumeInfo: BookVolumeInfo?): List<Pair<Int, String>> {
-    val isbn = volumeInfo?.isbn13 ?: volumeInfo?.isbn10 ?: book.isbn
-    return listOfNotNull(
-        book.year?.let { R.string.book_field_published to formatBookYear(it) },
-        book.pageCount?.let { R.string.book_field_pages to it.toString() },
-        volumeInfo?.publisher?.let { R.string.book_field_publisher to it },
-        isbn?.let { R.string.book_field_isbn to it },
-        volumeInfo?.language?.let { R.string.book_field_language to displayLanguage(it) },
-        book.edition?.let { R.string.book_field_edition to it }
-    )
-}
-
 private fun primaryAuthor(author: String): String {
     return author
         .split(Regex("\\s*(?:,|&| and )\\s*", RegexOption.IGNORE_CASE))
         .firstOrNull()
         ?.trim()
         ?: author
-}
-
-private val languageDisplayNames = mapOf(
-    "en" to "English", "es" to "Spanish", "fr" to "French", "de" to "German",
-    "it" to "Italian", "pt" to "Portuguese", "nl" to "Dutch", "ja" to "Japanese",
-    "zh" to "Chinese", "ko" to "Korean", "ru" to "Russian", "ar" to "Arabic",
-    "hi" to "Hindi", "pl" to "Polish", "sv" to "Swedish", "tr" to "Turkish"
-)
-
-private fun displayLanguage(code: String): String {
-    return languageDisplayNames[code.lowercase()] ?: code
 }
 
 @PreviewLightDark

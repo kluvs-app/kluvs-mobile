@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.model.Role
@@ -45,7 +46,7 @@ fun RoleEyebrow(
         Text(
             // KluvsTheme.typography.eyebrow carries size/weight/tracking only — Compose's TextStyle has
             // no text-transform, so callers uppercase the string themselves, same as before.
-            text = role.name.uppercase(),
+            text = stringResource(role.labelRes()).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = color
         )

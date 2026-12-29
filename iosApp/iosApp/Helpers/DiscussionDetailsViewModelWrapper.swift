@@ -110,11 +110,6 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     func onHideSpoiler(_ postId: String) { helper.onHideSpoiler(postId: postId) }
     func onExpandPost(_ postId: String) { helper.onExpandPost(postId: postId) }
 
-    /// "Just now", "5m", … for a Board entry added at `createdAtEpochMillis`.
-    func postTimeLabel(createdAtEpochMillis: Int64, now: Date) -> String {
-        helper.postTimeLabel(createdAtEpochMillis: createdAtEpochMillis, nowEpochMillis: Int64(now.timeIntervalSince1970 * 1000))
-    }
-
     /// Whether the composer's text can be posted: not empty after trimming, and within the limit.
     func canPost(_ text: String) -> Bool { helper.canPost(text: text) }
 
@@ -132,9 +127,9 @@ class DiscussionDetailsViewModelWrapper: ObservableObject {
     /// The discussion's date as an ISO-8601 string, for the Edit sheet's date picker.
     var discussionDateIso: String? { helper.discussionDateIso() }
 
-    /// "just now", "5m", … for the autosave status line.
-    func savedAgeLabel(savedAtEpochMillis: Int64, now: Date) -> String {
-        helper.savedAgeLabel(savedAtEpochMillis: savedAtEpochMillis, nowEpochMillis: Int64(now.timeIntervalSince1970 * 1000))
+    /// How long ago a note was saved or a Board entry added; worded in `SavedAgeUiMappers`.
+    func savedAge(savedAtEpochMillis: Int64, now: Date) -> Shared.SavedAge {
+        helper.savedAge(savedAtEpochMillis: savedAtEpochMillis, nowEpochMillis: Int64(now.timeIntervalSince1970 * 1000))
     }
 
     // Sheets and dialogs

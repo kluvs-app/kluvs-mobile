@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -63,12 +64,12 @@ fun ActiveSessionTab(
     if (sessionDetails == null) {
         EmptyState(
             modifier = modifier.fillMaxSize(),
-            heading = "Nothing to discuss yet.",
+            heading = stringResource(R.string.discussions_no_session_heading),
             illustration = IllustrationType.EMPTY_DISCUSSIONS,
             body = if (isOwner) {
-                "Once a session starts, you can schedule discussions and track RSVPs here."
+                stringResource(R.string.discussions_no_session_body_owner)
             } else {
-                "Once a session starts, its discussions will show up here."
+                stringResource(R.string.discussions_no_session_body)
             },
         )
         return
@@ -82,7 +83,7 @@ fun ActiveSessionTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.x_discussions_scheduled, sessionDetails.discussions.size),
+                    text = pluralStringResource(R.plurals.discussions_scheduled_x, sessionDetails.discussions.size, sessionDetails.discussions.size),
                     color = KluvsTheme.colors.contentMuted,
                     style = KluvsTheme.typography.title.small.feature()
                 )
@@ -101,11 +102,11 @@ fun ActiveSessionTab(
             if (discussions.isEmpty()) {
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
-                    heading = "No discussions scheduled.",
+                    heading = stringResource(R.string.discussions_empty_heading),
                     illustration = IllustrationType.EMPTY_DISCUSSIONS,
-                    body = "Once a discussion is set, it'll show up here.",
+                    body = stringResource(R.string.discussions_empty_body),
                     action = if (isAdminOrAbove) {
-                        { SecondaryButton(text = "Add Discussion", onClick = onCreateDiscussion) }
+                        { SecondaryButton(text = stringResource(R.string.button_add_discussion), onClick = onCreateDiscussion) }
                     } else null,
                 )
             } else {
@@ -247,7 +248,7 @@ private fun DiscussionTimelineItem(
             Column(modifier = Modifier.weight(1f)) {
                 if (discussion.isNext) {
                     Text(
-                        text = "UP NEXT",
+                        text = stringResource(R.string.up_next_eyebrow).uppercase(),
                         color = KluvsTheme.colors.accent,
                         style = KluvsTheme.typography.eyebrow
                     )
@@ -270,7 +271,7 @@ private fun DiscussionTimelineItem(
                         tint = secondaryTextColor
                     )
                     Text(
-                        text = discussion.location,
+                        text = discussion.location ?: stringResource(R.string.discussion_location_tbd),
                         color = secondaryTextColor,
                         style = KluvsTheme.typography.body.medium
                     )
@@ -286,10 +287,10 @@ private fun DiscussionTimelineItem(
             if (showAdminActions) {
                 ActionMenu(
                     items = listOf(
-                        ActionMenuItem(label = "Edit", onClick = onEdit),
-                        ActionMenuItem(label = "Delete", onClick = onDelete, isDestructive = true)
+                        ActionMenuItem(label = stringResource(R.string.button_edit), onClick = onEdit),
+                        ActionMenuItem(label = stringResource(R.string.button_delete), onClick = onDelete, isDestructive = true)
                     ),
-                    contentDescription = "Discussion options"
+                    contentDescription = stringResource(R.string.discussion_options)
                 )
             }
         }

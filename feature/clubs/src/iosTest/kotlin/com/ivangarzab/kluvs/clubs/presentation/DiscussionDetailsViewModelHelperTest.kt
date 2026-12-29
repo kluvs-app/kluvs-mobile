@@ -235,8 +235,8 @@ class DiscussionDetailsViewModelHelperTest {
     }
 
     @Test
-    fun `postTimeLabel shows just now under a minute`() {
+    fun `savedAge is just now under a minute`() {
         val now = 1_800_000_000_000L
-        assertEquals("Just now", helper.postTimeLabel(now - 10_000, now))
+        assertEquals(SavedAge.JustNow, helper.savedAge(now - 10_000, now))
     }
 }

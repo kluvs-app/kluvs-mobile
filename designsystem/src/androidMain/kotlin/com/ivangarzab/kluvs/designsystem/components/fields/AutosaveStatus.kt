@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /**
@@ -21,9 +23,9 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 fun AutosaveStatusLine(status: AutosaveStatus, modifier: Modifier = Modifier) {
     val text = when (status) {
         AutosaveStatus.Idle -> return
-        AutosaveStatus.Saving -> "Saving…"
-        is AutosaveStatus.Saved -> "Saved · ${status.age}"
-        AutosaveStatus.Failed -> "Couldn't save. Trying again…"
+        AutosaveStatus.Saving -> stringResource(R.string.ds_autosave_saving)
+        is AutosaveStatus.Saved -> stringResource(R.string.ds_autosave_saved_x, status.age)
+        AutosaveStatus.Failed -> stringResource(R.string.ds_autosave_failed)
     }
     Text(
         text = text,

@@ -27,7 +27,7 @@ struct ReadingProgressFields: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("BOOK")
+                Text(String(localized: "book_eyebrow").uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 Text(bookTitle)
@@ -42,21 +42,21 @@ struct ReadingProgressFields: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("TRACK BY")
+                Text(String(localized: "progress_track_by").uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 ToggleControl(
                     options: [Shared.ProgressType.page, Shared.ProgressType.percent],
                     selected: progressType,
                     onSelect: { progressType = $0 },
-                    label: { $0 == Shared.ProgressType.page ? "Page" : "Percent" }
+                    label: { String(localized: $0 == Shared.ProgressType.page ? "progress_page" : "progress_percent") }
                 )
             }
 
             if progressType == .page {
                 VStack(alignment: .leading, spacing: 4) {
                     InputField(
-                        label: pageCount != nil ? "Current Page (of \(pageCount!))" : "Current Page",
+                        label: pageCount.map { .localized("progress_current_page_of_x", Int($0)) } ?? String(localized: "progress_current_page"),
                         value: $currentPageText,
                         keyboardType: .numberPad
                     )
@@ -65,20 +65,20 @@ struct ReadingProgressFields: View {
                         autoToggleFinished(currentPageText)
                     }
                     if let previewPercent {
-                        Text("That's about \(previewPercent)% complete.")
+                        Text(String.localized("progress_about_x_complete", previewPercent))
                             .kluvsStyle(KluvsTheme.typography.caption)
                             .foregroundColor(KluvsTheme.colors.contentMuted)
                     }
                 }
             } else {
-                InputField(label: "Percent Complete", value: $percentText, keyboardType: .decimalPad)
+                InputField(label: String(localized: "progress_percent_complete"), value: $percentText, keyboardType: .decimalPad)
                     .onChange(of: percentText) { _, newValue in
                         percentText = newValue.filter { $0.isNumber || $0 == "." }
                         autoToggleFinished(percentText)
                     }
             }
 
-            SwitchRow(label: "Mark as finished", checked: $markFinished)
+            SwitchRow(label: String(localized: "progress_mark_finished"), checked: $markFinished)
         }
     }
 

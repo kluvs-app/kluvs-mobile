@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy the design system's components ship themselves. Every name starts with ds_: an app string
+     with the same name would silently replace the library's. See .claude/rules/strings.md. -->
+<resources>
+    <!-- Shared actions -->
+    <string name="ds_action_cancel">Cancel</string>
+    <string name="ds_action_confirm">Confirm</string>
+    <string name="ds_action_ok">OK</string>
+    <string name="ds_action_retry">Retry</string>
+
+    <!-- App bars and search -->
+    <string name="ds_app_bar_back">Back</string>
+    <string name="ds_search">Search</string>
+    <string name="ds_search_close">Close search</string>
+    <string name="ds_search_clear">Clear search</string>
+
+    <!-- Menus -->
+    <string name="ds_menu_more_options">More options</string>
+
+    <!-- Error screen -->
+    <string name="ds_error_heading">Something went wrong.</string>
+
+    <!-- Fields -->
+    <string name="ds_password_show">Show password</string>
+    <string name="ds_password_hide">Hide password</string>
+    <string name="ds_autosave_saving">Saving…</string>
+    <string name="ds_autosave_saved_x">Saved · %s</string>
+    <string name="ds_autosave_failed">Couldn\'t save. Trying again…</string>
+
+    <!-- Modals -->
+    <string name="ds_danger_zone">Danger zone</string>
+
+    <!-- Pickers -->
+    <string name="ds_picker_select_date">Select date</string>
+    <string name="ds_picker_select_time">Select time</string>
+
+    <!-- Settings rows -->
+    <string name="ds_settings_opens_in_browser">Opens in the browser</string>
+
+    <!-- Reading progress -->
+    <string name="ds_progress_track">Track Progress</string>
+    <string name="ds_progress_update_title">Update Progress</string>
+    <string name="ds_progress_update">Update</string>
+    <string name="ds_progress_save">Save Progress</string>
+    <string name="ds_progress_book">Book</string>
+    <string name="ds_progress_track_by">Track by</string>
+    <string name="ds_progress_page">Page</string>
+    <string name="ds_progress_percent">Percent</string>
+    <string name="ds_progress_current_page">Current Page</string>
+    <string name="ds_progress_current_page_of_x">Current Page (of %d)</string>
+    <string name="ds_progress_about_x_complete">That\'s about %d%% complete.</string>
+    <string name="ds_progress_percent_complete">Percent Complete</string>
+    <string name="ds_progress_mark_finished">Mark as finished</string>
+    <string name="ds_progress_yours">Your progress</string>
+    <string name="ds_progress_not_started">Not started</string>
+
+    <!-- Attendance -->
+    <string name="ds_attendance_question">Are you going?</string>
+    <string name="ds_attendance_past_answered">You said you\'d go</string>
+    <string name="ds_attendance_past_unanswered">You didn\'t answer</string>
+    <string name="ds_attendance_nobody_answered">Nobody answered.</string>
+    <string name="ds_attendance_be_first">Be the first to answer.</string>
+    <string name="ds_attendance_open_roster">See who\'s coming</string>
+    <string name="ds_attendance_yes">Yes</string>
+    <string name="ds_attendance_maybe">Maybe</string>
+    <string name="ds_attendance_no">No</string>
+    <string name="ds_attendance_group_going">Going</string>
+    <string name="ds_attendance_group_maybe">Maybe</string>
+    <string name="ds_attendance_group_not_going">Not going</string>
+    <string name="ds_attendance_roster_title_x">Attendance · %d</string>
+    <string name="ds_attendance_name_you">%s (you)</string>
+    <string name="ds_attendance_rsvp_yes">RSVP yes</string>
+    <string name="ds_attendance_rsvp_maybe">RSVP maybe</string>
+    <string name="ds_attendance_rsvp_no">RSVP no</string>
+    <plurals name="ds_attendance_count_going">
+        <item quantity="one">%d going</item>
+        <item quantity="other">%d going</item>
+    </plurals>
+    <plurals name="ds_attendance_count_maybe">
+        <item quantity="one">%d maybe</item>
+        <item quantity="other">%d maybe</item>
+    </plurals>
+    <plurals name="ds_attendance_count_not_going">
+        <item quantity="one">%d not going</item>
+        <item quantity="other">%d not going</item>
+    </plurals>
+    <plurals name="ds_attendance_count_said_yes">
+        <item quantity="one">%d said yes</item>
+        <item quantity="other">%d said yes</item>
+    </plurals>
+    <plurals name="ds_attendance_count_said_no">
+        <item quantity="one">%d said no</item>
+        <item quantity="other">%d said no</item>
+    </plurals>
+
+    <!-- Board posts -->
+    <string name="ds_post_composer_prompt">Share a thought about this discussion…</string>
+    <string name="ds_post_options">Post options</string>
+    <string name="ds_post_read_more">Read more</string>
+    <string name="ds_post_edited">edited</string>
+    <string name="ds_spoiler_contains">Contains spoilers</string>
+    <string name="ds_spoiler_tap_to_reveal">Tap to reveal</string>
+    <string name="ds_spoiler_reveal">Reveal spoilers</string>
+    <string name="ds_spoiler_label">Spoilers</string>
+    <string name="ds_spoiler_hide">Hide</string>
+    <string name="ds_ready_you">You</string>
+    <string name="ds_ready_own">%s are ready for this discussion</string>
+    <string name="ds_ready_own_past">%s were ready for this discussion</string>
+    <string name="ds_ready_other">%s is ready for this discussion</string>
+    <string name="ds_ready_other_past">%s was ready for this discussion</string>
+</resources>

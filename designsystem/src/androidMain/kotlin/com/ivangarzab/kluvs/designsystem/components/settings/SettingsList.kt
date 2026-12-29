@@ -32,11 +32,13 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
@@ -171,7 +173,7 @@ fun SettingsRow(
         modifier = modifier.clickable(
             enabled = enabled,
             role = if (trailing == SettingsTrailing.ExternalLink) null else Role.Button,
-            onClickLabel = if (trailing == SettingsTrailing.ExternalLink) "Opens in the browser" else null,
+            onClickLabel = if (trailing == SettingsTrailing.ExternalLink) stringResource(R.string.ds_settings_opens_in_browser) else null,
             onClick = onClick,
         ),
     ) {

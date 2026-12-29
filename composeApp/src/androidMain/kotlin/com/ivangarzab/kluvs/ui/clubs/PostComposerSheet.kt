@@ -14,8 +14,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.clubs.domain.BoardPostRules
 import com.ivangarzab.kluvs.designsystem.components.controls.SwitchRow
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
@@ -49,15 +51,15 @@ fun PostComposerSheet(
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
     BottomSheet(
-        header = if (isEditing) "Edit Post" else "New Post",
+        header = stringResource(if (isEditing) R.string.post_edit_title else R.string.post_new_title),
         onDismiss = { onClose(content, hasSpoilers) },
         sheetState = sheetState,
         footer = {
             BottomSheetFooter(
-                actionLabel = if (isEditing) "Save" else "Post",
+                actionLabel = stringResource(if (isEditing) R.string.button_save else R.string.post_submit),
                 onAction = { onSubmit(content, hasSpoilers) },
                 onCancel = { onClose(content, hasSpoilers) },
-                cancelLabel = "Close",
+                cancelLabel = stringResource(R.string.button_close),
                 actionEnabled = !isSubmitting && BoardPostRules.isValidContent(content),
             )
         },
@@ -75,8 +77,8 @@ fun PostComposerSheet(
                 modifier = Modifier.focusRequester(focusRequester),
             )
             SwitchRow(
-                label = "Contains spoilers",
-                supportingText = "Hidden until each reader taps to reveal",
+                label = stringResource(R.string.post_spoilers),
+                supportingText = stringResource(R.string.post_spoilers_hint),
                 checked = hasSpoilers,
                 onCheckedChange = { hasSpoilers = it },
             )

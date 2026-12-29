@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -71,7 +72,7 @@ fun MembersTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.x_members, members.size),
+                text = pluralStringResource(R.plurals.members_x, members.size, members.size),
                 color = KluvsTheme.colors.contentMuted,
                 style = KluvsTheme.typography.title.small.feature()
             )
@@ -114,9 +115,9 @@ fun MembersTab(
                     EmptyState(
                         modifier = Modifier.fillMaxWidth(),
                         isInline = true,
-                        heading = "Just you, for now.",
+                        heading = stringResource(R.string.members_empty_heading),
                         illustration = IllustrationType.EMPTY_MEMBERS,
-                        body = "Invite a few people and this club starts to feel like one.",
+                        body = stringResource(R.string.members_empty_body),
                         action = { SecondaryButton(text = stringResource(R.string.invite_members), onClick = onInviteMember) },
                     )
                 }
