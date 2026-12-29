@@ -157,8 +157,8 @@ class ClubDetailsViewModel(
             val currentMemberId = me?.id
 
             val error = overviewResult.exceptionOrNull()?.toDisplayError()
-            error?.let { e ->
-                Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
+            error?.let {
+                Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", overviewResult.exceptionOrNull())
             } ?: Bark.i("Successfully loaded club details (ID: $clubId)")
             Bark.d("Club load took ${loadStart.elapsedNow().inWholeMilliseconds} ms (ID: $clubId, forceRefresh=$forceRefresh)")
 

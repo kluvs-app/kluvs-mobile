@@ -41,7 +41,7 @@ private struct PasswordForm: View {
             PasswordField(
                 label: String(localized: "new_password"),
                 value: Binding(get: { form?.newPassword ?? "" }, set: { viewModel.onNewPasswordChanged($0) }),
-                error: form?.newPasswordError,
+                error: form?.newPasswordError?.resolve(),
                 helperText: form?.newPasswordError == nil ? String(localized: "min_eight_characters") : nil,
                 submitLabel: .next
             )
@@ -49,7 +49,7 @@ private struct PasswordForm: View {
             PasswordField(
                 label: String(localized: "confirm_new_password"),
                 value: Binding(get: { form?.confirmPassword ?? "" }, set: { viewModel.onConfirmPasswordChanged($0) }),
-                error: form?.confirmPasswordError,
+                error: form?.confirmPasswordError?.resolve(),
                 submitLabel: .go,
                 onSubmit: { viewModel.onSubmitPassword() }
             )

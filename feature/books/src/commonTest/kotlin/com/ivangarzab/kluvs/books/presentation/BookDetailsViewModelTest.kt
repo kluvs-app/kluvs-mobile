@@ -17,6 +17,7 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -193,7 +194,7 @@ class BookDetailsViewModelTest {
         viewModel.onToggleLike()
 
         assertFalse(viewModel.state.value.isLiked)
-        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.NoConnection), effects.single())
     }
 
     /** Collects every screen effect the ViewModel sends from here on. */

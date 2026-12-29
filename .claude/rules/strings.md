@@ -16,7 +16,7 @@ Every user-facing word lives in a string resource. Previews, logs, test fixtures
 |---|---|---|
 | is a screen's own copy | App: `composeApp/.../res/values/strings.xml`, `iosApp/Localizable.xcstrings` | `stringResource` / `String(localized:)` in the screen; `String.localized("key", values)` on iOS when the copy takes values or a count |
 | never changes between uses of a design-system component | Design system: `designsystem/.../res/values/strings.xml`, and the `DesignSystem` package's own catalog | the component itself (`String.ds("ds_key")` on iOS); callers pass nothing |
-| is a message a ViewModel picks (a snackbar) | App, through a `TextKey` | `UiText.resolve()` |
+| is a message a ViewModel picks (a snackbar, an error, a field's validation) | App, through a `TextKey` | `UiText.resolve()` |
 | depends on a fact from shared code (an age, a count, past or upcoming) | App | a UI mapper over the typed value |
 
 Two files per platform, never one per feature. The one exception is `core/notifications`, which keeps its own `strings.xml` for the text it gives Android itself (the notification channel's name): the module can't see the app's strings.
@@ -28,7 +28,8 @@ Two files per platform, never one per feature. The one exception is `core/notifi
 - Use `UiText` only for messages a ViewModel picks. A screen's own copy never goes through it, and design-system components take a `String`: the screen resolves it first.
 - State carries facts, not labels: `SavedAge.Minutes(5)`, `ProgressLabel.Pages(42, 169)`, `location = null`. Each platform words them in a `{Topic}UiMappers` file.
 - Dates, times and years are facts too: state carries a `LocalDateTime`, `LocalDate` or `Int`, and `DateUiMappers` on each platform formats it for the phone's language and 12/24-hour clock.
-- Not migrated yet, so don't copy the pattern: error and validation messages (`toDisplayMessage()`, `UserFacingException`).
+- Errors and form validation follow the same path: UseCases say what went wrong (`ClubError`, `AccountError`, `AppError`, `CredentialError`), shared code picks the `TextKey`, and state holds a `UiText?`. An exception's `message` is for logs, never for the screen.
+- `UiText.Raw` is only for text that comes from outside the app: today, the backend's own error detail. Never wrap an English literal in it.
 
 ## Writing resources
 - **Names** are snake_case, `{screen or topic}_{element}`: `share_club_title`, `board_empty_body`. Actions used across screens are `button_{action}`. A name that takes a value ends in `_x`: `discussion_held_on_x`.

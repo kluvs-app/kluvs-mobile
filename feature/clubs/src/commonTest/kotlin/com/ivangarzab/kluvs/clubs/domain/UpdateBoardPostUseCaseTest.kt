@@ -4,7 +4,7 @@ import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.model.BoardPost
 import com.ivangarzab.kluvs.model.BoardPostAuthor
 import com.ivangarzab.kluvs.model.BoardPostKind
-import com.ivangarzab.kluvs.model.UserFacingException
+import com.ivangarzab.kluvs.model.ClubError
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -45,7 +45,7 @@ class UpdateBoardPostUseCaseTest {
     fun `invoke rejects blank content without a call`() = runTest {
         val result = useCase(UpdateBoardPostUseCase.Params("p1", "", hasSpoilers = false))
 
-        assertIs<UserFacingException>(result.exceptionOrNull())
+        assertIs<ClubError.InvalidPost>(result.exceptionOrNull())
         verifySuspend(VerifyMode.not) { boardRepository.updatePost(any(), any(), any()) }
     }
 }

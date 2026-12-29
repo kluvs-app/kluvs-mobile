@@ -10,8 +10,8 @@ state helpers used by more than one feature (reading progress).
 ## Key Components
 
 - **`Throwable.toDisplayMessage()`**: the only way a failure becomes UI text.
-  `UserFacingException` messages are shown as written; anything else is classified with
-  `toAppError()` (`:core:data`) and turned into friendly copy by `AppError.toUserMessage()`.
+  It returns a `UiText`: a `TextKey` for `ClubError`, `AccountError` and anything else, which is
+  classified with `toAppError()` (`:core:data`), or the backend's own error text as `UiText.Raw`.
 - **`ScreenState`**: `Loading`, `Error(message)`, `Empty`, `Content`.
 - **`OwnProgressInfo`** + **`ReadingProgress.toOwnProgressInfo(pageCount)`**: the member's
   reading progress for a session, ready to display (used by `:feature:clubs` and

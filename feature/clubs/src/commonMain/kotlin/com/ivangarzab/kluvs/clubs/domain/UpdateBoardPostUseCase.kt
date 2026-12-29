@@ -3,7 +3,7 @@ package com.ivangarzab.kluvs.clubs.domain
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.model.BoardPost
-import com.ivangarzab.kluvs.model.UserFacingException
+import com.ivangarzab.kluvs.model.ClubError
 
 /**
  * UseCase for the signed-in member editing one of their own Board posts.
@@ -25,7 +25,7 @@ class UpdateBoardPostUseCase(
     suspend operator fun invoke(params: Params): Result<BoardPost> {
         if (!BoardPostRules.isValidContent(params.content)) {
             Bark.w("Rejected Board post edit: empty or over ${BoardPostRules.MAX_LENGTH} characters (ID: ${params.postId})")
-            return Result.failure(UserFacingException(INVALID_CONTENT_MESSAGE))
+            return Result.failure(ClubError.InvalidPost)
         }
         Bark.d("Updating Board post (ID: ${params.postId}, Spoilers: ${params.hasSpoilers})")
         return boardRepository.updatePost(params.postId, params.content, params.hasSpoilers)

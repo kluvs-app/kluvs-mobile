@@ -14,6 +14,7 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -93,7 +94,7 @@ class JoinViewModel(
             delay(CODE_DEBOUNCE_MILLIS)
             val token = parseInviteCode(text)
             if (token == null) {
-                updateState { it.copy(codeError = NOT_A_CODE) }
+                updateState { it.copy(codeError = UiText.Res(TextKey.InvalidInviteCode)) }
                 return@launch
             }
             updateState { it.copy(token = token) }
@@ -155,7 +156,7 @@ class JoinViewModel(
                     Bark.e("Failed to join club (ID: ${preview.id})", error)
                     updateState { it.copy(isJoining = false) }
                     val message = if (error.toAppError() is AppError.Conflict) {
-                        "You're already in ${preview.name}."
+                        UiText.Res(TextKey.AlreadyInClub(preview.name))
                     } else {
                         error.toDisplayMessage()
                     }
@@ -216,8 +217,5 @@ class JoinViewModel(
     companion object {
         /** The pause in typing before the field's text is checked and previewed. */
         const val CODE_DEBOUNCE_MILLIS = 300L
-
-        /** The code field's inline error. */
-        const val NOT_A_CODE = "That doesn't look like an invite code."
     }
 }

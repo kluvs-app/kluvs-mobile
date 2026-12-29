@@ -35,7 +35,7 @@ class JoinViewModelWrapper: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.codeInput = state.codeInput
-                self.codeError = state.codeError
+                self.codeError = state.codeError?.resolve()
                 self.invitation = state.invitation
                 self.showsCodeField = state.showsCodeField
                 self.isCodeFieldEnabled = state.isCodeFieldEnabled

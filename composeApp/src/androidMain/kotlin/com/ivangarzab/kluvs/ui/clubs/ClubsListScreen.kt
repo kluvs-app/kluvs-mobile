@@ -47,6 +47,7 @@ import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.ui.components.RoleEyebrow
+import com.ivangarzab.kluvs.ui.components.resolve
 
 /**
  * Entry-point list of the member's clubs — mirrors web's `/clubs` page. Tapping a row
@@ -80,7 +81,7 @@ fun ClubsListScreen(
                 is ScreenState.Loading -> ClubsListSkeleton(modifier = Modifier.fillMaxSize())
 
                 is ScreenState.Error -> ErrorScreen(
-                    message = screenState.error.message,
+                    message = screenState.error.message.resolve(),
                     isNoConnection = screenState.error.isNoConnection,
                     onRetry = onRetry
                 )

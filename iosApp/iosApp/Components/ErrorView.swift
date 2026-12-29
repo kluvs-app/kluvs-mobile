@@ -15,7 +15,7 @@ struct ErrorView: View {
     var body: some View {
         EmptyState(
             heading: String(localized: "error_something_went_wrong"),
-            body: error.message,
+            body: error.message.resolve(),
             illustration: error.isNoConnection ? .connectionError : .error,
             inline: inline
         ) {
@@ -27,14 +27,14 @@ struct ErrorView: View {
 
 #Preview("Error") {
     ErrorView(
-        error: Shared.DisplayError(message: "Something went wrong. Please try again.", isNoConnection: false),
+        error: Shared.DisplayError(message: Shared.UiText.Res(key: Shared.TextKey.UnknownError.shared), isNoConnection: false),
         onRetry: {}
     )
 }
 
 #Preview("Error — no connection") {
     ErrorView(
-        error: Shared.DisplayError(message: "Check your connection and try again.", isNoConnection: true),
+        error: Shared.DisplayError(message: Shared.UiText.Res(key: Shared.TextKey.NoConnection.shared), isNoConnection: true),
         onRetry: {}
     )
 }

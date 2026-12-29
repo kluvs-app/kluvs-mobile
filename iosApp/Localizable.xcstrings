@@ -1480,6 +1480,50 @@
         }
       }
     },
+    "error_already_exists" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That already exists."
+          }
+        }
+      }
+    },
+    "error_already_in_club_x" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're already in %@."
+          }
+        }
+      }
+    },
+    "error_already_owner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already the owner"
+          }
+        }
+      }
+    },
+    "error_apple_link_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't link Apple. Please try again."
+          }
+        }
+      }
+    },
     "error_apple_sign_in_failed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1502,13 +1546,57 @@
         }
       }
     },
+    "error_assign_owner" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot assign the OWNER role"
+          }
+        }
+      }
+    },
     "error_authentication_failed" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Authentication failed"
+            "value" : "Authentication failed. Please try again."
+          }
+        }
+      }
+    },
+    "error_change_own_role" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot change your own role"
+          }
+        }
+      }
+    },
+    "error_check_connection" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
+          }
+        }
+      }
+    },
+    "error_email_invalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Please enter a valid email"
           }
         }
       }
@@ -1519,7 +1607,62 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Email has not been verified"
+            "value" : "Please verify your email address."
+          }
+        }
+      }
+    },
+    "error_email_required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Email is required"
+          }
+        }
+      }
+    },
+    "error_handle_blank" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handle must not be blank"
+          }
+        }
+      }
+    },
+    "error_handle_characters" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handles can only contain lowercase letters, numbers, and hyphens"
+          }
+        }
+      }
+    },
+    "error_handle_invalid" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handle must be 2–30 characters: lowercase letters, numbers, and hyphens only"
+          }
+        }
+      }
+    },
+    "error_image_read_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed to read selected image"
           }
         }
       }
@@ -1530,7 +1673,84 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Invalid email or password"
+            "value" : "Invalid email or password."
+          }
+        }
+      }
+    },
+    "error_invalid_invite_code" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That doesn't look like an invite code."
+          }
+        }
+      }
+    },
+    "error_invalid_post" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posts need some text and can be up to 2,000 characters."
+          }
+        }
+      }
+    },
+    "error_invalid_request" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something about that request wasn't right."
+          }
+        }
+      }
+    },
+    "error_invite_rotation_failed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invite link deactivated but rotation failed — try again"
+          }
+        }
+      }
+    },
+    "error_last_sign_in_method" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You need at least one way to sign in."
+          }
+        }
+      }
+    },
+    "error_multiple" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multiple things went wrong. Please try again."
+          }
+        }
+      }
+    },
+    "error_name_blank" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name must not be blank"
           }
         }
       }
@@ -1541,7 +1761,74 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No internet connection"
+            "value" : "No internet connection."
+          }
+        }
+      }
+    },
+    "error_not_allowed" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You don't have permission to do that."
+          }
+        }
+      }
+    },
+    "error_not_found" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "We couldn't find that."
+          }
+        }
+      }
+    },
+    "error_password_required" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password is required"
+          }
+        }
+      }
+    },
+    "error_password_too_short_x" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Password must be at least %lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Password must be at least %lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "error_passwords_do_not_match" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwords must match"
           }
         }
       }
@@ -1557,6 +1844,39 @@
         }
       }
     },
+    "error_remove_self" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cannot remove yourself from the club"
+          }
+        }
+      }
+    },
+    "error_server" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong on our end. Please try again."
+          }
+        }
+      }
+    },
+    "error_session_expired" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your session expired. Please sign in again."
+          }
+        }
+      }
+    },
     "error_something_went_wrong" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1568,13 +1888,35 @@
         }
       }
     },
+    "error_timeout" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That took too long. Please try again."
+          }
+        }
+      }
+    },
     "error_unexpected" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "An unexpected error occurred"
+            "value" : "An unexpected error occurred."
+          }
+        }
+      }
+    },
+    "error_unknown" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something went wrong. Please try again."
           }
         }
       }
@@ -1585,7 +1927,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Email already registered"
+            "value" : "An account with this email already exists."
           }
         }
       }
@@ -1596,7 +1938,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "User account not found"
+            "value" : "No account found with this email."
           }
         }
       }
@@ -1607,7 +1949,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Password does not meet requirements"
+            "value" : "Password is too weak."
           }
         }
       }

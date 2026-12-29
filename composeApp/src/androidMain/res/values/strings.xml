@@ -74,16 +74,58 @@
     <string name="signup_confirmation_body">Open the link from your email to finish setting up your account.</string>
 
     <!-- Auth Error Messages -->
-    <string name="error_invalid_credentials">Invalid email or password</string>
-    <string name="error_email_not_confirmed">Please verify your email address</string>
-    <string name="error_no_connection">No internet connection</string>
-    <string name="error_rate_limit_exceeded">Too many attempts. Please try again later</string>
-    <string name="error_user_not_found">No account found with this email</string>
-    <string name="error_weak_password">Password is too weak</string>
-    <string name="error_user_already_exists">An account with this email already exists</string>
-    <string name="error_authentication_failed">Authentication failed. Please try again</string>
-    <string name="error_unexpected">An unexpected error occurred</string>
+    <string name="error_invalid_credentials">Invalid email or password.</string>
+    <string name="error_email_not_confirmed">Please verify your email address.</string>
+    <string name="error_no_connection">No internet connection.</string>
+    <string name="error_rate_limit_exceeded">Too many attempts. Please try again later.</string>
+    <string name="error_user_not_found">No account found with this email.</string>
+    <string name="error_weak_password">Password is too weak.</string>
+    <string name="error_user_already_exists">An account with this email already exists.</string>
+    <string name="error_authentication_failed">Authentication failed. Please try again.</string>
+    <string name="error_unexpected">An unexpected error occurred.</string>
 
+    <!-- Failures of any request -->
+    <string name="error_check_connection">Check your connection and try again.</string>
+    <string name="error_timeout">That took too long. Please try again.</string>
+    <string name="error_session_expired">Your session expired. Please sign in again.</string>
+    <string name="error_not_allowed">You don\'t have permission to do that.</string>
+    <string name="error_not_found">We couldn\'t find that.</string>
+    <string name="error_invalid_request">Something about that request wasn\'t right.</string>
+    <string name="error_already_exists">That already exists.</string>
+    <string name="error_server">Something went wrong on our end. Please try again.</string>
+    <string name="error_unknown">Something went wrong. Please try again.</string>
+    <string name="error_multiple">Multiple things went wrong. Please try again.</string>
+
+    <!-- Club failures -->
+    <string name="error_change_own_role">Cannot change your own role</string>
+    <string name="error_assign_owner">Cannot assign the OWNER role</string>
+    <string name="error_already_owner">Already the owner</string>
+    <string name="error_remove_self">Cannot remove yourself from the club</string>
+    <string name="error_invalid_post">Posts need some text and can be up to 2,000 characters.</string>
+    <string name="error_invite_rotation_failed">Invite link deactivated but rotation failed — try again</string>
+
+    <!-- Account failures -->
+    <string name="error_name_blank">Name must not be blank</string>
+    <string name="error_handle_blank">Handle must not be blank</string>
+    <string name="error_handle_invalid">Handle must be 2–30 characters: lowercase letters, numbers, and hyphens only</string>
+    <string name="error_last_sign_in_method">You need at least one way to sign in.</string>
+    <string name="error_handle_characters">Handles can only contain lowercase letters, numbers, and hyphens</string>
+    <string name="error_apple_link_failed">Couldn\'t link Apple. Please try again.</string>
+    <string name="error_image_read_failed">Failed to read selected image</string>
+
+    <!-- Joining a club -->
+    <string name="error_invalid_invite_code">That doesn\'t look like an invite code.</string>
+    <string name="error_already_in_club_x">You\'re already in %s.</string>
+
+    <!-- Form validation -->
+    <string name="error_email_required">Email is required</string>
+    <string name="error_email_invalid">Please enter a valid email</string>
+    <string name="error_password_required">Password is required</string>
+    <plurals name="error_password_too_short_x">
+        <item quantity="one">Password must be at least %d character</item>
+        <item quantity="other">Password must be at least %d characters</item>
+    </plurals>
+    <string name="error_passwords_do_not_match">Passwords must match</string>
 
     <!-- Logout Confirmation -->
     <string name="logout_confirmation_title">Sign Out</string>

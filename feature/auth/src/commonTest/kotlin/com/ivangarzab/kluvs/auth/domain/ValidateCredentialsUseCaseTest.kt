@@ -19,13 +19,13 @@ class ValidateCredentialsUseCaseTest {
 
     @Test
     fun `blank email is required`() {
-        assertEquals("Email is required", validate(" ").email)
+        assertEquals(CredentialError.EMAIL_REQUIRED, validate(" ").email)
     }
 
     @Test
     fun `malformed email is rejected`() {
-        assertEquals("Please enter a valid email", validate("reader@kluvs").email)
-        assertEquals("Please enter a valid email", validate("reader kluvs.com").email)
+        assertEquals(CredentialError.EMAIL_INVALID, validate("reader@kluvs").email)
+        assertEquals(CredentialError.EMAIL_INVALID, validate("reader kluvs.com").email)
     }
 
     @Test
@@ -38,12 +38,12 @@ class ValidateCredentialsUseCaseTest {
 
     @Test
     fun `blank password is required`() {
-        assertEquals("Password is required", validate("reader@kluvs.com", "").password)
+        assertEquals(CredentialError.PASSWORD_REQUIRED, validate("reader@kluvs.com", "").password)
     }
 
     @Test
     fun `short password is rejected`() {
-        assertEquals("Password must be at least 8 characters", validate("reader@kluvs.com", "1234567", "1234567").password)
+        assertEquals(CredentialError.PASSWORD_TOO_SHORT, validate("reader@kluvs.com", "1234567", "1234567").password)
         assertNull(validate("reader@kluvs.com", "12345678", "12345678").password)
     }
 
@@ -55,15 +55,15 @@ class ValidateCredentialsUseCaseTest {
     @Test
     fun `mismatched confirmation is rejected`() {
         val errors = validate("reader@kluvs.com", "secret1", "secret2")
-        assertEquals("Passwords must match", errors.confirmPassword)
+        assertEquals(CredentialError.PASSWORDS_DO_NOT_MATCH, errors.confirmPassword)
         assertTrue(errors.hasErrors)
     }
 
     @Test
     fun `reports every failing field at once`() {
         val errors = validate("", "", "x")
-        assertEquals("Email is required", errors.email)
-        assertEquals("Password is required", errors.password)
-        assertEquals("Passwords must match", errors.confirmPassword)
+        assertEquals(CredentialError.EMAIL_REQUIRED, errors.email)
+        assertEquals(CredentialError.PASSWORD_REQUIRED, errors.password)
+        assertEquals(CredentialError.PASSWORDS_DO_NOT_MATCH, errors.confirmPassword)
     }
 }

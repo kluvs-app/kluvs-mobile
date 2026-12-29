@@ -11,9 +11,11 @@ import com.ivangarzab.kluvs.clubs.domain.GetCurrentMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
 import com.ivangarzab.kluvs.model.AuthProvider
+import com.ivangarzab.kluvs.model.ClubError
 import com.ivangarzab.kluvs.model.User
 import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
 import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
@@ -58,7 +60,6 @@ import com.ivangarzab.kluvs.model.ReadingProgress
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.Session
 import com.ivangarzab.kluvs.model.SessionMember
-import com.ivangarzab.kluvs.model.UserFacingException
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -327,7 +328,7 @@ class ClubDetailsViewModelTest {
 
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong. Please try again.", state.error?.message)
+        assertEquals(UiText.Res(TextKey.UnknownError), state.error?.message)
         assertNull(state.currentClubDetails)
         assertNull(state.activeSession)
         assertTrue(state.members.isEmpty())
@@ -405,7 +406,7 @@ class ClubDetailsViewModelTest {
         everySuspend { clubRepository.getClub(clubId) } returns Result.failure(Exception("Error"))
 
         viewModel.load(clubId)
-        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
+        assertEquals(UiText.Res(TextKey.UnknownError), viewModel.state.value.error?.message)
 
         val club = Club(
             id = clubId, name = "Test Club", serverId = null, discordChannel = null,
@@ -703,7 +704,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onTransferOwnership("m2")
 
-        assertEquals(ScreenEffect.ShowSnackbar.error("Something went wrong. Please try again."), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.UnknownError), effects.last())
     }
 
     @Test
@@ -720,12 +721,12 @@ class ClubDetailsViewModelTest {
         everySuspend { clubRepository.getClub(clubId) } returns Result.success(club)
         everySuspend {
             memberRepository.updateMember(memberId = "m2", clubRoles = mapOf(clubId to "owner"))
-        } returns Result.failure(UserFacingException("Cannot remove yourself from the club"))
+        } returns Result.failure(ClubError.CannotRemoveSelf)
         viewModel.load(clubId)
 
         viewModel.onTransferOwnership("m2")
 
-        assertEquals(ScreenEffect.ShowSnackbar.error("Cannot remove yourself from the club"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.CannotRemoveSelf), effects.last())
     }
 
     @Test
@@ -1010,7 +1011,7 @@ class ClubDetailsViewModelTest {
 
         viewModel.onRotateInviteLink()
 
-        assertEquals(ScreenEffect.ShowSnackbar.error("Invite link deactivated but rotation failed — try again"), effects.last())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.InviteRotationFailed), effects.last())
     }
 
     @Test

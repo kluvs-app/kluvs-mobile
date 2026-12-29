@@ -1,7 +1,9 @@
 package com.ivangarzab.kluvs.presentation.error
 
 import com.ivangarzab.kluvs.model.AppError
-import com.ivangarzab.kluvs.model.UserFacingException
+import com.ivangarzab.kluvs.model.ClubError
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,10 +26,10 @@ class DisplayErrorTest {
     }
 
     @Test
-    fun `user facing exception keeps its own message and is not flagged`() {
+    fun `club error keeps its own copy and is not flagged`() {
         assertEquals(
-            DisplayError("Pick a different handle", isNoConnection = false),
-            UserFacingException("Pick a different handle").toDisplayError()
+            DisplayError(UiText.Res(TextKey.CannotRemoveSelf), isNoConnection = false),
+            ClubError.CannotRemoveSelf.toDisplayError()
         )
     }
 }

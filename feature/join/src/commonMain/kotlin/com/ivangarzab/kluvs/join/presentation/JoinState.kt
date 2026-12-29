@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.join.presentation
 
 import com.ivangarzab.kluvs.model.InvitePreview
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -27,7 +28,7 @@ data class JoinState(
     /** The code field's text, as typed or pasted. */
     val codeInput: String = "",
     /** The code field's inline error: set when [codeInput] can't be a code. No request is made. */
-    val codeError: String? = null,
+    val codeError: UiText? = null,
     /** The invite token being previewed or joined; null until the field holds a valid code. */
     val token: String? = null,
     /** Opened from an invite link: phase 1 is skipped and there's no code line. */

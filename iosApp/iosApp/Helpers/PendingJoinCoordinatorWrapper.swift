@@ -24,7 +24,7 @@ class PendingJoinCoordinatorWrapper: ObservableObject {
     private func startObserving() {
         cancellable = helper.observeAutoJoinFailures { [weak self] message in
             Task { @MainActor [weak self] in
-                self?.onAutoJoinFailed(message)
+                self?.onAutoJoinFailed(message?.resolve())
             }
         }
     }

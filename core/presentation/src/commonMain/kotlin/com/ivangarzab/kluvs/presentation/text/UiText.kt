@@ -6,7 +6,7 @@ package com.ivangarzab.kluvs.presentation.text
  * screen's own copy is looked up in the screen (see .claude/rules/strings.md).
  */
 sealed class UiText {
-    /** Text shown as is: it comes from outside the app's strings, or is an error's display message. */
+    /** Text shown as is: it comes from outside the app's strings, such as the backend's own error text. */
     data class Raw(val text: String) : UiText()
 
     /** Copy from the app's string resources. */
@@ -51,6 +51,46 @@ sealed class TextKey {
     data object DiscussionCreated : TextKey()
     data object DiscussionUpdated : TextKey()
     data object DiscussionDeleted : TextKey()
+
+    // Failures of any request, one per `AppError` (mapped by `toDisplayMessage()`)
+    data object NoConnection : TextKey()
+    data object Timeout : TextKey()
+    data object SessionExpired : TextKey()
+    data object NotAllowed : TextKey()
+    data object NotFound : TextKey()
+    data object InvalidRequest : TextKey()
+    data object AlreadyExists : TextKey()
+    data object ServerError : TextKey()
+    data object UnknownError : TextKey()
+    data object MultipleErrors : TextKey()
+
+    // Club failures, one per `ClubError`
+    data object CannotChangeOwnRole : TextKey()
+    data object CannotAssignOwner : TextKey()
+    data object AlreadyOwner : TextKey()
+    data object CannotRemoveSelf : TextKey()
+    data object InvalidPost : TextKey()
+    data object InviteRotationFailed : TextKey()
+
+    // Account failures, one per `AccountError`, then the ones the settings screens pick
+    data object NameBlank : TextKey()
+    data object HandleBlank : TextKey()
+    data object HandleInvalid : TextKey()
+    data object LastSignInMethod : TextKey()
+    data object HandleInvalidCharacters : TextKey()
+    data object AppleLinkFailed : TextKey()
+    data object ImageReadFailed : TextKey()
+
+    // Joining a club
+    data object InvalidInviteCode : TextKey()
+    data class AlreadyInClub(val clubName: String) : TextKey()
+
+    // Form validation
+    data object EmailRequired : TextKey()
+    data object EmailInvalid : TextKey()
+    data object PasswordRequired : TextKey()
+    data class PasswordTooShort(val minLength: Int) : TextKey()
+    data object PasswordsDoNotMatch : TextKey()
 
     // Auth failures, one per user-facing `AuthError` (mapped in feature/auth)
     data object AuthInvalidCredentials : TextKey()

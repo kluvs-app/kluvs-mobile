@@ -2,11 +2,12 @@ package com.ivangarzab.kluvs.settings.presentation
 
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.ThemePreference
+import com.ivangarzab.kluvs.presentation.text.UiText
 
 /** State of the Settings page: an index of rows, with Edit Profile as its sheet. */
 data class SettingsState(
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
     val profile: EditableProfile? = null,
     val isUploadingAvatar: Boolean = false,
     val theme: ThemePreference = ThemePreference.SYSTEM,
@@ -24,9 +25,9 @@ data class EditProfileForm(
     val name: String = "",
     val handle: String = "",
     /** Inline format validation for [handle] (e.g. disallowed characters); null when valid. */
-    val handleError: String? = null,
+    val handleError: UiText? = null,
     val isSaving: Boolean = false,
-    val saveError: String? = null,
+    val saveError: UiText? = null,
     /** Whether [name] or [handle] differ from the saved profile: Save is off until they do. */
     val hasChanges: Boolean = false,
 )

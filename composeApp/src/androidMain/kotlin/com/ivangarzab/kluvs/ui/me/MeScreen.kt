@@ -48,6 +48,7 @@ import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.datetime.LocalDate
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -128,7 +129,7 @@ fun MeScreenContent(
         when (targetState) {
             is ScreenState.Loading -> MeScreenSkeleton(modifier = modifier.fillMaxSize())
             is ScreenState.Error -> ErrorScreen(
-                message = targetState.error.message,
+                message = targetState.error.message.resolve(),
                 isNoConnection = targetState.error.isNoConnection,
                 onRetry = onRetry
             )

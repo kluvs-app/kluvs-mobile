@@ -6,6 +6,7 @@ import com.ivangarzab.kluvs.auth.domain.ResetPasswordUseCase
 import com.ivangarzab.kluvs.auth.domain.ValidateCredentialsUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import dev.mokkery.answering.calls
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
@@ -72,7 +73,7 @@ class ForgotPasswordViewModelTest {
     fun `onSendResetLink with an empty email shows the field error and sends nothing`() = runTest {
         viewModel.onSendResetLink()
 
-        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailRequired), viewModel.state.value.emailError)
         assertFalse(viewModel.state.value.isEmailSent)
         verifySuspend(VerifyMode.not) { authRepository.resetPasswordForEmail(any()) }
     }
@@ -83,7 +84,7 @@ class ForgotPasswordViewModelTest {
 
         viewModel.onSendResetLink()
 
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
         assertFalse(viewModel.state.value.isEmailSent)
     }
 

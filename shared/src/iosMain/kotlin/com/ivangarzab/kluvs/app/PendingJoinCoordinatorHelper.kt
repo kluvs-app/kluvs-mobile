@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.app
 
 import com.ivangarzab.kluvs.presentation.Closeable
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -22,7 +23,7 @@ class PendingJoinCoordinatorHelper : KoinComponent {
      *
      * Returns a [Closeable] that can be used to cancel the observation.
      */
-    fun observeAutoJoinFailures(callback: (String?) -> Unit): Closeable {
+    fun observeAutoJoinFailures(callback: (UiText?) -> Unit): Closeable {
         val job = coordinator.autoJoinFailures.onEach { callback(it) }.launchIn(coroutineScope)
         return Closeable { job.cancel() }
     }

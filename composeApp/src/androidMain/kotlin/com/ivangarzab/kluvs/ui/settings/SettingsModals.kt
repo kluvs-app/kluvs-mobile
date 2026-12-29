@@ -26,6 +26,7 @@ import com.ivangarzab.kluvs.settings.presentation.SettingsModal
 import com.ivangarzab.kluvs.settings.presentation.SettingsSheet
 import com.ivangarzab.kluvs.settings.presentation.SettingsState
 import com.ivangarzab.kluvs.settings.presentation.SettingsViewModel
+import com.ivangarzab.kluvs.ui.components.resolve
 
 /** Draws the Settings screen's open modal. */
 @Composable
@@ -135,12 +136,12 @@ private fun EditProfileSheet(
             value = form.handle,
             onValueChange = onHandleChanged,
             prefix = "@",
-            error = form.handleError,
+            error = form.handleError?.resolve(),
             helperText = stringResource(R.string.settings_handle_helper).takeIf { form.handleError == null },
         )
         form.saveError?.let { error ->
             Spacer(Modifier.height(8.dp))
-            Text(text = error, color = KluvsTheme.colors.danger, style = KluvsTheme.typography.caption)
+            Text(text = error.resolve(), color = KluvsTheme.colors.danger, style = KluvsTheme.typography.caption)
         }
     }
 }

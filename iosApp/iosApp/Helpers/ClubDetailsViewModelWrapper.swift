@@ -60,7 +60,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.bookSearchQuery = state.bookSearchQuery
                 self.bookSearchResults = state.bookSearchResults
                 self.isSearchingBooks = state.isSearchingBooks
-                self.bookSearchError = state.bookSearchError
+                self.bookSearchError = state.bookSearchError?.resolve()
                 self.selectedBook = state.selectedBook
                 self.isRegisteringBook = state.isRegisteringBook
             }

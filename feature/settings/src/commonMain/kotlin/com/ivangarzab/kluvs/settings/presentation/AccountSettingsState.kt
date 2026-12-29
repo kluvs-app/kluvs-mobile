@@ -3,12 +3,13 @@ package com.ivangarzab.kluvs.settings.presentation
 import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.LinkedIdentity
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.settings.domain.UnlinkIdentityUseCase
 
 /** State of the Account page of Settings. */
 data class AccountSettingsState(
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
     val email: String? = null,
     /** The linked sign-in methods, in their fixed order. */
     val identities: List<LinkedIdentity> = emptyList(),
@@ -31,8 +32,8 @@ data class AccountSettingsState(
 data class PasswordForm(
     val newPassword: String = "",
     val confirmPassword: String = "",
-    val newPasswordError: String? = null,
-    val confirmPasswordError: String? = null,
+    val newPasswordError: UiText? = null,
+    val confirmPasswordError: UiText? = null,
     val isSaving: Boolean = false,
     val generalError: AuthError? = null,
 )

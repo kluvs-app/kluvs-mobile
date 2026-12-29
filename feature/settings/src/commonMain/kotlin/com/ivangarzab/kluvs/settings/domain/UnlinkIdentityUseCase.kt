@@ -1,9 +1,9 @@
 package com.ivangarzab.kluvs.settings.domain
 
 import com.ivangarzab.kluvs.auth.domain.AuthRepository
+import com.ivangarzab.kluvs.model.AccountError
 import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.LinkedIdentity
-import com.ivangarzab.kluvs.model.UserFacingException
 
 /**
  * UseCase that unlinks a sign-in method from the signed-in member.
@@ -22,7 +22,7 @@ class UnlinkIdentityUseCase(
      */
     suspend operator fun invoke(identity: LinkedIdentity, linked: List<LinkedIdentity>): Result<Unit> {
         if (!canUnlink(identity, linked)) {
-            return Result.failure(UserFacingException("You need at least one way to sign in."))
+            return Result.failure(AccountError.LastSignInMethod)
         }
         return authRepository.unlinkIdentity(identity)
     }

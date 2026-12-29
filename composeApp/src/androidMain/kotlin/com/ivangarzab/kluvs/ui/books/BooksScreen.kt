@@ -59,6 +59,7 @@ import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -192,7 +193,7 @@ private fun ShelfContent(
         when (targetState) {
             is ScreenState.Loading -> BooksShelfSkeleton(modifier = Modifier.fillMaxSize())
             is ScreenState.Error -> ErrorScreen(
-                message = targetState.error.message,
+                message = targetState.error.message.resolve(),
                 isNoConnection = targetState.error.isNoConnection,
                 onRetry = onRetry
             )
@@ -297,7 +298,7 @@ private fun SearchContent(
             }
             state.isSearching && state.searchResults.isEmpty() -> LoadingScreen()
             searchError != null -> ErrorScreen(
-                message = searchError.message,
+                message = searchError.message.resolve(),
                 isNoConnection = searchError.isNoConnection,
                 onRetry = onRetry
             )

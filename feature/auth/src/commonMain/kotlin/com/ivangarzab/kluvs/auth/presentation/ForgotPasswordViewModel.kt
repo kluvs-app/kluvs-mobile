@@ -25,7 +25,7 @@ class ForgotPasswordViewModel(
 
         val emailError = validateCredentials(email = currentState.emailField).email
         if (emailError != null) {
-            updateState { it.copy(emailError = emailError) }
+            updateState { it.copy(emailError = emailError.toUiText()) }
             return
         }
 

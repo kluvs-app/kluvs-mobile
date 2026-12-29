@@ -40,9 +40,9 @@ class AuthViewModelWrapper: ObservableObject {
                 self.emailField = state.emailField
                 self.passwordField = state.passwordField
                 self.confirmPasswordField = state.confirmPasswordField
-                self.emailError = state.emailError
-                self.passwordError = state.passwordError
-                self.confirmPasswordError = state.confirmPasswordError
+                self.emailError = state.emailError?.resolve()
+                self.passwordError = state.passwordError?.resolve()
+                self.confirmPasswordError = state.confirmPasswordError?.resolve()
             }
         }
         cancellables.append(stateCancellable)

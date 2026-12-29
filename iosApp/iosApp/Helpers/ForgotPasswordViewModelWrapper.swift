@@ -25,7 +25,7 @@ class ForgotPasswordViewModelWrapper: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.emailField = state.emailField
-                self.emailError = state.emailError
+                self.emailError = state.emailError?.resolve()
                 self.isLoading = state.isLoading
                 self.isEmailSent = state.isEmailSent
             }

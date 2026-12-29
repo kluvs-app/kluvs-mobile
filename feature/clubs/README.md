@@ -20,7 +20,7 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
   - `GetClubMembersUseCase`: members sorted by role (owners, then admins, then members), for the discussion screen
   - `CreateClubUseCase`, `CreateSessionUseCase`, `FinishSessionUseCase`, `UpdateJoinPolicyUseCase`
   - `SetAttendanceUseCase`, `SaveDiscussionNoteUseCase`, `UpdateMemberRoleUseCase`
-- **`BaseAdminUseCase`**: role-gated base class; fails with `UnauthorizedException` when the
+- **`BaseAdminUseCase`**: role-gated base class; fails with `AppError.Forbidden` when the
   caller's `Role` isn't allowed.
 - **UI models** (`ClubModels.kt`): `ClubListItem`, `ClubDetails`, `ActiveSessionDetails`,
   `MemberListItemInfo`, `DiscussionTimelineItemInfo`.

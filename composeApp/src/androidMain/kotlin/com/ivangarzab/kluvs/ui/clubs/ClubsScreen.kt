@@ -50,6 +50,7 @@ import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.ui.components.RoleEyebrow
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -212,7 +213,7 @@ fun ClubsScreenContent(
             ClubDetailsSkeleton(modifier = Modifier.fillMaxSize())
         } else if (state.currentClubDetails == null && clubError != null) {
             ErrorScreen(
-                message = clubError.message,
+                message = clubError.message.resolve(),
                 isNoConnection = clubError.isNoConnection,
                 onRetry = onRetry
             )

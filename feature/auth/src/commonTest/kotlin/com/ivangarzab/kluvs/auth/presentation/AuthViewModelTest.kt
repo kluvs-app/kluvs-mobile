@@ -11,6 +11,7 @@ import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -153,7 +154,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailRequired), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState) // Should not call repository
     }
 
@@ -167,7 +168,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -181,7 +182,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Password is required", viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordRequired), viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -215,7 +216,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailRequired), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -230,7 +231,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -245,7 +246,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password is required", viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordRequired), viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -260,7 +261,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password must be at least 8 characters", viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordTooShort(8)), viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -275,7 +276,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
+        assertEquals(UiText.Res(TextKey.PasswordsDoNotMatch), viewModel.state.value.confirmPasswordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -460,9 +461,9 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
-        assertEquals("Password must be at least 8 characters", viewModel.state.value.passwordError)
-        assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.PasswordTooShort(8)), viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordsDoNotMatch), viewModel.state.value.confirmPasswordError)
     }
 
     // ========== OAuth Tests ==========

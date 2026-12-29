@@ -45,6 +45,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import org.koin.androidx.compose.koinViewModel
 
 /**
@@ -123,7 +124,7 @@ private fun ForgotPasswordContent(
                             label = stringResource(R.string.email),
                             value = state.emailField,
                             onValueChange = onEmailFieldChange,
-                            error = state.emailError,
+                            error = state.emailError?.resolve(),
                             helperText = if (state.emailError == null) {
                                 stringResource(R.string.enter_valid_email_address)
                             } else {
