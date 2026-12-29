@@ -57,7 +57,7 @@ struct MeView: View {
                             .padding(.vertical, 8)
 
                         if let statistics = viewModel.statistics {
-                            StatisticsSection(statistics: statistics, joinDate: viewModel.profile?.joinDate)
+                            StatisticsSection(statistics: statistics, joinYear: viewModel.profile?.joinYear)
 
                             Divider()
                                 .padding(.vertical, 8)
@@ -83,7 +83,7 @@ struct MeView: View {
                                 .padding(.vertical, 8)
 
                             if let statistics = viewModel.statistics {
-                                StatisticsSection(statistics: statistics, joinDate: viewModel.profile?.joinDate)
+                                StatisticsSection(statistics: statistics, joinYear: viewModel.profile?.joinYear)
 
                                 // Flush against Up Next when it shows, so its tap target reaches the divider
                                 Divider()

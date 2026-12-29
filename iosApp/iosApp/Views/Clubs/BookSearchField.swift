@@ -106,7 +106,7 @@ private struct BookResultRow: View {
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                     .lineLimit(1)
                 if let year = book.year {
-                    Text(FormatBookYearKt.formatBookYear(year: year.int32Value))
+                    Text(year.bookYearText)
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }

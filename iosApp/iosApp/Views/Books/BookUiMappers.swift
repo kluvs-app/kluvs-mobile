@@ -12,6 +12,13 @@ extension Shared.ShelfStatus {
     }
 }
 
+extension KotlinInt {
+    /// "1937", or "380 BCE" for a negative year. Never grouped ("1,937").
+    var bookYearText: String {
+        intValue < 0 ? .localized("book_year_bce_x", String(-intValue)) : String(intValue)
+    }
+}
+
 struct DetailRowData: Identifiable {
     let id: String
     let label: String
@@ -25,7 +32,7 @@ extension Shared.Book {
     /// "George Orwell · 1949 · 328 pages · Secker & Warburg", without the parts the book doesn't have.
     func metaLine(volumeInfo: Shared.BookVolumeInfo?) -> String {
         var parts: [String] = [author]
-        if let year { parts.append(FormatBookYearKt.formatBookYear(year: year.int32Value)) }
+        if let year { parts.append(year.bookYearText) }
         if let pageCount { parts.append(.localized("pages_x", pageCount.intValue)) }
         if let publisher = volumeInfo?.publisher { parts.append(publisher) }
         return parts.joined(separator: " · ")
@@ -35,7 +42,7 @@ extension Shared.Book {
     func detailRows(volumeInfo: Shared.BookVolumeInfo?) -> [DetailRowData] {
         var rows: [DetailRowData] = []
         if let year {
-            rows.append(DetailRowData(id: "published", label: String(localized: "book_field_published"), value: FormatBookYearKt.formatBookYear(year: year.int32Value)))
+            rows.append(DetailRowData(id: "published", label: String(localized: "book_field_published"), value: year.bookYearText))
         }
         if let pageCount {
             rows.append(DetailRowData(id: "pages", label: String(localized: "book_field_pages"), value: "\(pageCount.intValue)"))

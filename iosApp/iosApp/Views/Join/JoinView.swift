@@ -270,7 +270,7 @@ private struct NowReadingCard: View {
 private func previewInvitation(
     memberCount: Int32 = 42,
     book: Shared.InviteBook? = Shared.InviteBook(title: "The Left Hand of Darkness", author: "Ursula K. Le Guin", imageUrl: nil),
-    nextDiscussion: Shared.NextDiscussionInfo? = Shared.NextDiscussionInfo(daysAway: 1, time: "7:00 PM", dateTime: "January 5, 2027 at 7:00 PM")
+    nextDiscussion: Shared.NextDiscussionInfo? = Shared.NextDiscussionInfo(daysAway: 1, date: Shared.Kotlinx_datetimeLocalDateTime(year: 2027, month: 1, day: 5, hour: 19, minute: 0, second: 0, nanosecond: 0))
 ) -> Shared.InvitationStatus.Loaded {
     let initials = ["MR", "DO", "AS", "BC", "CD", "DP", "EF", "GH", "IJ", "KL", "MN", "OP", "QR", "ST"]
     let preview = Shared.InvitePreview(
