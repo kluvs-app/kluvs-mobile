@@ -25,6 +25,7 @@ import kotlinx.serialization.encoding.*
  *
  * @param discussionReminders 
  * @param newDiscussion 
+ * @param newDiscussionPost A new post on the Board of a discussion the caller RSVP'd yes or maybe to. Their own posts never notify them.
  * @param sessionStarted 
  * @param memberJoined 
  */
@@ -35,6 +36,9 @@ data class NotificationPreferencesDto (
     @SerialName(value = "discussion_reminders") @Required val discussionReminders: kotlin.Boolean,
 
     @SerialName(value = "new_discussion") @Required val newDiscussion: kotlin.Boolean,
+
+    /* A new post on the Board of a discussion the caller RSVP'd yes or maybe to. Their own posts never notify them. */
+    @SerialName(value = "new_discussion_post") @Required val newDiscussionPost: kotlin.Boolean,
 
     @SerialName(value = "session_started") @Required val sessionStarted: kotlin.Boolean,
 
