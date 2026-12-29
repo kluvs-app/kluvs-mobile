@@ -27,7 +27,7 @@ import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 fun StatisticsSection(
     modifier: Modifier = Modifier,
     data: UserStatistics?,
-    joinDate: String?,
+    joinYear: Int?,
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -47,7 +47,7 @@ fun StatisticsSection(
         StatDivider()
         StatColumn(
             modifier = Modifier.weight(1f),
-            value = joinDate?.takeIf { it.isNotBlank() } ?: stringResource(R.string.na),
+            value = joinYear?.toString() ?: stringResource(R.string.na),
             label = stringResource(R.string.since)
         )
     }
@@ -92,6 +92,6 @@ private fun Preview_StatisticsSection() = KluvsTheme {
     StatisticsSection(
         modifier = Modifier.background(color = KluvsTheme.colors.background),
         data = UserStatistics(clubsCount = 3, booksRead = 3),
-        joinDate = "2025"
+        joinYear = 2025
     )
 }

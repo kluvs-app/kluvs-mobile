@@ -9,10 +9,9 @@ import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
-import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import dev.mokkery.MockMode
 import dev.mokkery.answering.returns
 import dev.mokkery.every
@@ -155,7 +154,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailRequired), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState) // Should not call repository
     }
 
@@ -169,7 +168,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -183,21 +182,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignIn()
 
         // Then
-        assertEquals("Password is required", viewModel.state.value.passwordError)
-        assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
-    }
-
-    @Test
-    fun `validateAndSignIn with short password shows error`() {
-        // Given
-        viewModel.onEmailFieldChanged("test@example.com")
-        viewModel.onPasswordFieldChanged("12345") // Only 5 characters
-
-        // When
-        viewModel.validateAndSignIn()
-
-        // Then
-        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordRequired), viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -231,7 +216,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Email is required", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailRequired), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -246,7 +231,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -261,7 +246,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password is required", viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordRequired), viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -276,7 +261,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordTooShort(8)), viewModel.state.value.passwordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -291,7 +276,7 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
+        assertEquals(UiText.Res(TextKey.PasswordsDoNotMatch), viewModel.state.value.confirmPasswordError)
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
     }
 
@@ -348,7 +333,7 @@ class AuthViewModelTest {
         // Then
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
         assertEquals("test@example.com", viewModel.state.value.emailField)
-        assertEquals(listOf(snackbar(NoticeKey.AUTH_INVALID_CREDENTIALS)), effects)
+        assertEquals(listOf(snackbar(TextKey.AuthInvalidCredentials)), effects)
     }
 
     @Test
@@ -406,7 +391,7 @@ class AuthViewModelTest {
         // Then
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
         assertEquals("existing@example.com", viewModel.state.value.emailField)
-        assertEquals(listOf(snackbar(NoticeKey.AUTH_USER_ALREADY_EXISTS)), effects)
+        assertEquals(listOf(snackbar(TextKey.AuthUserAlreadyExists)), effects)
     }
 
     @Test
@@ -462,7 +447,7 @@ class AuthViewModelTest {
 
         // Then
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
-        assertEquals(listOf(snackbar(NoticeKey.AUTH_UNEXPECTED_ERROR)), effects)
+        assertEquals(listOf(snackbar(TextKey.AuthUnexpectedError)), effects)
     }
 
     @Test
@@ -476,9 +461,9 @@ class AuthViewModelTest {
         viewModel.validateAndSignUp()
 
         // Then
-        assertEquals("Please enter a valid email", viewModel.state.value.emailError)
-        assertEquals("Password must be at least 6 characters", viewModel.state.value.passwordError)
-        assertEquals("Passwords must match", viewModel.state.value.confirmPasswordError)
+        assertEquals(UiText.Res(TextKey.EmailInvalid), viewModel.state.value.emailError)
+        assertEquals(UiText.Res(TextKey.PasswordTooShort(8)), viewModel.state.value.passwordError)
+        assertEquals(UiText.Res(TextKey.PasswordsDoNotMatch), viewModel.state.value.confirmPasswordError)
     }
 
     // ========== OAuth Tests ==========
@@ -520,7 +505,7 @@ class AuthViewModelTest {
 
         // Then
         assertIs<AuthState.Unauthenticated>(viewModel.state.value.authState)
-        assertEquals(listOf(snackbar(NoticeKey.AUTH_UNEXPECTED_ERROR)), effects)
+        assertEquals(listOf(snackbar(TextKey.AuthUnexpectedError)), effects)
         verify(VerifyMode.not) { platformEffectHandler.handle(any()) }
     }
 
@@ -551,8 +536,8 @@ class AuthViewModelTest {
         return effects
     }
 
-    private fun snackbar(key: NoticeKey) =
-        ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(key), SnackbarTone.DANGER)
+    private fun snackbar(key: TextKey) =
+        ScreenEffect.ShowSnackbar.error(key)
 
     private companion object {
         const val OAUTH_URL = "https://auth.example.com/authorize"

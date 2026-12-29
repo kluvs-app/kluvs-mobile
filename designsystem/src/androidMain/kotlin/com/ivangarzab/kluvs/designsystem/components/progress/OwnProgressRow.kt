@@ -8,8 +8,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.OutlinedButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
@@ -38,7 +40,7 @@ fun OwnProgressRow(
     statusLabel: String?,
     onUpdateProgress: () -> Unit,
     modifier: Modifier = Modifier,
-    leftLabel: String = "Your progress",
+    leftLabel: String = stringResource(R.string.ds_progress_yours),
     leftLabelEmphasized: Boolean = false,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -52,7 +54,7 @@ fun OwnProgressRow(
                 modifier = Modifier.weight(1f)
             )
             OutlinedButton(
-                text = if (percent != null) "Update" else "Track Progress",
+                text = stringResource(if (percent != null) R.string.ds_progress_update else R.string.ds_progress_track),
                 onClick = onUpdateProgress
             )
         }
@@ -66,7 +68,7 @@ fun OwnProgressRow(
                 style = if (leftLabelEmphasized) KluvsTheme.typography.title.small.feature() else KluvsTheme.typography.caption
             )
             Text(
-                text = statusLabel ?: "Not started",
+                text = statusLabel ?: stringResource(R.string.ds_progress_not_started),
                 color = KluvsTheme.colors.accent,
                 style = KluvsTheme.typography.finePrint
             )

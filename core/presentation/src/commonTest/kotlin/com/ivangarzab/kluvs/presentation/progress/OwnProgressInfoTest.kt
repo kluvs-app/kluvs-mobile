@@ -32,7 +32,7 @@ class OwnProgressInfoTest {
 
         assertEquals("progress-1", info.progressId)
         assertEquals(25, info.percent)
-        assertEquals("50 of 200 pages", info.label)
+        assertEquals(ProgressLabel.Pages(current = 50, total = 200), info.label)
         assertFalse(info.isCompleted)
     }
 
@@ -42,14 +42,14 @@ class OwnProgressInfoTest {
             .toOwnProgressInfo(pageCount = null)
 
         assertEquals(45, info.percent)
-        assertEquals("45% complete", info.label)
+        assertEquals(ProgressLabel.Percent(45), info.label)
     }
 
     @Test
     fun `completed progress is labelled Finished`() {
         val info = progress(status = ProgressStatus.COMPLETED, currentPage = 200).toOwnProgressInfo(pageCount = 200)
 
-        assertEquals("Finished", info.label)
+        assertEquals(ProgressLabel.Finished, info.label)
         assertTrue(info.isCompleted)
         assertEquals(100, info.percent)
     }

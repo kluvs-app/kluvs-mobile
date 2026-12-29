@@ -38,9 +38,9 @@ struct BookSearchField: View {
                 SelectedBookRow(book: selectedBook, onClear: onClear)
             } else {
                 InputField(
-                    label: "Book",
+                    label: String(localized: "book_eyebrow"),
                     value: $query,
-                    helperText: (isSearching || isRegistering) ? "Searching…" : nil
+                    helperText: (isSearching || isRegistering) ? String(localized: "session_searching") : nil
                 )
                 .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
                     dropdownContent
@@ -78,7 +78,7 @@ struct BookSearchField: View {
             .background(KluvsTheme.colors.card)
             .clipShape(RoundedRectangle(cornerRadius: 8))
         } else {
-            Text("No books found for \"\(query)\"")
+            Text(String.localized("session_no_books_found_x", query))
                 .kluvsStyle(KluvsTheme.typography.caption)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -106,7 +106,7 @@ private struct BookResultRow: View {
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                     .lineLimit(1)
                 if let year = book.year {
-                    Text(FormatBookYearKt.formatBookYear(year: year.int32Value))
+                    Text(year.bookYearText)
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -138,7 +138,7 @@ private struct SelectedBookRow: View {
                     .lineLimit(1)
             }
             Spacer()
-            Icon(type: .close, contentDescription: "Change book", tint: KluvsTheme.colors.contentMuted)
+            Icon(type: .close, contentDescription: String(localized: "session_change_book"), tint: KluvsTheme.colors.contentMuted)
                 .frame(width: 18, height: 18)
                 .contentShape(Rectangle())
                 .onTapGesture(perform: onClear)

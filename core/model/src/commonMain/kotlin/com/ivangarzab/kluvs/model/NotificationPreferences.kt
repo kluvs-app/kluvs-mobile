@@ -7,6 +7,7 @@ package com.ivangarzab.kluvs.model
 data class NotificationPreferences(
     val discussionReminders: Boolean = true,
     val newDiscussion: Boolean = true,
+    val newDiscussionPost: Boolean = true,
     val sessionStarted: Boolean = true,
     val memberJoined: Boolean = true
 )

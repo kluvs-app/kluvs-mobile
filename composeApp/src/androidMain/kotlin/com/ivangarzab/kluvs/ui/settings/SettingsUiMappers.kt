@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.core.net.toUri
 import com.ivangarzab.kluvs.R
@@ -17,6 +18,7 @@ import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.ThemePreference
 import com.ivangarzab.kluvs.settings.presentation.NotificationSummary
 import com.ivangarzab.kluvs.settings.presentation.NotificationToggle
+import com.ivangarzab.kluvs.settings.presentation.NotificationToggleGroup
 
 internal const val FAQ_URL = "https://kluvs.com/faq"
 internal const val PRIVACY_POLICY_URL = "https://kluvs.com/privacy"
@@ -56,7 +58,7 @@ internal fun ThemePreference.labelRes(): Int = when (this) {
 @Composable
 internal fun NotificationSummary.label(): String = when (this) {
     NotificationSummary.AllOn -> stringResource(R.string.settings_summary_all_on)
-    is NotificationSummary.SomeOn -> stringResource(R.string.settings_summary_some_on, count)
+    is NotificationSummary.SomeOn -> pluralStringResource(R.plurals.settings_summary_some_on, count, count)
     NotificationSummary.Off -> stringResource(R.string.settings_summary_off)
     NotificationSummary.BlockedBySystem -> stringResource(R.string.settings_summary_blocked)
 }
@@ -92,6 +94,7 @@ internal fun List<AuthProvider>.joinedLabels(): String {
 internal fun NotificationToggle.labelRes(): Int = when (this) {
     NotificationToggle.REMINDERS -> R.string.notifications_reminders
     NotificationToggle.NEW_DISCUSSIONS -> R.string.notifications_new_discussions
+    NotificationToggle.NEW_POSTS -> R.string.notifications_new_posts
     NotificationToggle.NEW_BOOK -> R.string.notifications_new_book
     NotificationToggle.NEW_MEMBERS -> R.string.notifications_new_members
 }
@@ -100,6 +103,13 @@ internal fun NotificationToggle.labelRes(): Int = when (this) {
 internal fun NotificationToggle.captionRes(): Int = when (this) {
     NotificationToggle.REMINDERS -> R.string.notifications_reminders_caption
     NotificationToggle.NEW_DISCUSSIONS -> R.string.notifications_new_discussions_caption
+    NotificationToggle.NEW_POSTS -> R.string.notifications_new_posts_caption
     NotificationToggle.NEW_BOOK -> R.string.notifications_new_book_caption
     NotificationToggle.NEW_MEMBERS -> R.string.notifications_new_members_caption
+}
+
+@StringRes
+internal fun NotificationToggleGroup.headingRes(): Int = when (this) {
+    NotificationToggleGroup.DISCUSSIONS -> R.string.notifications_group_discussions
+    NotificationToggleGroup.CLUBS -> R.string.notifications_group_clubs
 }

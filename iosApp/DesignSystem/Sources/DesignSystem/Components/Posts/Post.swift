@@ -69,7 +69,7 @@ public struct Post: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if !menuItems.isEmpty {
-                        ActionMenu(items: menuItems, contentDescription: "Post options")
+                        ActionMenu(items: menuItems, contentDescription: .ds("ds_post_options"))
                     }
                 }
 
@@ -122,7 +122,7 @@ private struct PostBody: View {
                 )
             if !isExpanded && isClamped {
                 Button(action: onExpand) {
-                    Text("Read more")
+                    Text(String.ds("ds_post_read_more"))
                         .kluvsStyle(KluvsTheme.typography.label)
                         .foregroundColor(KluvsTheme.colors.labelVariant)
                 }

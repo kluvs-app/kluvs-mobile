@@ -9,6 +9,7 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -82,7 +83,7 @@ class ClubsViewModel(
                 .onSuccess { club ->
                     val newClub = club.toClubListItem(currentMemberId, getAvatarUrl::invoke)
                     updateState { it.copy(isOperationInProgress = false, clubs = it.clubs + newClub) }
-                    send(ScreenEffect.ShowSnackbar.success("Club created"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.ClubCreated))
                     // Leaving for the new club closes the sheet
                     navigate(Destination.ClubDetails(newClub.id))
                 }

@@ -26,7 +26,7 @@ extension Shared.NotificationSummary {
         switch self {
         case is Shared.NotificationSummary.AllOn: return String(localized: "settings_summary_all_on")
         case let some as Shared.NotificationSummary.SomeOn:
-            return String(format: NSLocalizedString("settings_summary_some_on", comment: ""), Int(some.count))
+            return .localized("settings_summary_some_on", Int(some.count))
         case is Shared.NotificationSummary.BlockedBySystem: return String(localized: "settings_summary_blocked")
         default: return String(localized: "settings_summary_off")
         }
@@ -74,11 +74,7 @@ extension Array where Element == Shared.AuthProvider {
         let labels = sorted { (iosSignInMethodOrder.firstIndex(of: $0) ?? 0) < (iosSignInMethodOrder.firstIndex(of: $1) ?? 0) }
             .map(\.label)
         guard labels.count > 1, let last = labels.last else { return labels.first ?? "" }
-        return String(
-            format: NSLocalizedString("settings_and", comment: ""),
-            labels.dropLast().joined(separator: ", "),
-            last
-        )
+        return .localized("settings_and", labels.dropLast().joined(separator: ", "), last)
     }
 }
 
@@ -87,6 +83,7 @@ extension Shared.NotificationToggle {
         switch self {
         case .reminders: String(localized: "notifications_reminders")
         case .theNewDiscussions: String(localized: "notifications_new_discussions")
+        case .theNewPosts: String(localized: "notifications_new_posts")
         case .theNewBook: String(localized: "notifications_new_book")
         default: String(localized: "notifications_new_members")
         }
@@ -96,6 +93,7 @@ extension Shared.NotificationToggle {
         switch self {
         case .reminders: String(localized: "notifications_reminders_caption")
         case .theNewDiscussions: String(localized: "notifications_new_discussions_caption")
+        case .theNewPosts: String(localized: "notifications_new_posts_caption")
         case .theNewBook: String(localized: "notifications_new_book_caption")
         default: String(localized: "notifications_new_members_caption")
         }

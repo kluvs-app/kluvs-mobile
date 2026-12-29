@@ -14,7 +14,7 @@ Discord/Google OAuth, native Apple sign-in, and forgot-password.
   navigate between Login, Signup and ForgotPassword (`onSignUpClicked()`, `onSignInClicked()`,
   `onForgotPasswordClicked()`).
 - **`ForgotPasswordViewModel`**: the Forgot Password screen, on `BaseViewModel<ForgotPasswordState, Nothing>`.
-  Failures are danger snackbars keyed by `NoticeKey.AUTH_*` (`AuthErrorNotice.kt`).
+  Failures are danger snackbars keyed by `TextKey.Auth*` (`AuthErrorNotice.kt`).
 - **`AuthState`**: `Unauthenticated`, `Loading`, `Authenticated(user)`,
   `EmailConfirmationPending(email)`. Failures aren't a state: they're danger snackbars.
 - **`AuthViewModelHelper`** / **`ForgotPasswordViewModelHelper`** (iosMain): iOS bridges on

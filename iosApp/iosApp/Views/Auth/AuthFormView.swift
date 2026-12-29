@@ -47,17 +47,17 @@ struct AuthFormView: View {
 
                 AuthMasthead(
                     voicePhrase: mode == .login
-                        ? String(localized: "headline_welcome_back")
-                        : String(localized: "headline_welcome_in"),
+                        ? String(localized: "welcome_back")
+                        : String(localized: "welcome_in"),
                     subhead: mode == .login
-                        ? String(localized: "hint_sign_in_subhead")
-                        : String(localized: "hint_sign_up_subhead")
+                        ? String(localized: "sign_in_subhead")
+                        : String(localized: "sign_up_subhead")
                 )
 
                 Spacer().frame(height: 8)
 
                 SocialButton(
-                    text: String(localized: "button_continue_apple"),
+                    text: String(localized: "continue_with_apple"),
                     icon: IconType.brandApple,
                     backgroundColor: .black,
                     textColor: .white,
@@ -80,7 +80,7 @@ struct AuthFormView: View {
                 )
 
                 SocialButton(
-                    text: String(localized: "button_continue_discord"),
+                    text: String(localized: "continue_with_discord"),
                     icon: IconType.brandDiscord,
                     backgroundColor: .discordBlue,
                     textColor: .white,
@@ -90,7 +90,7 @@ struct AuthFormView: View {
                 )
 
                 SocialButton(
-                    text: String(localized: "button_continue_google"),
+                    text: String(localized: "continue_with_google"),
                     icon: IconType.brandGoogle,
                     backgroundColor: .googleGray,
                     textColor: .googleTextGray,
@@ -100,11 +100,11 @@ struct AuthFormView: View {
                     iconSize: 24
                 )
 
-                TextDividerView(text: String(localized: "hint_or_continue_email"))
+                TextDividerView(text: String(localized: "or_continue_with_email"))
 
                 // Email field
                 InputField(
-                    label: String(localized: "label_email"),
+                    label: String(localized: "email"),
                     value: Binding(
                         get: { viewModel.emailField },
                         set: { viewModel.onEmailChanged($0) }
@@ -119,13 +119,13 @@ struct AuthFormView: View {
 
                 // Password field
                 PasswordField(
-                    label: String(localized: "label_password"),
+                    label: String(localized: "password"),
                     value: Binding(
                         get: { viewModel.passwordField },
                         set: { viewModel.onPasswordChanged($0) }
                     ),
                     error: viewModel.passwordError,
-                    helperText: viewModel.passwordError == nil ? (mode == .login ? String(localized: "hint_password_login") : String(localized: "hint_password_signup")) : nil,
+                    helperText: viewModel.passwordError == nil ? (mode == .login ? String(localized: "min_eight_characters") : String(localized: "min_eight_characters")) : nil,
                     submitLabel: mode == .login ? .go : .next,
                     onSubmit: {
                         if mode == .login {
@@ -140,13 +140,13 @@ struct AuthFormView: View {
                 // Confirm password (signup only)
                 if mode == .signup {
                     PasswordField(
-                        label: String(localized: "label_confirm_password"),
+                        label: String(localized: "confirm_password"),
                         value: Binding(
                             get: { viewModel.confirmPasswordField },
                             set: { viewModel.onConfirmPasswordChanged($0) }
                         ),
                         error: viewModel.confirmPasswordError,
-                        helperText: viewModel.confirmPasswordError == nil ? String(localized: "hint_confirm_password") : nil,
+                        helperText: viewModel.confirmPasswordError == nil ? String(localized: "match_password_above") : nil,
                         submitLabel: .go,
                         onSubmit: { viewModel.signUp() }
                     )
@@ -157,13 +157,13 @@ struct AuthFormView: View {
                 if mode == .login {
                     HStack {
                         Spacer()
-                        TextButton(text: "Forgot password?", action: onForgotPassword, emphasized: true)
+                        TextButton(text: String(localized: "forgot_password"), action: onForgotPassword, emphasized: true)
                     }
                     .frame(height: 20) // Fixed height to match signup spacing
                 }
 
                 // Submit button
-                PrimaryButton(text: mode == .login ? "Sign In" : "Sign Up", action: {
+                PrimaryButton(text: String(localized: mode == .login ? "sign_in" : "sign_up"), action: {
                     if mode == .login {
                         viewModel.signIn()
                     } else {
@@ -175,11 +175,11 @@ struct AuthFormView: View {
                 // The negative spacing takes back most of the button's side padding, so the line
                 // reads as one sentence
                 HStack(spacing: -8) {
-                    Text(mode == .login ? "Don't have an account?" : "Already have an account?")
+                    Text(String(localized: mode == .login ? "dont_have_an_account" : "already_have_an_account"))
                         .kluvsStyle(KluvsTheme.typography.body.medium)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
 
-                    TextButton(text: mode == .login ? "Sign Up" : "Sign In", action: onSwitchMode, emphasized: true)
+                    TextButton(text: String(localized: mode == .login ? "sign_up" : "sign_in"), action: onSwitchMode, emphasized: true)
                 }
 
                 Spacer().frame(height: 12)

@@ -59,6 +59,7 @@ import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.coroutines.delay
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -192,17 +193,17 @@ private fun ShelfContent(
         when (targetState) {
             is ScreenState.Loading -> BooksShelfSkeleton(modifier = Modifier.fillMaxSize())
             is ScreenState.Error -> ErrorScreen(
-                message = targetState.error.message,
+                message = targetState.error.message.resolve(),
                 isNoConnection = targetState.error.isNoConnection,
                 onRetry = onRetry
             )
             is ScreenState.Empty -> {
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
-                    heading = "Nothing shelved yet.",
+                    heading = stringResource(R.string.shelf_empty_heading),
                     illustration = IllustrationType.EMPTY_SHELF,
-                    body = "Search for a book and add it to Want to Read, Read, or Not Finished.",
-                    action = { SecondaryButton(text = "Search Books", onClick = onSearchBooks) },
+                    body = stringResource(R.string.shelf_empty_body),
+                    action = { SecondaryButton(text = stringResource(R.string.shelf_empty_action), onClick = onSearchBooks) },
                 )
             }
             is ScreenState.Content -> {
@@ -250,7 +251,7 @@ private fun ShelfSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
             Text(
-                text = sectionLabel(section).uppercase(),
+                text = stringResource(section.labelRes()).uppercase(),
                 style = KluvsTheme.typography.eyebrow,
                 color = KluvsTheme.colors.contentMuted
             )
@@ -297,7 +298,7 @@ private fun SearchContent(
             }
             state.isSearching && state.searchResults.isEmpty() -> LoadingScreen()
             searchError != null -> ErrorScreen(
-                message = searchError.message,
+                message = searchError.message.resolve(),
                 isNoConnection = searchError.isNoConnection,
                 onRetry = onRetry
             )
@@ -358,14 +359,6 @@ private fun SearchEmptyState(heading: String, body: String, illustration: Illust
     // Neither the "haven't searched yet" nor the "no matches" variant has a real destination
     // to send the user to, so this carries no action.
     EmptyState(modifier = Modifier.fillMaxSize(), heading = heading, body = body, illustration = illustration)
-}
-
-@Composable
-private fun sectionLabel(status: ShelfStatus): String = when (status) {
-    ShelfStatus.CURRENTLY_READING -> stringResource(R.string.shelf_currently_reading)
-    ShelfStatus.READ -> stringResource(R.string.shelf_read)
-    ShelfStatus.WANT_TO_READ -> stringResource(R.string.shelf_want_to_read)
-    ShelfStatus.NOT_FINISHED -> stringResource(R.string.shelf_not_finished)
 }
 
 @PreviewLightDark

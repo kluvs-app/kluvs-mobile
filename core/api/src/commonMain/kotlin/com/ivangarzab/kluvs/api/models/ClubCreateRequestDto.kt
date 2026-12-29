@@ -27,8 +27,8 @@ import kotlinx.serialization.encoding.*
  *
  * @param name 
  * @param id Optional club ID. Generated (UUID) when omitted.
- * @param serverId Optional Discord Server ID.
- * @param discordChannel 
+ * @param serverId Optional Discord Server ID. A user caller needs Manage Server permission there to link it.
+ * @param discordChannel Discord text channel ID. For user callers, it must belong to the club's Discord server.
  * @param foundedDate 
  * @param ownerMemberId Bot (service role) callers only: ID of an existing member to link as the club owner. User callers always own the club they create; sending any other member ID returns 403. The member row is never modified.
  * @param members Deprecated: use owner_member_id. Only the first entry's id is used (as owner); other entries and fields are ignored.
@@ -45,9 +45,10 @@ data class ClubCreateRequestDto (
     /* Optional club ID. Generated (UUID) when omitted. */
     @SerialName(value = "id") val id: kotlin.String? = null,
 
-    /* Optional Discord Server ID. */
+    /* Optional Discord Server ID. A user caller needs Manage Server permission there to link it. */
     @SerialName(value = "server_id") val serverId: kotlin.String? = null,
 
+    /* Discord text channel ID. For user callers, it must belong to the club's Discord server. */
     @SerialName(value = "discord_channel") val discordChannel: kotlin.String? = null,
 
     @SerialName(value = "founded_date") val foundedDate: kotlin.String? = null,

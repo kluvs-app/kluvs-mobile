@@ -25,7 +25,6 @@ import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlacehold
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
-import com.ivangarzab.kluvs.presentation.util.formatBookYear
 
 /**
  * A single book tile: cover (with the Corner for Kluvs-session books), title,
@@ -81,7 +80,7 @@ fun BookCard(
                 )
                 book.year?.let { year ->
                     Text(
-                        text = formatBookYear(year),
+                        text = year.toBookYearText(),
                         style = KluvsTheme.typography.caption,
                         color = KluvsTheme.colors.contentMuted
                     )

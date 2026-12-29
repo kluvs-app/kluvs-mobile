@@ -16,8 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -97,21 +99,21 @@ private fun AttendanceSegment(
         when (option) {
             AttendanceOption.YES -> Icon(
                 type = IconType.Check,
-                contentDescription = "RSVP yes",
+                contentDescription = stringResource(R.string.ds_attendance_rsvp_yes),
                 tint = tint,
                 modifier = Modifier.size(13.dp)
             )
 
             AttendanceOption.MAYBE -> Icon(
                 type = IconType.Help,
-                contentDescription = "RSVP maybe",
+                contentDescription = stringResource(R.string.ds_attendance_rsvp_maybe),
                 tint = tint,
                 modifier = Modifier.size(13.dp)
             )
 
             AttendanceOption.NO -> Icon(
                 type = IconType.Close,
-                contentDescription = "RSVP no",
+                contentDescription = stringResource(R.string.ds_attendance_rsvp_no),
                 tint = tint,
                 modifier = Modifier.size(13.dp)
             )

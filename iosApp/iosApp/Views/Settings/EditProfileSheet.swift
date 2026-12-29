@@ -66,12 +66,12 @@ private struct EditProfileForm: View {
                 label: String(localized: "label_handle"),
                 value: Binding(get: { form?.handle ?? "" }, set: { viewModel.onHandleChanged($0) }),
                 prefix: "@",
-                error: form?.handleError,
+                error: form?.handleError?.resolve(),
                 helperText: form?.handleError == nil ? String(localized: "settings_handle_helper") : nil
             )
 
             if let saveError = form?.saveError {
-                Text(saveError)
+                Text(saveError.resolve())
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.danger)
             }

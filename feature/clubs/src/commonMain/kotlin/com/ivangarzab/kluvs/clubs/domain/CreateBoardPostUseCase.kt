@@ -3,7 +3,7 @@ package com.ivangarzab.kluvs.clubs.domain
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.model.BoardPost
-import com.ivangarzab.kluvs.model.UserFacingException
+import com.ivangarzab.kluvs.model.ClubError
 
 /**
  * UseCase for the signed-in member writing a post on a discussion's Board.
@@ -25,7 +25,7 @@ class CreateBoardPostUseCase(
     suspend operator fun invoke(params: Params): Result<BoardPost> {
         if (!BoardPostRules.isValidContent(params.content)) {
             Bark.w("Rejected Board post: empty or over ${BoardPostRules.MAX_LENGTH} characters (Length: ${params.content.length})")
-            return Result.failure(UserFacingException(INVALID_CONTENT_MESSAGE))
+            return Result.failure(ClubError.InvalidPost)
         }
         Bark.d("Creating Board post (Discussion ID: ${params.discussionId}, Spoilers: ${params.hasSpoilers})")
         return boardRepository.createPost(params.discussionId, params.content, params.hasSpoilers)
@@ -33,6 +33,3 @@ class CreateBoardPostUseCase(
             .onFailure { Bark.e("Failed to create Board post (Discussion ID: ${params.discussionId}). Retry.", it) }
     }
 }
-
-/** Shown when a post's content breaks [BoardPostRules]; the composer's Post button prevents it. */
-internal const val INVALID_CONTENT_MESSAGE = "Posts need some text and can be up to 2,000 characters."

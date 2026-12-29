@@ -8,14 +8,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.fields.PickerField
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsDatePicker
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.ui.components.toDateText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -50,14 +53,14 @@ fun CreateSessionBottomSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedDateMillis by remember { mutableStateOf<Long?>(null) }
 
-    val dateDisplayText = selectedDateMillis?.let { formatDateMillis(it) } ?: ""
+    val dateDisplayText = selectedDateMillis?.let { dateMillisToLocalDate(it).toDateText() } ?: ""
 
     BottomSheet(
-        header = "Create Session",
+        header = stringResource(R.string.session_create),
         onDismiss = onDismiss,
         footer = {
             BottomSheetFooter(
-                actionLabel = "Create",
+                actionLabel = stringResource(R.string.button_create),
                 onAction = {
                     val dueDate = selectedDateMillis?.let { millis -> buildLocalDateTime(millis, 23, 59) }
                     selectedBook?.let { onSave(it, dueDate) }
@@ -80,7 +83,7 @@ fun CreateSessionBottomSheet(
                 onSelect = onSelectBook,
                 onClear = onClearBook,
             )
-            PickerField(label = "Due Date (optional)", value = dateDisplayText, onClick = { showDatePicker = true })
+            PickerField(label = stringResource(R.string.session_due_date_optional), value = dateDisplayText, onClick = { showDatePicker = true })
         }
     }
 

@@ -13,8 +13,8 @@ import com.ivangarzab.kluvs.model.InvitePreview
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -94,7 +94,7 @@ class JoinViewModel(
             delay(CODE_DEBOUNCE_MILLIS)
             val token = parseInviteCode(text)
             if (token == null) {
-                updateState { it.copy(codeError = NOT_A_CODE) }
+                updateState { it.copy(codeError = UiText.Res(TextKey.InvalidInviteCode)) }
                 return@launch
             }
             updateState { it.copy(token = token) }
@@ -148,7 +148,7 @@ class JoinViewModel(
                 .onSuccess { clubId ->
                     Bark.i("Joined club (ID: $clubId)")
                     updateState { it.copy(isJoining = false) }
-                    send(ScreenEffect.ShowSnackbar.success("Welcome to ${preview.name}"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.WelcomeToClub(preview.name)))
                     // Close the Join flow and open the club in the Clubs tab
                     open(Destination.ClubDetails(clubId))
                 }
@@ -156,7 +156,7 @@ class JoinViewModel(
                     Bark.e("Failed to join club (ID: ${preview.id})", error)
                     updateState { it.copy(isJoining = false) }
                     val message = if (error.toAppError() is AppError.Conflict) {
-                        "You're already in ${preview.name}."
+                        UiText.Res(TextKey.AlreadyInClub(preview.name))
                     } else {
                         error.toDisplayMessage()
                     }
@@ -198,7 +198,7 @@ class JoinViewModel(
     private fun InvitePreview.toLoaded() = InvitationStatus.Loaded(
         preview = this,
         // The discussion line sits in the Now reading card, so it needs a current book
-        nextDiscussion = nextDiscussionAt?.takeIf { currentBook != null }?.let { nextDiscussionText(it) }
+        nextDiscussion = nextDiscussionAt?.takeIf { currentBook != null }?.let { nextDiscussionInfo(it) }
     )
 
     /**
@@ -206,24 +206,16 @@ class JoinViewModel(
      * are everywhere in the app). Days are counted by calendar date from today.
      */
     @OptIn(ExperimentalTime::class)
-    private fun nextDiscussionText(at: LocalDateTime): NextDiscussionText {
+    private fun nextDiscussionInfo(at: LocalDateTime): NextDiscussionInfo {
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        val days = today.daysUntil(at.date)
-        val time = at.toDisplayText(DateTimeFormat.TIME_ONLY)
-        return when {
-            days <= 0 -> NextDiscussionText("Today at $time", NEXT_DISCUSSION)
-            days == 1 -> NextDiscussionText("Tomorrow at $time", NEXT_DISCUSSION)
-            else -> NextDiscussionText(at.toDisplayText(DateTimeFormat.FULL), "$NEXT_DISCUSSION · in $days days")
-        }
+        return NextDiscussionInfo(
+            daysAway = today.daysUntil(at.date).coerceAtLeast(0),
+            date = at
+        )
     }
 
     companion object {
         /** The pause in typing before the field's text is checked and previewed. */
         const val CODE_DEBOUNCE_MILLIS = 300L
-
-        /** The code field's inline error. */
-        const val NOT_A_CODE = "That doesn't look like an invite code."
-
-        private const val NEXT_DISCUSSION = "Next discussion"
     }
 }

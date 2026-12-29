@@ -20,7 +20,7 @@ struct DiscussionFields: View {
         VStack(alignment: .leading, spacing: 20) {
             if let bookTitle {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("READING SESSION")
+                    Text(String(localized: "discussion_reading_session").uppercased())
                         .kluvsStyle(KluvsTheme.typography.eyebrow)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                     Text(bookTitle)
@@ -36,16 +36,16 @@ struct DiscussionFields: View {
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                InputField(label: "Title", value: $title)
-                InputField(label: "Location (optional)", value: $location)
+                InputField(label: String(localized: "discussion_field_title"), value: $title)
+                InputField(label: String(localized: "discussion_field_location"), value: $location)
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("DATE & TIME")
+                Text(String(localized: "discussion_date_and_time").uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 DatePicker(
-                    "Date",
+                    "discussion_field_date",
                     selection: $selectedDate,
                     displayedComponents: [.date, .hourAndMinute]
                 )

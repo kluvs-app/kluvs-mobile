@@ -25,9 +25,9 @@ import kotlinx.serialization.encoding.*
  *
  * @param id 
  * @param name 
- * @param discordChannel 
+ * @param discordChannel Discord text channel ID. For user callers, it must belong to the club's Discord server.
  * @param foundedDate 
- * @param serverId 
+ * @param serverId Optional Discord Server ID. A user caller needs Manage Server permission there to link it.
  * @param joinPolicy Controls how members can join the club. Setting to INVITE_LINK creates (or reuses) an active club invite token; setting to PRIVATE deactivates all active invites for the club. 
  * @param shameList 
  */
@@ -39,10 +39,12 @@ data class ClubUpdateRequestDto (
 
     @SerialName(value = "name") val name: kotlin.String? = null,
 
+    /* Discord text channel ID. For user callers, it must belong to the club's Discord server. */
     @SerialName(value = "discord_channel") val discordChannel: kotlin.String? = null,
 
     @SerialName(value = "founded_date") val foundedDate: kotlin.String? = null,
 
+    /* Optional Discord Server ID. A user caller needs Manage Server permission there to link it. */
     @SerialName(value = "server_id") val serverId: kotlin.String? = null,
 
     /* Controls how members can join the club. Setting to INVITE_LINK creates (or reuses) an active club invite token; setting to PRIVATE deactivates all active invites for the club.  */

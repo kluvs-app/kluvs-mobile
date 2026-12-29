@@ -22,12 +22,12 @@ struct ActiveSessionTab: View {
             if let session = sessionDetails {
                 if session.discussions.isEmpty {
                     EmptyState(
-                        heading: "No discussions scheduled.",
-                        body: "Once a discussion is set, it'll show up here.",
+                        heading: String(localized: "discussions_empty_heading"),
+                        body: String(localized: "discussions_empty_body"),
                         illustration: .emptyDiscussions
                     ) {
                         if isAdminOrAbove {
-                            SecondaryButton(text: "Add Discussion", action: onCreateDiscussion)
+                            SecondaryButton(text: String(localized: "button_add_discussion"), action: onCreateDiscussion)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -35,12 +35,12 @@ struct ActiveSessionTab: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
                             HStack {
-                                Text("\(session.discussions.count) scheduled")
+                                Text(String.localized("discussions_scheduled_x", session.discussions.count))
                                     .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
                                     .foregroundColor(KluvsTheme.colors.contentMuted)
                                 Spacer()
                                 if isAdminOrAbove {
-                                    SecondaryButton(text: "+ Add", action: onCreateDiscussion)
+                                    SecondaryButton(text: String(localized: "add_discussion"), action: onCreateDiscussion)
                                 }
                             }
                             .padding(.bottom, 12)
@@ -62,10 +62,8 @@ struct ActiveSessionTab: View {
                 }
             } else {
                 EmptyState(
-                    heading: "Nothing to discuss yet.",
-                    body: isOwner
-                        ? "Once a session starts, you can schedule discussions and track RSVPs here."
-                        : "Once a session starts, its discussions will show up here.",
+                    heading: String(localized: "discussions_no_session_heading"),
+                    body: String(localized: isOwner ? "discussions_no_session_body_owner" : "discussions_no_session_body"),
                     illustration: .emptyDiscussions
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -122,7 +120,7 @@ struct DiscussionTimelineItem: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     if discussion.isNext {
-                        Text("UP NEXT")
+                        Text(String(localized: "up_next_eyebrow").uppercased())
                             .kluvsStyle(KluvsTheme.typography.eyebrow)
                             .foregroundColor(KluvsTheme.colors.accent)
                     }
@@ -132,12 +130,12 @@ struct DiscussionTimelineItem: View {
 
                     HStack(spacing: 2) {
                         IconType.location.image
-                        Text(discussion.location)
+                        Text(discussion.location ?? String(localized: "discussion_location_tbd"))
                             .kluvsStyle(KluvsTheme.typography.body.medium)
                     }
                     .foregroundColor(KluvsTheme.colors.contentMuted)
 
-                    Text(discussion.date)
+                    Text(discussion.date.dateTimeText)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -148,8 +146,8 @@ struct DiscussionTimelineItem: View {
 
                 if showAdminActions {
                     ActionMenu(items: [
-                        ActionMenuItem(label: "Edit", action: onEdit),
-                        ActionMenuItem(label: "Delete", action: onDelete, isDestructive: true),
+                        ActionMenuItem(label: String(localized: "button_edit"), action: onEdit),
+                        ActionMenuItem(label: String(localized: "button_delete"), action: onDelete, isDestructive: true),
                     ])
                 }
             }
@@ -215,9 +213,8 @@ struct DiscussionTimelineItem: View {
 
 private let previewSessionWithoutDiscussions = Shared.ActiveSessionDetails(
     sessionId: "0",
-    book: Shared.BookInfo(title: "1984", author: "George Orwell", year: "1948", pageCount: nil, imageUrl: nil),
-    dueDate: "January 1st, 2030",
-    rawDueDate: nil,
+    book: Shared.BookInfo(title: "1984", author: "George Orwell", year: 1948, pageCount: nil, imageUrl: nil),
+    dueDate: nil,
     discussions: [],
     bookId: "b0",
     participants: []

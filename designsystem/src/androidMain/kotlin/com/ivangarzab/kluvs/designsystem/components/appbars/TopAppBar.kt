@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.IconButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
@@ -63,7 +65,7 @@ fun TopAppBar(
                 if (onNavigateBack != null) {
                     IconButton(
                         type = IconType.Back,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.ds_app_bar_back),
                         onClick = onNavigateBack,
                         tint = KluvsTheme.colors.contentMuted,
                     )

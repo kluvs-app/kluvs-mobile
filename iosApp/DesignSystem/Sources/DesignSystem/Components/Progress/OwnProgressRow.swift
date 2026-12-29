@@ -25,7 +25,7 @@ public struct OwnProgressRow: View {
         percent: Int?,
         statusLabel: String?,
         onUpdateProgress: @escaping () -> Void,
-        leftLabel: String = "Your progress",
+        leftLabel: String = .ds("ds_progress_yours"),
         leftLabelEmphasized: Bool = false
     ) {
         self.percent = percent
@@ -39,7 +39,7 @@ public struct OwnProgressRow: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 12) {
                 ProgressBar(percent: percent ?? 0)
-                OutlinedButton(text: percent != nil ? "Update" : "Track Progress", action: onUpdateProgress)
+                OutlinedButton(text: .ds(percent != nil ? "ds_progress_update" : "ds_progress_track"), action: onUpdateProgress)
             }
             HStack {
                 Group {
@@ -51,7 +51,7 @@ public struct OwnProgressRow: View {
                 }
                 .foregroundColor(KluvsTheme.colors.contentMuted)
                 Spacer()
-                Text(statusLabel ?? "Not started")
+                Text(statusLabel ?? .ds("ds_progress_not_started"))
                     .kluvsStyle(KluvsTheme.typography.finePrint)
                     .foregroundColor(KluvsTheme.colors.accent)
             }

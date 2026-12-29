@@ -16,6 +16,8 @@ import com.ivangarzab.kluvs.notifications.domain.UpdateNotificationPreferencesUs
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.settings.domain.ManagesAnyClubUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.calls
@@ -118,7 +120,7 @@ class NotificationSettingsViewModelTest {
         val state = viewModel.state.value
         assertNull(state.preferences)
         assertFalse(state.isLoading)
-        assertEquals("Check your connection and try again.", state.error)
+        assertEquals(UiText.Res(TextKey.NoConnection), state.error)
     }
 
     @Test
@@ -148,7 +150,12 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `visible toggles leave out New members unless the member manages a club`() {
         assertEquals(
-            listOf(NotificationToggle.REMINDERS, NotificationToggle.NEW_DISCUSSIONS, NotificationToggle.NEW_BOOK),
+            listOf(
+                NotificationToggle.REMINDERS,
+                NotificationToggle.NEW_DISCUSSIONS,
+                NotificationToggle.NEW_POSTS,
+                NotificationToggle.NEW_BOOK
+            ),
             visibleNotificationToggles(managesAnyClub = false)
         )
         assertEquals(NotificationToggle.entries, visibleNotificationToggles(managesAnyClub = true))
@@ -231,6 +238,7 @@ class NotificationSettingsViewModelTest {
     fun `each toggle changes its own preference`() {
         assertEquals(NotificationPreferences(discussionReminders = false), allOn.withToggle(NotificationToggle.REMINDERS, false))
         assertEquals(NotificationPreferences(newDiscussion = false), allOn.withToggle(NotificationToggle.NEW_DISCUSSIONS, false))
+        assertEquals(NotificationPreferences(newDiscussionPost = false), allOn.withToggle(NotificationToggle.NEW_POSTS, false))
         assertEquals(NotificationPreferences(sessionStarted = false), allOn.withToggle(NotificationToggle.NEW_BOOK, false))
         assertEquals(NotificationPreferences(memberJoined = false), allOn.withToggle(NotificationToggle.NEW_MEMBERS, false))
         NotificationToggle.entries.forEach { toggle ->
@@ -248,7 +256,7 @@ class NotificationSettingsViewModelTest {
         viewModel.onNotificationToggleChanged(NotificationToggle.NEW_BOOK, false)
 
         assertEquals(allOn, viewModel.state.value.preferences)
-        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.NoConnection), effects.single())
     }
 
     @Test
@@ -288,13 +296,13 @@ class NotificationSettingsViewModelTest {
         val granted = NotificationPermission.GRANTED
         assertEquals(NotificationSummary.AllOn, notificationSummary(allOn, granted, managesAnyClub = true))
         assertEquals(
-            NotificationSummary.SomeOn(2),
+            NotificationSummary.SomeOn(3),
             notificationSummary(allOn.copy(newDiscussion = false, memberJoined = false), granted, managesAnyClub = true)
         )
         assertEquals(
             NotificationSummary.Off,
             notificationSummary(
-                NotificationPreferences(false, false, false, memberJoined = true),
+                NotificationPreferences(false, false, false, false, memberJoined = true),
                 granted,
                 managesAnyClub = false
             )

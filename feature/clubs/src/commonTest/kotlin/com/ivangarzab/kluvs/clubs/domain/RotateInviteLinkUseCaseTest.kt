@@ -1,7 +1,9 @@
 package com.ivangarzab.kluvs.clubs.domain
 
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
+import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubError
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.Role
 import dev.mokkery.answering.returns
@@ -41,19 +43,19 @@ class RotateInviteLinkUseCaseTest {
     }
 
     @Test
-    fun `invoke fails with UnauthorizedException when user is ADMIN`() = runTest {
+    fun `invoke fails with Forbidden when user is ADMIN`() = runTest {
         val result = useCase(params, Role.ADMIN)
 
         assertTrue(result.isFailure)
-        assertIs<UnauthorizedException>(result.exceptionOrNull())
+        assertIs<AppError.Forbidden>(result.exceptionOrNull())
     }
 
     @Test
-    fun `invoke fails with UnauthorizedException when user is MEMBER`() = runTest {
+    fun `invoke fails with Forbidden when user is MEMBER`() = runTest {
         val result = useCase(params, Role.MEMBER)
 
         assertTrue(result.isFailure)
-        assertIs<UnauthorizedException>(result.exceptionOrNull())
+        assertIs<AppError.Forbidden>(result.exceptionOrNull())
     }
 
     @Test
@@ -72,7 +74,7 @@ class RotateInviteLinkUseCaseTest {
     }
 
     @Test
-    fun `invoke surfaces RotateInviteLinkException when reactivation fails after deactivation succeeds`() = runTest {
+    fun `invoke surfaces InviteRotationFailed when reactivation fails after deactivation succeeds`() = runTest {
         val deactivatedClub = Club(id = "club-1", name = "Club", joinPolicy = JoinPolicy.PRIVATE, inviteToken = null)
         everySuspend {
             clubRepository.updateClub(clubId = "club-1", joinPolicy = JoinPolicy.PRIVATE)
@@ -84,6 +86,6 @@ class RotateInviteLinkUseCaseTest {
         val result = useCase(params, Role.OWNER)
 
         assertTrue(result.isFailure)
-        assertIs<RotateInviteLinkException>(result.exceptionOrNull())
+        assertIs<ClubError.InviteRotationFailed>(result.exceptionOrNull())
     }
 }

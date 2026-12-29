@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntOffset
@@ -35,13 +36,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import coil3.compose.SubcomposeAsyncImage
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlaceholder
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Book
-import com.ivangarzab.kluvs.presentation.util.formatBookYear
+import com.ivangarzab.kluvs.ui.books.toBookYearText
 import kotlinx.coroutines.delay
 
 private const val BOOK_SEARCH_DEBOUNCE_MS = 400L
@@ -94,10 +96,10 @@ fun BookSearchField(
                 },
             ) {
                 InputField(
-                    label = "Book",
+                    label = stringResource(R.string.book_eyebrow),
                     value = query,
                     onValueChange = onQueryChange,
-                    helperText = if (isSearching || isRegistering) "Searching…" else null,
+                    helperText = if (isSearching || isRegistering) stringResource(R.string.session_searching) else null,
                 )
 
                 // Floats above the field, in its own window layer — this is deliberately a
@@ -129,7 +131,7 @@ fun BookSearchField(
                                 }
                                 else -> {
                                     Text(
-                                        text = "No books found for \"$query\"",
+                                        text = stringResource(R.string.session_no_books_found_x, query),
                                         style = KluvsTheme.typography.caption,
                                         color = KluvsTheme.colors.contentMuted,
                                         modifier = Modifier
@@ -183,7 +185,7 @@ private fun BookResultRow(book: Book, onClick: () -> Unit) {
             )
             book.year?.let { year ->
                 Text(
-                    text = formatBookYear(year),
+                    text = year.toBookYearText(),
                     style = KluvsTheme.typography.caption,
                     color = KluvsTheme.colors.contentMuted,
                 )
@@ -221,7 +223,7 @@ private fun SelectedBookRow(book: Book, onClear: () -> Unit) {
         }
         Icon(
             type = IconType.Close,
-            contentDescription = "Change book",
+            contentDescription = stringResource(R.string.session_change_book),
             tint = KluvsTheme.colors.contentMuted,
             modifier = Modifier
                 .size(18.dp)

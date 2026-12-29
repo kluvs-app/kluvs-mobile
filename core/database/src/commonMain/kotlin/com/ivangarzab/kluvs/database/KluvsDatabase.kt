@@ -16,7 +16,6 @@ import com.ivangarzab.kluvs.database.dao.DiscussionNoteDao
 import com.ivangarzab.kluvs.database.dao.LikeDao
 import com.ivangarzab.kluvs.database.dao.MemberDao
 import com.ivangarzab.kluvs.database.dao.ProgressDao
-import com.ivangarzab.kluvs.database.dao.ServerDao
 import com.ivangarzab.kluvs.database.dao.SessionDao
 import com.ivangarzab.kluvs.database.dao.ShelfDao
 import com.ivangarzab.kluvs.database.entities.BookEnrichmentEntity
@@ -32,7 +31,6 @@ import com.ivangarzab.kluvs.database.entities.LikeEntity
 import com.ivangarzab.kluvs.database.entities.MemberEntity
 import com.ivangarzab.kluvs.database.entities.ProgressEntity
 import com.ivangarzab.kluvs.database.entities.ProgressQueryEntity
-import com.ivangarzab.kluvs.database.entities.ServerEntity
 import com.ivangarzab.kluvs.database.entities.SessionEntity
 import com.ivangarzab.kluvs.database.entities.SessionMemberEntity
 import com.ivangarzab.kluvs.database.entities.ShelfEntity
@@ -47,7 +45,6 @@ interface KluvsDatabase {
     fun bookDao(): BookDao
     fun bookEnrichmentDao(): BookEnrichmentDao
     fun discussionDao(): DiscussionDao
-    fun serverDao(): ServerDao
     fun shelfDao(): ShelfDao
     fun likeDao(): LikeDao
     fun progressDao(): ProgressDao
@@ -65,12 +62,11 @@ interface KluvsDatabase {
 /**
  * Room Database implementation for Kluvs app.
  *
- * Stores cached data for servers, clubs, members, sessions, books, book enrichment, shelf
+ * Stores cached data for clubs, members, sessions, books, book enrichment, shelf
  * entries, likes, reading progress, discussion notes, and discussion attendance.
  */
 @Database(
     entities = [
-        ServerEntity::class,
         ClubEntity::class,
         MemberEntity::class,
         ClubMemberCrossRef::class,
@@ -88,12 +84,11 @@ interface KluvsDatabase {
         DiscussionDetailEntity::class,
         DiscussionAttendanceResponseEntity::class
     ],
-    version = 8,
+    version = 9,
     exportSchema = true
 )
 @ConstructedBy(KluvsDatabaseConstructor::class)
 abstract class KluvsDatabaseImpl : RoomDatabase(), KluvsDatabase {
-    abstract override fun serverDao(): ServerDao
     abstract override fun clubDao(): ClubDao
     abstract override fun memberDao(): MemberDao
     abstract override fun sessionDao(): SessionDao

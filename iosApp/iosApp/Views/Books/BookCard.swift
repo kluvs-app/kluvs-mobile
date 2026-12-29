@@ -42,7 +42,7 @@ struct BookCard: View {
                     .lineLimit(1)
                 // Always reserve the year line's height, even when there's no year to show —
                 // `book.year` is nullable, and omitting the row entirely made those cards shorter.
-                Text(book.year.map(formattedYear) ?? " ")
+                Text(book.year?.bookYearText ?? " ")
                     .kluvsStyle(KluvsTheme.typography.caption)
                     .foregroundColor(book.year != nil ? KluvsTheme.colors.contentMuted : .clear)
             }
@@ -50,14 +50,6 @@ struct BookCard: View {
         .frame(width: 120)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
-    }
-
-    /// `book.year` bridges as boxed `KotlinInt` (an `NSNumber` subclass). Formatting is delegated
-    /// to the shared `formatBookYear` so BCE years ("380 BCE") and the plain, ungrouped digit
-    /// string for everything else come out identically to Android — no locale-aware
-    /// `NSNumber.description` involved ("2,025"), since the string is built in Kotlin.
-    private func formattedYear(_ year: KotlinInt) -> String {
-        FormatBookYearKt.formatBookYear(year: year.int32Value)
     }
 
     @ViewBuilder

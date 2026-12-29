@@ -18,7 +18,7 @@ class JoinViewModelWrapper: ObservableObject {
     @Published var shortCode: String? = nil
     @Published var showsJoin: Bool = true
     @Published var canJoin: Bool = false
-    @Published var joinLabel: String = "Join"
+    @Published var isJoining: Bool = false
 
     private let helper: JoinViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -35,7 +35,7 @@ class JoinViewModelWrapper: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.codeInput = state.codeInput
-                self.codeError = state.codeError
+                self.codeError = state.codeError?.resolve()
                 self.invitation = state.invitation
                 self.showsCodeField = state.showsCodeField
                 self.isCodeFieldEnabled = state.isCodeFieldEnabled
@@ -43,7 +43,7 @@ class JoinViewModelWrapper: ObservableObject {
                 self.shortCode = state.shortCode
                 self.showsJoin = state.showsJoin
                 self.canJoin = state.canJoin
-                self.joinLabel = state.joinLabel
+                self.isJoining = state.isJoining
             }
         }
         cancellables.append(stateCancellable)

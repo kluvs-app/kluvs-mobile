@@ -21,7 +21,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Fields to update on the associated book.
+ * Fields to update on the associated book. The book is shared by every club, so only the bot may send this.
  *
  * @param title 
  * @param author 

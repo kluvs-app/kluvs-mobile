@@ -12,12 +12,11 @@ import com.ivangarzab.kluvs.model.AuthProvider
 import com.ivangarzab.kluvs.model.LinkedIdentity
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.model.User
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.CompleteIdentityLinkUseCase
 import com.ivangarzab.kluvs.settings.domain.DeleteAccountUseCase
@@ -504,5 +503,5 @@ class AccountSettingsViewModelTest {
 
     private fun List<ScreenEffect>.singleSnackbar() = single() as ScreenEffect.ShowSnackbar
 
-    private val passwordUpdatedNotice = ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.PASSWORD_UPDATED))
+    private val passwordUpdatedNotice = ScreenEffect.ShowSnackbar.success(TextKey.PasswordUpdated)
 }

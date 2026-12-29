@@ -9,6 +9,8 @@ import com.ivangarzab.kluvs.model.ProgressStatus
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.ReadingProgress
 import com.ivangarzab.kluvs.model.Session
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -49,13 +51,13 @@ class MemberModelsTest {
     )
 
     @Test
-    fun `toUserProfile formats the join year and resolves the avatar`() {
+    fun `toUserProfile has the join year and resolves the avatar`() {
         assertEquals(
             UserProfile(
                 memberId = "member-456",
                 name = "John Doe",
                 handle = "johndoe",
-                joinDate = "2024",
+                joinYear = 2024,
                 avatarUrl = "https://cdn/j.png"
             ),
             member.toUserProfile(avatarUrl)
@@ -63,8 +65,8 @@ class MemberModelsTest {
     }
 
     @Test
-    fun `toUserProfile shows 2025 when the member has no join date`() {
-        assertEquals("2025", member.copy(createdAt = null).toUserProfile(avatarUrl).joinDate)
+    fun `toUserProfile has no join year when the member has no join date`() {
+        assertNull(member.copy(createdAt = null).toUserProfile(avatarUrl).joinYear)
     }
 
     @Test
@@ -74,7 +76,7 @@ class MemberModelsTest {
     }
 
     @Test
-    fun `toShelfItem builds the row with progress and formatted next discussion date`() {
+    fun `toShelfItem builds the row with progress and next discussion date`() {
         val item = reading.toShelfItem()
 
         assertEquals("s1", item.sessionId)
@@ -85,9 +87,9 @@ class MemberModelsTest {
         assertEquals(200, item.bookPageCount)
         assertEquals("c1", item.clubId)
         assertEquals("Sci-Fi Club", item.clubName)
-        assertEquals("March 1, 2099", item.nextDiscussionDate)
+        assertEquals(LocalDate(2099, 3, 1), item.nextDiscussionDate)
         assertEquals("p1", item.ownProgress?.progressId)
-        assertEquals("50 of 200 pages", item.ownProgress?.label)
+        assertEquals(ProgressLabel.Pages(current = 50, total = 200), item.ownProgress?.label)
     }
 
     @Test
@@ -107,7 +109,7 @@ class MemberModelsTest {
                 title = "Part One",
                 clubName = "Sci-Fi Club",
                 location = "Library",
-                date = "March 1, 2099"
+                date = LocalDate(2099, 3, 1)
             ),
             reading.toUpNextItem()
         )

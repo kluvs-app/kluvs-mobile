@@ -17,7 +17,7 @@ struct ShelfSection: View {
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 Spacer()
                 if !shelf.isEmpty {
-                    Text(String(format: NSLocalizedString("books_in_progress_x", comment: ""), shelf.count))
+                    Text(String.localized("books_in_progress_x", shelf.count))
                         .kluvsStyle(KluvsTheme.typography.title.small, feature: true)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -41,7 +41,7 @@ struct ShelfSection: View {
             Shared.ShelfItem(
                 sessionId: "s0", bookId: "b0", bookTitle: "How AI Thinks", bookAuthor: "Nigel Toon",
                 bookCoverUrl: nil, bookPageCount: 328, clubId: "c0", clubName: "Showcase Kluv",
-                nextDiscussionDate: "December 31, 2026", ownProgress: nil
+                nextDiscussionDate: Shared.Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 31), ownProgress: nil
             )
         ],
         onUpdateProgress: { _ in }

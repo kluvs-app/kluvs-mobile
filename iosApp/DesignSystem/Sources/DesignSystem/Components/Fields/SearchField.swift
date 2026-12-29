@@ -21,7 +21,7 @@ public struct SearchField: View {
 
     public init(
         value: Binding<String>,
-        placeholder: String = "Search",
+        placeholder: String = .ds("ds_search"),
         enabled: Bool = true,
         isLoading: Bool = false,
         focus: FocusState<Bool>.Binding? = nil
@@ -76,7 +76,7 @@ public struct SearchField: View {
 
             if !value.isEmpty {
                 Button(action: { value = "" }) {
-                    Icon(type: .close, contentDescription: "Clear search", tint: accentColor)
+                    Icon(type: .close, contentDescription: .ds("ds_search_clear"), tint: accentColor)
                         .frame(width: 18, height: 18)
                         .contentShape(TouchTarget())
                 }

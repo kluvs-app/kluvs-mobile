@@ -13,11 +13,16 @@ import DesignSystem
 ///
 /// Toggling the join policy and rotating the invite token are owner-only (`canManage`); an admin
 /// sees the current link read-only with just the copy/share actions, same as before.
+///
+/// A nil `joinPolicy` means it hasn't loaded, not that the club is private: the sheet shows a
+/// spinner while `isLoading`, then an error with Retry if it's still missing.
 struct ShareClubFields: View {
     let joinPolicy: Shared.JoinPolicy?
     let inviteUrl: String?
     let canManage: Bool
+    let isLoading: Bool
     let isOperationInProgress: Bool
+    let onRetry: () -> Void
     let onTogglePolicy: (Shared.JoinPolicy) -> Void
     let onRotate: () -> Void
     let onCopy: (String) -> Void
@@ -30,17 +35,35 @@ struct ShareClubFields: View {
     }
 
     var body: some View {
+        if let joinPolicy {
+            fields(joinPolicy: joinPolicy)
+        } else if isLoading || isOperationInProgress {
+            LoadingSpinner()
+                .frame(maxWidth: .infinity)
+        } else {
+            ErrorView(
+                error: Shared.DisplayError(
+                    message: Shared.UiText.Raw(text: String(localized: "share_club_load_error")),
+                    isNoConnection: false
+                ),
+                inline: true,
+                onRetry: onRetry
+            )
+        }
+    }
+
+    private func fields(joinPolicy: Shared.JoinPolicy) -> some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("WHO CAN JOIN?")
+                Text(String(localized: "share_club_who_can_join").uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
 
                 ToggleControl(
                     options: [Shared.JoinPolicy.private_, Shared.JoinPolicy.inviteLink],
-                    selected: joinPolicy ?? Shared.JoinPolicy.private_,
+                    selected: joinPolicy,
                     onSelect: onTogglePolicy,
-                    label: { $0 == Shared.JoinPolicy.inviteLink ? "Invite Link" : "Private" }
+                    label: { String(localized: $0 == Shared.JoinPolicy.inviteLink ? "share_club_policy_invite_link" : "share_club_policy_private") }
                 )
                 .disabled(!canManage || isOperationInProgress)
                 .opacity(canManage && !isOperationInProgress ? 1 : 0.6)
@@ -62,14 +85,14 @@ struct ShareClubFields: View {
                             .truncationMode(.middle)
                         Spacer()
                         TriggerPill(
-                            text: "Copy",
+                            text: String(localized: "button_copy"),
                             action: {
                                 onCopy(inviteUrl)
                                 copied = true
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { copied = false }
                             },
                             success: copied,
-                            successText: "Copied"
+                            successText: String(localized: "button_copied")
                         )
                     }
                     .padding(.horizontal, 16)
@@ -79,15 +102,15 @@ struct ShareClubFields: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
 
                     HStack {
-                        SecondaryButton(text: "Share", action: { onShare(inviteUrl) })
+                        SecondaryButton(text: String(localized: "button_share"), action: { onShare(inviteUrl) })
                         Spacer()
                         if canManage {
-                            SecondaryButton(text: "Rotate link", action: onRotate, enabled: !isOperationInProgress)
+                            SecondaryButton(text: String(localized: "share_club_rotate_link"), action: onRotate, enabled: !isOperationInProgress)
                         }
                     }
                 }
             } else if !canManage {
-                Text("Invite link sharing is currently off for this club.")
+                Text("share_club_off")
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }
@@ -100,7 +123,9 @@ struct ShareClubFields: View {
         joinPolicy: Shared.JoinPolicy.inviteLink,
         inviteUrl: "https://app.kluvs.com/join/abc123",
         canManage: true,
+        isLoading: false,
         isOperationInProgress: false,
+        onRetry: {},
         onTogglePolicy: { _ in },
         onRotate: {},
         onCopy: { _ in },

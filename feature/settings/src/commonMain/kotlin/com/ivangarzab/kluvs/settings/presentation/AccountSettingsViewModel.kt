@@ -5,11 +5,11 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.auth.domain.AuthError
 import com.ivangarzab.kluvs.auth.domain.SignOutUseCase
 import com.ivangarzab.kluvs.model.AuthProvider
-import com.ivangarzab.kluvs.presentation.effect.NoticeKey
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.ChangePasswordUseCase
 import com.ivangarzab.kluvs.settings.domain.CompleteIdentityLinkUseCase
@@ -121,7 +121,7 @@ class AccountSettingsViewModel(
     /** Native Apple Sign In (iOS) failed before there was a token. Cancelling isn't a failure. */
     fun onAppleSignInFailed(reason: String?) {
         Bark.e("Apple Sign In for linking failed. ${reason.orEmpty()}", null)
-        send(ScreenEffect.ShowSnackbar.error("Couldn't link Apple. Please try again."))
+        send(ScreenEffect.ShowSnackbar.error(TextKey.AppleLinkFailed))
     }
 
     /** Confirms the Unlink dialog for [provider]. */
@@ -158,12 +158,13 @@ class AccountSettingsViewModel(
         if (form.isSaving) return
 
         val newPasswordError = when {
-            form.newPassword.isBlank() -> "Password is required"
-            form.newPassword.length < 6 -> "Password must be at least 6 characters"
+            form.newPassword.isBlank() -> UiText.Res(TextKey.PasswordRequired)
+            form.newPassword.length < MIN_PASSWORD_LENGTH ->
+                UiText.Res(TextKey.PasswordTooShort(MIN_PASSWORD_LENGTH))
             else -> null
         }
         val confirmPasswordError = when {
-            form.newPassword != form.confirmPassword -> "Passwords must match"
+            form.newPassword != form.confirmPassword -> UiText.Res(TextKey.PasswordsDoNotMatch)
             else -> null
         }
 
@@ -180,7 +181,7 @@ class AccountSettingsViewModel(
                     Bark.i("Password set successfully")
                     updateForm { it.copy(isSaving = false) }
                     closeModal(ifShowing = AccountSettingsSheet.Password)
-                    send(ScreenEffect.ShowSnackbar(SnackbarMessage.Notice(NoticeKey.PASSWORD_UPDATED)))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.PasswordUpdated))
                     // An added password makes Email a sign-in method
                     reloadIdentities(forceRefresh = true)
                 }
@@ -242,5 +243,9 @@ class AccountSettingsViewModel(
 
     private fun updateForm(transform: (PasswordForm) -> PasswordForm) {
         updateState { it.copy(password = transform(it.password)) }
+    }
+
+    private companion object {
+        const val MIN_PASSWORD_LENGTH = 8
     }
 }

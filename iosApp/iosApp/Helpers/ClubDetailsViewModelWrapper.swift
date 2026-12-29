@@ -56,11 +56,11 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.currentMemberId = state.currentMemberId
                 self.userRole = state.userRole
                 self.isOperationInProgress = state.isOperationInProgress
-                self.sessionDueDateIso = self.helper.localDateTimeToIso(dateTime: state.activeSession?.rawDueDate)
+                self.sessionDueDateIso = self.helper.localDateTimeToIso(dateTime: state.activeSession?.dueDate)
                 self.bookSearchQuery = state.bookSearchQuery
                 self.bookSearchResults = state.bookSearchResults
                 self.isSearchingBooks = state.isSearchingBooks
-                self.bookSearchError = state.bookSearchError
+                self.bookSearchError = state.bookSearchError?.resolve()
                 self.selectedBook = state.selectedBook
                 self.isRegisteringBook = state.isRegisteringBook
             }

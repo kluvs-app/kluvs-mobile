@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
+import com.ivangarzab.kluvs.ui.components.toDateTimeText
 import kotlinx.datetime.LocalDateTime
 
 @Composable
@@ -63,12 +65,12 @@ fun ActiveSessionTab(
     if (sessionDetails == null) {
         EmptyState(
             modifier = modifier.fillMaxSize(),
-            heading = "Nothing to discuss yet.",
+            heading = stringResource(R.string.discussions_no_session_heading),
             illustration = IllustrationType.EMPTY_DISCUSSIONS,
             body = if (isOwner) {
-                "Once a session starts, you can schedule discussions and track RSVPs here."
+                stringResource(R.string.discussions_no_session_body_owner)
             } else {
-                "Once a session starts, its discussions will show up here."
+                stringResource(R.string.discussions_no_session_body)
             },
         )
         return
@@ -82,7 +84,7 @@ fun ActiveSessionTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.x_discussions_scheduled, sessionDetails.discussions.size),
+                    text = pluralStringResource(R.plurals.discussions_scheduled_x, sessionDetails.discussions.size, sessionDetails.discussions.size),
                     color = KluvsTheme.colors.contentMuted,
                     style = KluvsTheme.typography.title.small.feature()
                 )
@@ -101,11 +103,11 @@ fun ActiveSessionTab(
             if (discussions.isEmpty()) {
                 EmptyState(
                     modifier = Modifier.fillMaxSize(),
-                    heading = "No discussions scheduled.",
+                    heading = stringResource(R.string.discussions_empty_heading),
                     illustration = IllustrationType.EMPTY_DISCUSSIONS,
-                    body = "Once a discussion is set, it'll show up here.",
+                    body = stringResource(R.string.discussions_empty_body),
                     action = if (isAdminOrAbove) {
-                        { SecondaryButton(text = "Add Discussion", onClick = onCreateDiscussion) }
+                        { SecondaryButton(text = stringResource(R.string.button_add_discussion), onClick = onCreateDiscussion) }
                     } else null,
                 )
             } else {
@@ -247,7 +249,7 @@ private fun DiscussionTimelineItem(
             Column(modifier = Modifier.weight(1f)) {
                 if (discussion.isNext) {
                     Text(
-                        text = "UP NEXT",
+                        text = stringResource(R.string.up_next_eyebrow).uppercase(),
                         color = KluvsTheme.colors.accent,
                         style = KluvsTheme.typography.eyebrow
                     )
@@ -270,14 +272,14 @@ private fun DiscussionTimelineItem(
                         tint = secondaryTextColor
                     )
                     Text(
-                        text = discussion.location,
+                        text = discussion.location ?: stringResource(R.string.discussion_location_tbd),
                         color = secondaryTextColor,
                         style = KluvsTheme.typography.body.medium
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = discussion.date,
+                    text = discussion.date.toDateTimeText(),
                     color = secondaryTextColor,
                     style = KluvsTheme.typography.body.medium
                 )
@@ -286,10 +288,10 @@ private fun DiscussionTimelineItem(
             if (showAdminActions) {
                 ActionMenu(
                     items = listOf(
-                        ActionMenuItem(label = "Edit", onClick = onEdit),
-                        ActionMenuItem(label = "Delete", onClick = onDelete, isDestructive = true)
+                        ActionMenuItem(label = stringResource(R.string.button_edit), onClick = onEdit),
+                        ActionMenuItem(label = stringResource(R.string.button_delete), onClick = onDelete, isDestructive = true)
                     ),
-                    contentDescription = "Discussion options"
+                    contentDescription = stringResource(R.string.discussion_options)
                 )
             }
         }
@@ -306,19 +308,18 @@ fun Preview_ActiveSessionTab() = KluvsTheme {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         sessionDetails = ActiveSessionDetails(
             sessionId = "0",
-            book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = null),
+            book = BookInfo(title = "1984", author = "George Orwell", year = 1948, pageCount = null),
             bookId = "b0",
             participants = listOf(
                 SessionParticipantInfo(memberId = "0", isReading = true),
                 SessionParticipantInfo(memberId = "1", isReading = false)
             ),
-            dueDate = "January 1st, 2030",
-            rawDueDate = null,
+            dueDate = LocalDateTime(2030, 1, 1, 23, 59),
             discussions = listOf(
-                DiscussionTimelineItemInfo(id = "0", title = "Discussion #1", location = "Coffee Shop", date = "Jan 15, 2025 at 7:00 PM", isPast = true, isNext = false, rawDate = LocalDateTime(2025, 1, 15, 19, 0)),
-                DiscussionTimelineItemInfo(id = "1", title = "Discussion #2", location = "Library", date = "Jan 29, 2025 at 7:00 PM", isPast = true, isNext = false, rawDate = LocalDateTime(2025, 1, 29, 19, 0)),
-                DiscussionTimelineItemInfo(id = "2", title = "Discussion #3", location = "Book Store", date = "Feb 12, 2025 at 7:00 PM", isPast = false, isNext = true, rawDate = LocalDateTime(2025, 2, 12, 19, 0)),
-                DiscussionTimelineItemInfo(id = "3", title = "Discussion #4", location = "Community Center", date = "Feb 26, 2025 at 7:00 PM", isPast = false, isNext = false, rawDate = LocalDateTime(2025, 2, 26, 19, 0)),
+                DiscussionTimelineItemInfo(id = "0", title = "Discussion #1", location = "Coffee Shop", isPast = true, isNext = false, date = LocalDateTime(2025, 1, 15, 19, 0)),
+                DiscussionTimelineItemInfo(id = "1", title = "Discussion #2", location = "Library", isPast = true, isNext = false, date = LocalDateTime(2025, 1, 29, 19, 0)),
+                DiscussionTimelineItemInfo(id = "2", title = "Discussion #3", location = "Book Store", isPast = false, isNext = true, date = LocalDateTime(2025, 2, 12, 19, 0)),
+                DiscussionTimelineItemInfo(id = "3", title = "Discussion #4", location = "Community Center", isPast = false, isNext = false, date = LocalDateTime(2025, 2, 26, 19, 0)),
             )
         ),
         userRole = Role.OWNER
@@ -374,10 +375,9 @@ fun Preview_ActiveSessionTab_NoDiscussions_Member() = KluvsTheme {
 
 private fun previewSessionWithoutDiscussions() = ActiveSessionDetails(
     sessionId = "0",
-    book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = null),
+    book = BookInfo(title = "1984", author = "George Orwell", year = 1948, pageCount = null),
     bookId = "b0",
     participants = emptyList(),
-    dueDate = "January 1st, 2030",
-    rawDueDate = null,
+    dueDate = LocalDateTime(2030, 1, 1, 23, 59),
     discussions = emptyList(),
 )

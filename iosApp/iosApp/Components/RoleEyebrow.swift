@@ -26,7 +26,7 @@ struct RoleEyebrow: View {
                     .fill(color)
                     .frame(width: 8, height: 8)
             }
-            Text(role.name.uppercased())
+            Text(role.label.uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
                 .foregroundColor(color)
         }

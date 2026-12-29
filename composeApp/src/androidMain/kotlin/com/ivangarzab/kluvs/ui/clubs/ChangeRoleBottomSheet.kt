@@ -15,12 +15,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Role
+import com.ivangarzab.kluvs.ui.components.descriptionRes
+import com.ivangarzab.kluvs.ui.components.labelRes
 
 private val assignableRoles = listOf(Role.ADMIN, Role.MEMBER)
 
@@ -51,11 +55,11 @@ fun ChangeRoleBottomSheet(
     var selectedRole by remember { mutableStateOf(initialSelectedRole) }
 
     BottomSheet(
-        header = "Change Role",
+        header = stringResource(R.string.member_change_role),
         onDismiss = onDismiss,
         footer = {
             BottomSheetFooter(
-                actionLabel = "Save",
+                actionLabel = stringResource(R.string.button_save),
                 onAction = { onSave(selectedRole) },
                 onCancel = onDismiss,
                 actionEnabled = selectedRole != initialSelectedRole,
@@ -83,15 +87,12 @@ fun ChangeRoleBottomSheet(
                     )
                     Column {
                         Text(
-                            text = role.name.lowercase().replaceFirstChar { it.uppercase() },
+                            text = stringResource(role.labelRes()),
                             style = KluvsTheme.typography.body.medium,
                             color = KluvsTheme.colors.content,
                         )
                         Text(
-                            text = when (role) {
-                                Role.ADMIN -> "Can create and manage sessions and discussions"
-                                else -> "Regular club member"
-                            },
+                            text = stringResource(role.descriptionRes()),
                             style = KluvsTheme.typography.caption,
                             color = KluvsTheme.colors.contentMuted,
                         )

@@ -25,7 +25,7 @@ struct HomeView: View {
             VStack(spacing: 0) {
                 OfflineBanner(
                     visible: connectivity.isOffline,
-                    text: "You're offline. Showing saved data.",
+                    text: String(localized: "offline_banner"),
                     // Wine fill carries up under the status bar (as on Android); the icons are
                     // forced light below so they stay readable on it in both themes.
                     extendsUnderStatusBar: true

@@ -13,7 +13,6 @@ import com.ivangarzab.kluvs.api.models.DiscussionAttendanceRosterResponseDto
 import com.ivangarzab.kluvs.api.models.DiscussionNoteDto
 import com.ivangarzab.kluvs.api.models.MemberClubEntryDto
 import com.ivangarzab.kluvs.api.models.ReadingProgressDto
-import com.ivangarzab.kluvs.api.models.ServerClubSummaryDto
 import com.ivangarzab.kluvs.api.models.ShelfEntryDto
 import com.ivangarzab.kluvs.api.models.ShelfListResponseDto
 import com.ivangarzab.kluvs.api.models.ShelfStatusDto
@@ -96,18 +95,10 @@ class UnknownEnumFallbackMappersTest {
             role = MemberClubEntryDto.Role.member,
             joinedAt = "2026-07-01T10:30:00"
         )
-        val summary = ServerClubSummaryDto(
-            id = "club-1",
-            name = "Readers",
-            joinPolicy = ServerClubSummaryDto.JoinPolicy.unknown_default_open_api,
-            memberCount = 3,
-            latestSession = null
-        )
 
         assertEquals(JoinPolicy.PRIVATE, club.toDomain().joinPolicy)
         assertEquals(JoinPolicy.PRIVATE, detail.toDomain().joinPolicy)
         assertEquals(JoinPolicy.PRIVATE, entry.toDomain().joinPolicy)
-        assertEquals(JoinPolicy.PRIVATE, summary.toDomain().joinPolicy)
     }
 
     @Test

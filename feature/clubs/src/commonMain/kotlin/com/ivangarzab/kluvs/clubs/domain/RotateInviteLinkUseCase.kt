@@ -3,8 +3,8 @@ package com.ivangarzab.kluvs.clubs.domain
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
 import com.ivangarzab.kluvs.model.Club
+import com.ivangarzab.kluvs.model.ClubError
 import com.ivangarzab.kluvs.model.JoinPolicy
-import com.ivangarzab.kluvs.model.UserFacingException
 
 /**
  * UseCase for rotating a club's active invite token.
@@ -14,7 +14,7 @@ import com.ivangarzab.kluvs.model.UserFacingException
  * [JoinPolicy.INVITE_LINK], which creates a fresh token). This is not atomic: a concurrent
  * invite preview could see the club as private for the brief gap between calls. If the
  * second call fails after the first succeeds, the club is left PRIVATE — that failure is
- * surfaced as [RotateInviteLinkException] so the caller can distinguish it from an ordinary
+ * surfaced as [ClubError.InviteRotationFailed] so the caller can distinguish it from an ordinary
  * failure and prompt the user to retry rather than implying nothing happened.
  *
  * Requires [com.ivangarzab.kluvs.model.Role.OWNER] authorization.
@@ -48,13 +48,6 @@ class RotateInviteLinkUseCase(
                     error
                 )
             }
-            .recoverCatching { error -> throw RotateInviteLinkException(error) }
+            .recoverCatching { error -> throw ClubError.InviteRotationFailed(error) }
     }
 }
-
-/**
- * Thrown when [RotateInviteLinkUseCase]'s second call fails after the first succeeded,
- * leaving the club deactivated (PRIVATE) rather than in its original INVITE_LINK state.
- */
-class RotateInviteLinkException(cause: Throwable) :
-    UserFacingException("Invite link deactivated but rotation failed — try again", cause)

@@ -16,10 +16,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.modals.DialogScrim
 import com.ivangarzab.kluvs.designsystem.components.modals.dialogWidth
@@ -87,7 +89,7 @@ private fun KluvsDatePickerContent(
             .background(containerColor, RoundedCornerShape(16.dp)),
     ) {
         Text(
-            text = "SELECT DATE",
+            text = stringResource(R.string.ds_picker_select_date).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = KluvsTheme.colors.contentMuted,
             modifier = Modifier
@@ -105,7 +107,7 @@ private fun KluvsDatePickerContent(
 
         HorizontalDivider(color = dividerColor)
         BottomSheetFooter(
-            actionLabel = "OK",
+            actionLabel = stringResource(R.string.ds_action_ok),
             onAction = onConfirm,
             onCancel = onDismiss,
             actionEnabled = state.selectedDateMillis != null,

@@ -86,9 +86,9 @@ private struct AttendanceSegment: View {
 
     private var accessibilityDescription: String {
         switch option {
-        case .yes: "RSVP yes"
-        case .maybe: "RSVP maybe"
-        case .no: "RSVP no"
+        case .yes: .ds("ds_attendance_rsvp_yes")
+        case .maybe: .ds("ds_attendance_rsvp_maybe")
+        case .no: .ds("ds_attendance_rsvp_no")
         }
     }
 

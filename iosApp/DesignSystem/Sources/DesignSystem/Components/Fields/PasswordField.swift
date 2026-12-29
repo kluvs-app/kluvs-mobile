@@ -82,7 +82,7 @@ public struct PasswordField: View {
                 .overlay(alignment: .trailing) {
                     IconButton(
                         type: revealed ? .visibilityOff : .visibility,
-                        contentDescription: revealed ? "Hide password" : "Show password",
+                        contentDescription: .ds(revealed ? "ds_password_hide" : "ds_password_show"),
                         action: toggleReveal,
                         enabled: enabled,
                         tint: KluvsTheme.colors.contentMuted

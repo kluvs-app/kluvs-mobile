@@ -1,9 +1,10 @@
 package com.ivangarzab.kluvs.clubs.domain
 
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.model.AppError
+import com.ivangarzab.kluvs.model.ClubError
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.model.Role
-import com.ivangarzab.kluvs.model.UserFacingException
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.mock
@@ -62,19 +63,19 @@ class TransferOwnershipUseCaseTest {
     }
 
     @Test
-    fun `invoke fails with UnauthorizedException when user is ADMIN`() = runTest {
+    fun `invoke fails with Forbidden when user is ADMIN`() = runTest {
         val result = useCase(params, Role.ADMIN)
 
         assertTrue(result.isFailure)
-        assertIs<UnauthorizedException>(result.exceptionOrNull())
+        assertIs<AppError.Forbidden>(result.exceptionOrNull())
     }
 
     @Test
-    fun `invoke fails with UnauthorizedException when user is MEMBER`() = runTest {
+    fun `invoke fails with Forbidden when user is MEMBER`() = runTest {
         val result = useCase(params, Role.MEMBER)
 
         assertTrue(result.isFailure)
-        assertIs<UnauthorizedException>(result.exceptionOrNull())
+        assertIs<AppError.Forbidden>(result.exceptionOrNull())
     }
 
     @Test
@@ -88,7 +89,7 @@ class TransferOwnershipUseCaseTest {
         val result = useCase(selfParams, Role.OWNER)
 
         assertTrue(result.isFailure)
-        assertIs<UserFacingException>(result.exceptionOrNull())
+        assertIs<ClubError.AlreadyOwner>(result.exceptionOrNull())
     }
 
     @Test

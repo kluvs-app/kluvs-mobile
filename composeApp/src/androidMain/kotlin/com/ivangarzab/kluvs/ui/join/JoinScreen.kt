@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.appbars.TopAppBar
 import com.ivangarzab.kluvs.designsystem.components.avatars.FillAvatarStack
@@ -58,10 +60,13 @@ import com.ivangarzab.kluvs.join.presentation.InvitationStatus
 import com.ivangarzab.kluvs.join.presentation.JoinPhase
 import com.ivangarzab.kluvs.join.presentation.JoinState
 import com.ivangarzab.kluvs.join.presentation.JoinViewModel
-import com.ivangarzab.kluvs.join.presentation.NextDiscussionText
+import com.ivangarzab.kluvs.join.presentation.NextDiscussionInfo
 import com.ivangarzab.kluvs.model.InviteBook
 import com.ivangarzab.kluvs.model.InvitePreview
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.datetime.LocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -122,7 +127,7 @@ private fun JoinScreenContent(
     Column(modifier = modifier.fillMaxSize()) {
         TopAppBar(
             modifier = Modifier.windowInsetsPadding(WindowInsets.statusBars),
-            header = "Join a Club",
+            header = stringResource(R.string.join_title),
             onNavigateBack = onNavigateBack,
         )
 
@@ -131,10 +136,10 @@ private fun JoinScreenContent(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
-                heading = "This invite doesn't open.",
-                body = "It may have expired or been used up. Ask the club for a fresh link.",
+                heading = stringResource(R.string.join_invalid_heading),
+                body = stringResource(R.string.join_invalid_body),
                 illustration = IllustrationType.INVITE_INVALID,
-                action = { SecondaryButton(text = "Try another code", onClick = onTryAnotherCode) },
+                action = { SecondaryButton(text = stringResource(R.string.join_try_another_code), onClick = onTryAnotherCode) },
             )
             return@Column
         }
@@ -148,12 +153,12 @@ private fun JoinScreenContent(
             when {
                 state.showsCodeField -> InputField(
                     modifier = Modifier.padding(top = 8.dp),
-                    label = "Invite code",
+                    label = stringResource(R.string.join_code_label),
                     value = state.codeInput,
                     onValueChange = onCodeChanged,
-                    placeholder = "Paste a link or code",
-                    helperText = "Your invite link works too. We'll show you the club before you join.",
-                    error = state.codeError,
+                    placeholder = stringResource(R.string.join_code_placeholder),
+                    helperText = stringResource(R.string.join_code_hint),
+                    error = state.codeError?.resolve(),
                     enabled = state.isCodeFieldEnabled,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
@@ -181,10 +186,10 @@ private fun JoinScreenContent(
                     InvitationStatus.CouldNotLoad -> EmptyState(
                         modifier = Modifier.fillMaxWidth(),
                         isInline = true,
-                        heading = "Can't reach the club.",
-                        body = "Check your connection and try again.",
+                        heading = stringResource(R.string.join_unreachable_heading),
+                        body = stringResource(R.string.join_unreachable_body),
                         illustration = IllustrationType.CONNECTION_ERROR,
-                        action = { SecondaryButton(text = "Retry", onClick = onRetry) },
+                        action = { SecondaryButton(text = stringResource(R.string.button_retry), onClick = onRetry) },
                     )
                 }
             }
@@ -195,7 +200,7 @@ private fun JoinScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = Gutter, end = Gutter, top = 12.dp, bottom = 16.dp),
-                text = state.joinLabel,
+                text = stringResource(if (state.isJoining) R.string.join_in_progress else R.string.join_action),
                 onClick = onJoinClicked,
                 enabled = state.canJoin,
             )
@@ -229,7 +234,7 @@ private fun CodeLine(code: String, onChange: () -> Unit) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TextButton(text = "Change", onClick = onChange)
+        TextButton(text = stringResource(R.string.button_change), onClick = onChange)
     }
 }
 
@@ -245,7 +250,7 @@ private fun Invitation(invitation: InvitationStatus.Loaded) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "You're invited to".uppercase(),
+            text = stringResource(R.string.join_invited_to).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = KluvsTheme.colors.contentMuted,
         )
@@ -260,7 +265,7 @@ private fun Invitation(invitation: InvitationStatus.Loaded) {
         FillAvatarStack(initials = preview.memberInitials, total = preview.memberCount)
         Spacer(modifier = Modifier.height(RowToCount))
         Text(
-            text = invitation.countLine,
+            text = preview.countLine(),
             style = KluvsTheme.typography.caption,
             color = KluvsTheme.colors.contentMuted,
             textAlign = TextAlign.Center,
@@ -289,7 +294,7 @@ private fun StandardCard(modifier: Modifier = Modifier, content: @Composable () 
 }
 
 @Composable
-private fun NowReadingCard(book: InviteBook, nextDiscussion: NextDiscussionText?) {
+private fun NowReadingCard(book: InviteBook, nextDiscussion: NextDiscussionInfo?) {
     StandardCard {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -309,7 +314,7 @@ private fun NowReadingCard(book: InviteBook, nextDiscussion: NextDiscussionText?
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Now reading".uppercase(),
+                    text = stringResource(R.string.join_now_reading).uppercase(),
                     style = KluvsTheme.typography.eyebrow,
                     color = KluvsTheme.colors.contentMuted,
                 )
@@ -342,12 +347,12 @@ private fun NowReadingCard(book: InviteBook, nextDiscussion: NextDiscussionText?
                         )
                         Column {
                             Text(
-                                text = nextDiscussion.dateTime,
+                                text = nextDiscussion.whenText(),
                                 style = KluvsTheme.typography.label,
                                 color = KluvsTheme.colors.content,
                             )
                             Text(
-                                text = nextDiscussion.hint,
+                                text = nextDiscussion.hintText(),
                                 style = KluvsTheme.typography.caption,
                                 color = KluvsTheme.colors.contentMuted,
                             )
@@ -369,14 +374,14 @@ private fun BetweenBooksCard() {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "Between books",
+                text = stringResource(R.string.join_between_books_heading),
                 style = KluvsTheme.typography.title.medium.feature(),
                 color = KluvsTheme.colors.content,
                 textAlign = TextAlign.Center,
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "They're picking what to read next.",
+                text = stringResource(R.string.join_between_books_body),
                 style = KluvsTheme.typography.caption,
                 color = KluvsTheme.colors.contentMuted,
                 textAlign = TextAlign.Center,
@@ -401,7 +406,7 @@ private val previewClub = InvitePreview(
 
 private fun loaded(preview: InvitePreview) = InvitationStatus.Loaded(
     preview = preview,
-    nextDiscussion = NextDiscussionText("December 10, 2026 at 7:00 PM", "Next discussion · in 5 days")
+    nextDiscussion = NextDiscussionInfo(daysAway = 5, date = LocalDateTime(2026, 12, 10, 19, 0))
         .takeIf { preview.currentBook != null && preview.nextDiscussionAt != null },
 )
 
@@ -433,7 +438,7 @@ private fun Preview_JoinScreen_CodeEntry() = JoinScreenPreview(JoinState())
 @PreviewLightDark
 @Composable
 private fun Preview_JoinScreen_CodeError() = JoinScreenPreview(
-    JoinState(codeInput = "not a code!", codeError = JoinViewModel.NOT_A_CODE)
+    JoinState(codeInput = "not a code!", codeError = UiText.Res(TextKey.InvalidInviteCode))
 )
 
 @PreviewLightDark

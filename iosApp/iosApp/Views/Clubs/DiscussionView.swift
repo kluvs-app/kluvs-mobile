@@ -80,14 +80,14 @@ struct DiscussionView: View {
 
             // Detail-screen top bar (design-system/docs/navigation.md § Detail screens)
             TopAppBar(
-                header: viewModel.header?.isPast == true ? "Past Discussion" : "Discussion",
+                header: String(localized: viewModel.header?.isPast == true ? "discussion_past_title" : "discussion_title"),
                 onNavigateBack: { viewModel.onBackClicked() }
             ) {
                 if viewModel.canManage {
                     ActionMenu(items: [
-                        ActionMenuItem(label: "Edit", action: { openEdit() }),
-                        ActionMenuItem(label: "Delete", action: { viewModel.onOpenModal(Shared.DiscussionDetailsDialog.DeleteDiscussion.shared) }, isDestructive: true),
-                    ], contentDescription: "Discussion options")
+                        ActionMenuItem(label: String(localized: "button_edit"), action: { openEdit() }),
+                        ActionMenuItem(label: String(localized: "button_delete"), action: { viewModel.onOpenModal(Shared.DiscussionDetailsDialog.DeleteDiscussion.shared) }, isDestructive: true),
+                    ], contentDescription: String(localized: "discussion_options"))
                 }
             }
 
@@ -110,7 +110,7 @@ struct DiscussionView: View {
 
                             // Tab Strip (design-system/docs/navigation.md § 4), with its hairline
                             VStack(spacing: 0) {
-                                TabRow(selectedIndex: $selectedTab, titles: ["Board", "My Notes"])
+                                TabRow(selectedIndex: $selectedTab, titles: [String(localized: "discussion_tab_board"), String(localized: "discussion_tab_notes")])
                                 Rectangle().fill(KluvsTheme.colors.divider).frame(height: 1)
                             }
                             .padding(.top, 20)
@@ -142,7 +142,7 @@ struct DiscussionView: View {
         .onChange(of: viewModel.note) { _, newValue in
             if !isNoteFocused { noteText = newValue }
         }
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(Shared.DiscussionDetailsSheet.EditDiscussion.shared), header: "Edit Discussion") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(Shared.DiscussionDetailsSheet.EditDiscussion.shared), header: String(localized: "discussion_edit_title")) {
             DiscussionFields(
                 title: $editTitle,
                 location: $editLocation,
@@ -156,7 +156,7 @@ struct DiscussionView: View {
                 trimmedLocation != (viewModel.header?.location ?? "") ||
                 editDate != (viewModel.discussionDateIso?.toSwiftDate() ?? Date())
             BottomSheetFooter(
-                actionLabel: "Update Discussion",
+                actionLabel: String(localized: "discussion_update"),
                 onAction: {
                     viewModel.onUpdateDiscussion(title: trimmedTitle, location: trimmedLocation, dateIso: editDate.toIsoString())
                 },
@@ -170,33 +170,33 @@ struct DiscussionView: View {
         )
         .kluvsBottomSheet(
             isPresented: viewModel.isShowingComposer(content: { (composerText, composerHasSpoilers) }),
-            header: viewModel.activeModal is Shared.DiscussionDetailsSheet.EditPost ? "Edit Post" : "New Post"
+            header: String(localized: viewModel.activeModal is Shared.DiscussionDetailsSheet.EditPost ? "post_edit_title" : "post_new_title")
         ) {
             PostComposerFields(content: $composerText, hasSpoilers: $composerHasSpoilers, maxLength: viewModel.postMaxLength)
         } footer: {
             BottomSheetFooter(
-                actionLabel: viewModel.activeModal is Shared.DiscussionDetailsSheet.EditPost ? "Save" : "Post",
+                actionLabel: String(localized: viewModel.activeModal is Shared.DiscussionDetailsSheet.EditPost ? "button_save" : "post_submit"),
                 onAction: { viewModel.onSubmitPost(content: composerText, hasSpoilers: composerHasSpoilers) },
                 onCancel: { viewModel.onCloseComposer(content: composerText, hasSpoilers: composerHasSpoilers) },
-                cancelLabel: "Close",
+                cancelLabel: String(localized: "button_close"),
                 actionEnabled: !viewModel.isOperationInProgress && viewModel.canPost(composerText)
             )
         }
         // Applied after the sheets so the dialog draws on top
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(Shared.DiscussionDetailsDialog.DeleteDiscussion.shared),
-            title: "Delete Discussion",
-            message: "Are you sure you want to delete this discussion?",
-            confirmLabel: "Delete",
+            title: String(localized: "delete_discussion_title"),
+            message: String(localized: "delete_discussion_message"),
+            confirmLabel: String(localized: "button_delete"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeleteDiscussion() }
         )
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowingDeletePost,
-            title: "Delete Post",
-            message: "Are you sure you want to delete this post?",
-            confirmLabel: "Delete",
+            title: String(localized: "delete_post_title"),
+            message: String(localized: "delete_post_message"),
+            confirmLabel: String(localized: "button_delete"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeletePost() }
@@ -207,7 +207,7 @@ struct DiscussionView: View {
             title: String(localized: "notification_prompt_title"),
             message: String(localized: "notification_prompt_message"),
             confirmLabel: String(localized: "notification_prompt_accept"),
-            dismissLabel: String(localized: "notification_prompt_not_now"),
+            dismissLabel: String(localized: "notification_prompt_decline"),
             onDismiss: { viewModel.onDeclineNotificationPrompt() },
             onConfirm: { viewModel.onAcceptNotificationPrompt() }
         )
@@ -248,11 +248,11 @@ struct DiscussionView: View {
 
             if !isPast {
                 HStack(spacing: 12) {
-                    Text("Done the reading? Let the club know.")
+                    Text("board_ready_prompt")
                         .kluvsStyle(KluvsTheme.typography.caption, feature: true)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    TogglePill(checked: viewModel.myReady, onToggle: { viewModel.onToggleReady() }, label: "I'm ready", checkedLabel: "Ready")
+                    TogglePill(checked: viewModel.myReady, onToggle: { viewModel.onToggleReady() }, label: String(localized: "board_ready_action"), checkedLabel: String(localized: "board_ready_done"))
                 }
                 .padding(.top, 4)
             }
@@ -268,8 +268,8 @@ struct DiscussionView: View {
         VStack(alignment: .leading, spacing: 0) {
             if viewModel.posts.isEmpty {
                 EmptyState(
-                    heading: "Start the conversation.",
-                    body: "Nobody has posted yet.",
+                    heading: String(localized: "board_empty_heading"),
+                    body: String(localized: "board_empty_body"),
                     illustration: .emptyBoard,
                     inline: true
                 )
@@ -314,7 +314,7 @@ struct DiscussionView: View {
     @ViewBuilder
     private func boardEntry(_ post: Shared.BoardPostInfo, isPast: Bool, now: Date) -> some View {
         let timeLabel = post.createdAtEpochMillis.map {
-            viewModel.postTimeLabel(createdAtEpochMillis: $0.int64Value, now: now)
+            viewModel.savedAge(savedAtEpochMillis: $0.int64Value, now: now).postTime
         }
         if post.kind == Shared.BoardPostKind.ready {
             ReadyEntry(author: post.toPostAuthor, timeLabel: timeLabel, isPast: isPast)
@@ -338,11 +338,11 @@ struct DiscussionView: View {
     private func menuItems(for post: Shared.BoardPostInfo) -> [ActionMenuItem] {
         var items: [ActionMenuItem] = []
         if post.canEdit {
-            items.append(ActionMenuItem(label: "Edit", action: { openEdit(post) }))
+            items.append(ActionMenuItem(label: String(localized: "button_edit"), action: { openEdit(post) }))
         }
         if post.canDelete {
             items.append(ActionMenuItem(
-                label: "Delete",
+                label: String(localized: "button_delete"),
                 action: { viewModel.onOpenModal(Shared.DiscussionDetailsDialog.DeletePost(postId: post.id)) },
                 isDestructive: true
             ))
@@ -357,7 +357,7 @@ struct DiscussionView: View {
                 HStack(spacing: 6) {
                     Icon(type: .lock, contentDescription: nil, tint: KluvsTheme.colors.contentMuted)
                         .frame(width: 14, height: 14) // screen.discussion.lock-icon
-                    Text("Only you can see your notes.")
+                    Text("discussion_notes_private")
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -390,7 +390,7 @@ struct DiscussionView: View {
     private func autosaveStatus(at now: Date) -> AutosaveStatus {
         switch viewModel.noteStatus {
         case let saved as Shared.NoteSaveStatus.Saved:
-            .saved(age: viewModel.savedAgeLabel(savedAtEpochMillis: saved.atEpochMillis, now: now))
+            .saved(age: viewModel.savedAge(savedAtEpochMillis: saved.atEpochMillis, now: now).noteAge)
         case is Shared.NoteSaveStatus.Saving: .saving
         case is Shared.NoteSaveStatus.Failed: .failed
         default: .idle
@@ -408,9 +408,9 @@ private struct DiscussionHeaderView: View {
                 .kluvsStyle(KluvsTheme.typography.headline.small)
                 .foregroundColor(KluvsTheme.colors.content)
             if header.isPast {
-                row(icon: .check, text: "Held on \(header.formattedDate)")
+                row(icon: .check, text: .localized("discussion_held_on_x", header.date.dateTimeText))
             } else {
-                row(icon: .schedule, text: header.formattedDate)
+                row(icon: .schedule, text: header.date.dateTimeText)
             }
             if let location = header.location {
                 row(icon: .location, text: location)

@@ -6,17 +6,6 @@ import Shared
 //
 import DesignSystem
 
-private let languageDisplayNames: [String: String] = [
-    "en": "English", "es": "Spanish", "fr": "French", "de": "German",
-    "it": "Italian", "pt": "Portuguese", "nl": "Dutch", "ja": "Japanese",
-    "zh": "Chinese", "ko": "Korean", "ru": "Russian", "ar": "Arabic",
-    "hi": "Hindi", "pl": "Polish", "sv": "Swedish", "tr": "Turkish"
-]
-
-private func displayLanguage(_ code: String) -> String {
-    languageDisplayNames[code.lowercased()] ?? code
-}
-
 private func primaryAuthor(_ author: String) -> String {
     let parts = author.components(separatedBy: try! NSRegularExpression(pattern: "\\s*(?:,|&| and )\\s*", options: .caseInsensitive))
     return parts.first?.trimmingCharacters(in: .whitespaces) ?? author
@@ -35,47 +24,6 @@ private extension String {
         result.append(String(self[lastEnd...]))
         return result
     }
-}
-
-// `book.year`/`book.pageCount` bridge as boxed `KotlinInt` (an NSNumber subclass);
-// interpolating them directly invokes NSNumber's locale-aware `description` (e.g. "2,025") —
-// pull out `.intValue` first for a plain digit string.
-private func metaLine(book: Shared.Book, volumeInfo: Shared.BookVolumeInfo?) -> String {
-    var parts: [String] = [book.author]
-    if let year = book.year { parts.append(FormatBookYearKt.formatBookYear(year: year.int32Value)) }
-    if let pages = book.pageCount { parts.append("\(pages.intValue) pages") }
-    if let publisher = volumeInfo?.publisher { parts.append(publisher) }
-    return parts.joined(separator: " · ")
-}
-
-private struct DetailRowData: Identifiable {
-    let id: String
-    let label: String
-    let value: String
-}
-
-private func buildDetailRows(book: Shared.Book, volumeInfo: Shared.BookVolumeInfo?) -> [DetailRowData] {
-    var rows: [DetailRowData] = []
-    if let year = book.year {
-        rows.append(DetailRowData(id: "published", label: String(localized: "book_field_published"), value: FormatBookYearKt.formatBookYear(year: year.int32Value)))
-    }
-    if let pages = book.pageCount {
-        rows.append(DetailRowData(id: "pages", label: String(localized: "book_field_pages"), value: "\(pages.intValue)"))
-    }
-    if let publisher = volumeInfo?.publisher {
-        rows.append(DetailRowData(id: "publisher", label: String(localized: "book_field_publisher"), value: publisher))
-    }
-    let isbn = volumeInfo?.isbn13 ?? volumeInfo?.isbn10 ?? book.isbn
-    if let isbn {
-        rows.append(DetailRowData(id: "isbn", label: String(localized: "book_field_isbn"), value: isbn))
-    }
-    if let language = volumeInfo?.language {
-        rows.append(DetailRowData(id: "language", label: String(localized: "book_field_language"), value: displayLanguage(language)))
-    }
-    if let edition = book.edition {
-        rows.append(DetailRowData(id: "edition", label: String(localized: "book_field_edition"), value: edition))
-    }
-    return rows
 }
 
 /// Book detail screen: cover header, category chips, shelf/like actions, "About",
@@ -148,7 +96,7 @@ struct BookDetailView: View {
                             .kluvsStyle(KluvsTheme.typography.title.small)
                             .foregroundColor(KluvsTheme.colors.contentMuted)
                     }
-                    Text(metaLine(book: currentBook, volumeInfo: volumeInfo))
+                    Text(currentBook.metaLine(volumeInfo: volumeInfo))
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -197,7 +145,7 @@ struct BookDetailView: View {
                 SourceCredit("credits_book_data")
             }
 
-            let detailRows = buildDetailRows(book: currentBook, volumeInfo: volumeInfo)
+            let detailRows = currentBook.detailRows(volumeInfo: volumeInfo)
             if !detailRows.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 4) {
@@ -224,7 +172,7 @@ struct BookDetailView: View {
             if !authorBooks.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionEyebrow(String(format: String(localized: "book_more_by_x"), primaryAuthor(currentBook.author)))
+                    SectionEyebrow(.localized("book_more_by_x", primaryAuthor(currentBook.author)))
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(authorBooks, id: \.id) { authorBook in

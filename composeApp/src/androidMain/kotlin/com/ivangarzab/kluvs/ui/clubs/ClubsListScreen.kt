@@ -47,6 +47,7 @@ import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.ui.components.RoleEyebrow
+import com.ivangarzab.kluvs.ui.components.resolve
 
 /**
  * Entry-point list of the member's clubs — mirrors web's `/clubs` page. Tapping a row
@@ -70,7 +71,7 @@ fun ClubsListScreen(
             title = stringResource(R.string.clubs),
             action = {
                 if (screenState !is ScreenState.Empty) {
-                    OutlinedButton(text = "Join with a code", onClick = onJoinWithCode)
+                    OutlinedButton(text = stringResource(R.string.clubs_join_with_code), onClick = onJoinWithCode)
                 }
             },
         )
@@ -80,7 +81,7 @@ fun ClubsListScreen(
                 is ScreenState.Loading -> ClubsListSkeleton(modifier = Modifier.fillMaxSize())
 
                 is ScreenState.Error -> ErrorScreen(
-                    message = screenState.error.message,
+                    message = screenState.error.message.resolve(),
                     isNoConnection = screenState.error.isNoConnection,
                     onRetry = onRetry
                 )
@@ -119,7 +120,7 @@ fun ClubsListScreen(
                 ) {
                     Icon(
                         type = IconType.Add,
-                        contentDescription = "New club"
+                        contentDescription = stringResource(R.string.clubs_new_club)
                     )
                 }
             }
@@ -205,10 +206,10 @@ private fun ClubsListEmptyState(modifier: Modifier = Modifier, onJoinWithCode: (
     // bottom-right of this same Box.
     EmptyState(
         modifier = modifier.padding(top = 24.dp, bottom = 96.dp),
-        heading = "No clubs yet.",
+        heading = stringResource(R.string.clubs_empty_heading),
         illustration = IllustrationType.EMPTY_CLUBS,
-        body = "Join a club or start your own to get things going.",
-        action = { SecondaryButton(text = "Join with a code", onClick = onJoinWithCode) },
+        body = stringResource(R.string.clubs_empty_body),
+        action = { SecondaryButton(text = stringResource(R.string.clubs_join_with_code), onClick = onJoinWithCode) },
     )
 }
 

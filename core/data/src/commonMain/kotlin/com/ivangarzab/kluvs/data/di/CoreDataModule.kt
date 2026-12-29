@@ -29,8 +29,6 @@ import com.ivangarzab.kluvs.data.local.source.MemberLocalDataSource
 import com.ivangarzab.kluvs.data.local.source.MemberLocalDataSourceImpl
 import com.ivangarzab.kluvs.data.local.source.ProgressLocalDataSource
 import com.ivangarzab.kluvs.data.local.source.ProgressLocalDataSourceImpl
-import com.ivangarzab.kluvs.data.local.source.ServerLocalDataSource
-import com.ivangarzab.kluvs.data.local.source.ServerLocalDataSourceImpl
 import com.ivangarzab.kluvs.data.local.source.SessionLocalDataSource
 import com.ivangarzab.kluvs.data.local.source.SessionLocalDataSourceImpl
 import com.ivangarzab.kluvs.data.local.source.ShelfLocalDataSource
@@ -65,8 +63,6 @@ import com.ivangarzab.kluvs.data.remote.api.ProgressService
 import com.ivangarzab.kluvs.data.remote.api.ProgressServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.ShelfService
 import com.ivangarzab.kluvs.data.remote.api.ShelfServiceImpl
-import com.ivangarzab.kluvs.data.remote.api.ServerService
-import com.ivangarzab.kluvs.data.remote.api.ServerServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.SessionService
 import com.ivangarzab.kluvs.data.remote.api.SessionServiceImpl
 import com.ivangarzab.kluvs.data.remote.source.AvatarRemoteDataSource
@@ -95,8 +91,6 @@ import com.ivangarzab.kluvs.data.remote.source.MemberRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.MemberRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.ProgressRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.ProgressRemoteDataSourceImpl
-import com.ivangarzab.kluvs.data.remote.source.ServerRemoteDataSource
-import com.ivangarzab.kluvs.data.remote.source.ServerRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.SessionRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.SessionRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.ShelfRemoteDataSource
@@ -132,8 +126,6 @@ import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.MemberRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepositoryImpl
-import com.ivangarzab.kluvs.data.repositories.ServerRepository
-import com.ivangarzab.kluvs.data.repositories.ServerRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.SessionRepository
 import com.ivangarzab.kluvs.data.repositories.SessionRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.ShelfRepository
@@ -160,7 +152,6 @@ val coreDataModule = module {
 
     // Local Data Sources
     single<ClubLocalDataSource> { ClubLocalDataSourceImpl(get<KluvsDatabase>()) }
-    single<ServerLocalDataSource> { ServerLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<MemberLocalDataSource> { MemberLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<SessionLocalDataSource> { SessionLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<BookLocalDataSource> { BookLocalDataSourceImpl(get<KluvsDatabase>()) }
@@ -177,7 +168,6 @@ val coreDataModule = module {
     single<BookEnrichmentService> { BookEnrichmentServiceImpl(get<SupabaseClient>()) }
     single<ClubService> { ClubServiceImpl(get<SupabaseClient>()) }
     single<MemberService> { MemberServiceImpl(get<SupabaseClient>()) }
-    single<ServerService> { ServerServiceImpl(get<SupabaseClient>()) }
     single<SessionService> { SessionServiceImpl(get<SupabaseClient>()) }
     single<AvatarService> { AvatarServiceImpl(get<SupabaseClient>()) }
     single<ShelfService> { ShelfServiceImpl(get<SupabaseClient>()) }
@@ -197,7 +187,6 @@ val coreDataModule = module {
     single<BookEnrichmentRemoteDataSource> { BookEnrichmentRemoteDataSourceImpl(get<BookEnrichmentService>()) }
     single<ClubRemoteDataSource> { ClubRemoteDataSourceImpl(get<ClubService>()) }
     single<MemberRemoteDataSource> { MemberRemoteDataSourceImpl(get<MemberService>()) }
-    single<ServerRemoteDataSource> { ServerRemoteDataSourceImpl(get<ServerService>()) }
     single<SessionRemoteDataSource> { SessionRemoteDataSourceImpl(get<SessionService>()) }
     single<ShelfRemoteDataSource> { ShelfRemoteDataSourceImpl(get<ShelfService>()) }
     single<LikeRemoteDataSource> { LikeRemoteDataSourceImpl(get<LikeService>()) }
@@ -226,13 +215,6 @@ val coreDataModule = module {
     single<BookEnrichmentRepository> { BookEnrichmentRepositoryImpl(
             get<BookEnrichmentRemoteDataSource>(),
             get<BookEnrichmentLocalDataSource>(),
-            get<CachePolicy>()
-        )
-    }
-    single<ServerRepository> {
-        ServerRepositoryImpl(
-            get<ServerRemoteDataSource>(),
-            get<ServerLocalDataSource>(),
             get<CachePolicy>()
         )
     }

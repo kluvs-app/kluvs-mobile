@@ -65,10 +65,10 @@ struct ClubsView: View {
         VStack(spacing: 0) {
             // Always rendered, matching Android's ClubsListScreen - the header must not
             // disappear during loading/error/empty, only the content below it changes.
-            TopAppBar(header: "Your", title: "Kluvs") {
+            TopAppBar(header: String(localized: "your_eyebrow"), title: String(localized: "clubs")) {
                 // Empty state already shows its own "Join with a code" button.
                 if !isEmptyScreenState {
-                    OutlinedButton(text: "Join with a code", action: { viewModel.onJoinWithCodeClicked() })
+                    OutlinedButton(text: String(localized: "clubs_join_with_code"), action: { viewModel.onJoinWithCodeClicked() })
                 }
             }
 
@@ -83,11 +83,11 @@ struct ClubsView: View {
                 case .empty:
                     ZStack(alignment: .bottomTrailing) {
                         EmptyState(
-                            heading: "No clubs yet.",
-                            body: "Join a club or start your own to get things going.",
+                            heading: String(localized: "clubs_empty_heading"),
+                            body: String(localized: "clubs_empty_body"),
                             illustration: .emptyClubs
                         ) {
-                            SecondaryButton(text: "Join with a code", action: { viewModel.onJoinWithCodeClicked() })
+                            SecondaryButton(text: String(localized: "clubs_join_with_code"), action: { viewModel.onJoinWithCodeClicked() })
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
 
@@ -116,12 +116,12 @@ struct ClubsView: View {
             viewModel.loadUserClubs(userId: userId)
         }
         .screenEffects(viewModel.screenEffectSource)
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.CreateClub.shared), header: "New Club") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubsSheet.CreateClub.shared), header: String(localized: "create_club_title")) {
             CreateClubFields(name: $newClubName)
         } footer: {
             let trimmedName = newClubName.trimmingCharacters(in: .whitespaces)
             BottomSheetFooter(
-                actionLabel: "Create",
+                actionLabel: String(localized: "button_create"),
                 onAction: { viewModel.onCreateClub(userId: userId, name: trimmedName) },
                 onCancel: { viewModel.onDismissModal() },
                 actionEnabled: !trimmedName.isEmpty
@@ -220,23 +220,24 @@ struct ClubDetailView: View {
 
             // Masthead: eyebrow + back + club name + owner overflow, mirrors Android's TopAppBar
             TopAppBar(
-                header: "Club",
+                header: String(localized: "club_eyebrow"),
                 title: viewModel.clubDetails?.clubName,
                 onNavigateBack: { viewModel.onBackClicked() }
             ) {
                 if viewModel.userRole != nil {
                     ActionMenu(items: {
-                        var items = [
-                            ActionMenuItem(label: "Share", action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) })
-                        ]
+                        var items: [ActionMenuItem] = []
+                        if viewModel.userRole == .owner || viewModel.userRole == .admin {
+                            items.append(ActionMenuItem(label: String(localized: "button_share"), action: { viewModel.onOpenModal(ClubDetailsSheet.ShareClub.shared) }))
+                        }
                         if viewModel.userRole == .owner {
-                            items.append(ActionMenuItem(label: "Edit", action: {
+                            items.append(ActionMenuItem(label: String(localized: "button_edit"), action: {
                                 editClubName = viewModel.clubDetails?.clubName ?? ""
                                 viewModel.onOpenModal(ClubDetailsSheet.EditClub.shared)
                             }))
-                            items.append(ActionMenuItem(label: "Delete", action: { viewModel.onOpenModal(ClubDetailsDialog.DeleteClub.shared) }, isDestructive: true))
+                            items.append(ActionMenuItem(label: String(localized: "button_delete"), action: { viewModel.onOpenModal(ClubDetailsDialog.DeleteClub.shared) }, isDestructive: true))
                         } else {
-                            items.append(ActionMenuItem(label: "Leave Club", action: { viewModel.onOpenModal(ClubDetailsDialog.LeaveClub.shared) }, isDestructive: true))
+                            items.append(ActionMenuItem(label: String(localized: "club_leave"), action: { viewModel.onOpenModal(ClubDetailsDialog.LeaveClub.shared) }, isDestructive: true))
                         }
                         return items
                     }())
@@ -272,9 +273,9 @@ struct ClubDetailView: View {
                 TabRow(
                     selectedIndex: $selectedTab,
                     titles: [
-                        String(localized: "tab_general"),
-                        String(localized: "tab_discussions"),
-                        String(localized: "tab_members")
+                        String(localized: "general"),
+                        String(localized: "active_session"),
+                        String(localized: "members")
                     ]
                 )
                 .padding(.horizontal, 8)
@@ -345,12 +346,14 @@ struct ClubDetailView: View {
             viewModel.load(clubId: clubId)
         }
         // Share club invite link
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ShareClub.shared), header: "Share Club") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ShareClub.shared), header: String(localized: "share_club_title")) {
             ShareClubFields(
                 joinPolicy: viewModel.clubDetails?.joinPolicy,
                 inviteUrl: viewModel.clubDetails?.inviteUrl,
                 canManage: viewModel.userRole == .owner,
+                isLoading: viewModel.isLoading,
                 isOperationInProgress: viewModel.isOperationInProgress,
+                onRetry: { viewModel.refresh(forceRefresh: true) },
                 onTogglePolicy: { viewModel.onUpdateJoinPolicy($0) },
                 onRotate: { viewModel.onRotateInviteLink() },
                 onCopy: { viewModel.onCopyInviteLink($0) },
@@ -358,7 +361,7 @@ struct ClubDetailView: View {
             )
         }
         // Edit club name
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.EditClub.shared), header: "Edit Club") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.EditClub.shared), header: String(localized: "edit_club_title")) {
             EditClubFields(
                 currentName: viewModel.clubDetails?.clubName ?? "",
                 name: $editClubName,
@@ -369,7 +372,7 @@ struct ClubDetailView: View {
             )
         } footer: {
             BottomSheetFooter(
-                actionLabel: "Save",
+                actionLabel: String(localized: "button_save"),
                 onAction: { viewModel.onUpdateClubName(editClubName.trimmingCharacters(in: .whitespaces)) },
                 onCancel: { viewModel.onDismissModal() },
                 actionEnabled: {
@@ -379,7 +382,7 @@ struct ClubDetailView: View {
             )
         }
         // Create session
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateSession.shared), header: "Create Session") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateSession.shared), header: String(localized: "session_create")) {
             CreateSessionFields(
                 bookSearchQuery: Binding(
                     get: { viewModel.bookSearchQuery },
@@ -398,7 +401,7 @@ struct ClubDetailView: View {
             )
         } footer: {
             BottomSheetFooter(
-                actionLabel: "Create",
+                actionLabel: String(localized: "button_create"),
                 onAction: {
                     guard let book = viewModel.selectedBook else { return }
                     let resolvedDueDateIso = createSessionHasDueDate ? createSessionDueDate.toIsoString() : nil
@@ -409,7 +412,7 @@ struct ClubDetailView: View {
             )
         }
         // Edit session
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.EditSession.shared), header: "Edit Session") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.EditSession.shared), header: String(localized: "session_edit")) {
             EditSessionFields(
                 hasDueDate: $editSessionHasDueDate,
                 dueDate: $editSessionDueDate
@@ -418,7 +421,7 @@ struct ClubDetailView: View {
             let hasChanges = editSessionHasDueDate != (viewModel.sessionDueDateIso != nil) ||
                 (editSessionHasDueDate && editSessionDueDate != (viewModel.sessionDueDateIso?.toSwiftDate() ?? Date()))
             BottomSheetFooter(
-                actionLabel: "Save",
+                actionLabel: String(localized: "button_save"),
                 onAction: {
                     let resolvedDueDateIso = editSessionHasDueDate ? editSessionDueDate.toIsoString() : nil
                     viewModel.onUpdateSession(book: nil, dueDateIso: resolvedDueDateIso)
@@ -430,7 +433,7 @@ struct ClubDetailView: View {
         // Update reading progress
         .kluvsBottomSheet(
             isPresented: viewModel.isShowing(ClubDetailsSheet.UpdateProgress.shared),
-            header: viewModel.ownProgress != nil ? "Update Progress" : "Track Progress"
+            header: String(localized: viewModel.ownProgress != nil ? "progress_update_title" : "progress_track")
         ) {
             if let session = viewModel.activeSession {
                 ReadingProgressFields(
@@ -452,7 +455,7 @@ struct ClubDetailView: View {
                 }
             }()
             BottomSheetFooter(
-                actionLabel: "Save Progress",
+                actionLabel: String(localized: "progress_save"),
                 onAction: {
                     let page = progressType == .page ? Int32(progressCurrentPageText) : nil
                     let percent: Int32? = progressType == .percent
@@ -465,7 +468,7 @@ struct ClubDetailView: View {
             )
         }
         // Create discussion
-        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateDiscussion.shared), header: "Add Discussion") {
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.CreateDiscussion.shared), header: String(localized: "button_add_discussion")) {
             DiscussionFields(
                 title: $discussionTitle,
                 location: $discussionLocation,
@@ -475,7 +478,7 @@ struct ClubDetailView: View {
         } footer: {
             let trimmedTitle = discussionTitle.trimmingCharacters(in: .whitespaces)
             BottomSheetFooter(
-                actionLabel: "Add Discussion",
+                actionLabel: String(localized: "button_add_discussion"),
                 onAction: {
                     viewModel.onCreateDiscussion(
                         title: trimmedTitle,
@@ -490,7 +493,7 @@ struct ClubDetailView: View {
         // Edit discussion
         .kluvsBottomSheet(
             item: viewModel.sheetItem(ClubDetailsSheet.EditDiscussion.self) { $0.discussionId },
-            header: "Edit Discussion"
+            header: String(localized: "discussion_edit_title")
         ) { _ in
             DiscussionFields(
                 title: $discussionTitle,
@@ -507,7 +510,7 @@ struct ClubDetailView: View {
                 trimmedLocation != (discussion?.location ?? "") ||
                 discussionDate != (viewModel.discussionDateIso(for: discussionId)?.toSwiftDate() ?? Date())
             BottomSheetFooter(
-                actionLabel: "Update Discussion",
+                actionLabel: String(localized: "discussion_update"),
                 onAction: {
                     viewModel.onUpdateDiscussion(
                         discussionId: discussionId,
@@ -523,7 +526,7 @@ struct ClubDetailView: View {
         // Change role
         .kluvsBottomSheet(
             item: viewModel.sheetItem(ClubDetailsSheet.ChangeRole.self) { $0.memberId },
-            header: "Change Role"
+            header: String(localized: "member_change_role")
         ) { wrapper in
             let member = viewModel.members.first { $0.memberId == wrapper.id }
             ChangeRoleFields(memberName: member?.name ?? "", selectedRole: $selectedRole)
@@ -531,7 +534,7 @@ struct ClubDetailView: View {
             let memberId = wrapper.id
             let member = viewModel.members.first { $0.memberId == memberId }
             BottomSheetFooter(
-                actionLabel: "Save",
+                actionLabel: String(localized: "button_save"),
                 onAction: {
                     if let mid = currentMemberId {
                         viewModel.onUpdateMemberRole(memberId: memberId, currentMemberId: mid, newRole: selectedRole)
@@ -545,9 +548,9 @@ struct ClubDetailView: View {
         // Delete club confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.DeleteClub.self),
-            title: "Delete Club",
-            message: "Are you sure you want to delete \"\(viewModel.clubDetails?.clubName ?? "this club")\"? This action cannot be undone.",
-            confirmLabel: "Delete",
+            title: String(localized: "delete_club_title"),
+            message: .localized("delete_club_message", viewModel.clubDetails?.clubName ?? String(localized: "club_unknown")),
+            confirmLabel: String(localized: "button_delete"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onDeleteClub() }
@@ -555,15 +558,15 @@ struct ClubDetailView: View {
         // End session confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.EndSession.self),
-            title: "End Session",
+            title: String(localized: "session_end"),
             message: {
                 let readingCount = viewModel.activeSession?.participants.filter { $0.isReading }.count ?? 0
                 let creditMessage = readingCount > 0
-                    ? "\(readingCount) member\(readingCount != 1 ? "s" : "") will receive credit."
-                    : "No members are marked as reading — no credit will be awarded."
-                return "Are you sure you want to end the current reading session for \"\(viewModel.activeSession?.book.title ?? "")\"?\n\n\(creditMessage)"
+                    ? String.localized("end_session_credit_x", readingCount)
+                    : String(localized: "end_session_no_credit")
+                return .localized("end_session_message", viewModel.activeSession?.book.title ?? "", creditMessage)
             }(),
-            confirmLabel: "Confirm End",
+            confirmLabel: String(localized: "end_session_confirm"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onEndSession() }
@@ -571,9 +574,9 @@ struct ClubDetailView: View {
         // Delete discussion confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.DeleteDiscussion.self),
-            title: "Delete Discussion",
-            message: "Are you sure you want to delete this discussion?",
-            confirmLabel: "Delete",
+            title: String(localized: "delete_discussion_title"),
+            message: String(localized: "delete_discussion_message"),
+            confirmLabel: String(localized: "button_delete"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: {
@@ -585,13 +588,13 @@ struct ClubDetailView: View {
         // Remove member confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.RemoveMember.self),
-            title: "Remove Member",
+            title: String(localized: "remove_member_title"),
             message: {
                 let memberId = (viewModel.activeModal as? ClubDetailsDialog.RemoveMember)?.memberId
-                let memberName = viewModel.members.first { $0.memberId == memberId }?.name ?? "this member"
-                return "Are you sure you want to remove \(memberName) from the club?"
+                let memberName = viewModel.members.first { $0.memberId == memberId }?.name ?? String(localized: "member_unknown")
+                return .localized("remove_member_message", memberName)
             }(),
-            confirmLabel: "Remove",
+            confirmLabel: String(localized: "button_remove"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: {
@@ -606,9 +609,9 @@ struct ClubDetailView: View {
         // Leave club confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.LeaveClub.self),
-            title: "Leave Club",
-            message: "Are you sure you want to leave \"\(viewModel.clubDetails?.clubName ?? "this club")\"? You'll need a new invite to rejoin.",
-            confirmLabel: "Leave",
+            title: String(localized: "club_leave"),
+            message: .localized("leave_club_message", viewModel.clubDetails?.clubName ?? String(localized: "club_unknown")),
+            confirmLabel: String(localized: "button_leave"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: { viewModel.onLeaveClub() }
@@ -616,14 +619,14 @@ struct ClubDetailView: View {
         // Transfer ownership confirmation
         .kluvsConfirmationDialog(
             isPresented: viewModel.isShowing(ClubDetailsDialog.TransferOwnership.self),
-            title: "Transfer Ownership",
+            title: String(localized: "transfer_ownership_title"),
             message: {
                 let memberId = (viewModel.activeModal as? ClubDetailsDialog.TransferOwnership)?.memberId
-                let memberName = viewModel.members.first { $0.memberId == memberId }?.name ?? "this member"
-                let clubName = viewModel.clubDetails?.clubName ?? "this club"
-                return "Are you sure you want to make \(memberName) the new owner of \"\(clubName)\"? You'll become an Admin."
+                let memberName = viewModel.members.first { $0.memberId == memberId }?.name ?? String(localized: "member_unknown")
+                let clubName = viewModel.clubDetails?.clubName ?? String(localized: "club_unknown")
+                return .localized("transfer_ownership_message", memberName, clubName)
             }(),
-            confirmLabel: "Transfer",
+            confirmLabel: String(localized: "transfer_ownership_confirm"),
             isDestructive: true,
             onDismiss: { viewModel.onDismissModal() },
             onConfirm: {
@@ -638,7 +641,7 @@ struct ClubDetailView: View {
 // MARK: - Club Meta Row
 private struct ClubMetaRow: View {
     let userRole: Shared.Role?
-    let foundedYear: String?
+    let foundedYear: KotlinInt?
     let memberCount: Int
 
     var body: some View {
@@ -648,12 +651,12 @@ private struct ClubMetaRow: View {
                 metaDot
             }
             if let foundedYear {
-                Text("FOUNDED \(foundedYear)".uppercased())
+                Text(String.localized("founded_x", String(foundedYear.intValue)).uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 metaDot
             }
-            Text("\(memberCount) MEMBERS".uppercased())
+            Text(String.localized("members_x", memberCount).uppercased())
                 .kluvsStyle(KluvsTheme.typography.eyebrow)
                 .foregroundColor(KluvsTheme.colors.contentMuted)
         }

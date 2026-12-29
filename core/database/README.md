@@ -11,14 +11,14 @@ never use this module directly (a `commonTest` dependency for in-memory DBs is f
 ## Key Components
 
 - **`KluvsDatabase`**: interface exposing one DAO per table plus `withTransaction { }`;
-  `KluvsDatabaseImpl` is the Room `@Database` (currently schema version 5, schemas exported to
+  `KluvsDatabaseImpl` is the Room `@Database` (currently schema version 9, schemas exported to
   `schemas/`).
-- **Entities** (`entities/`): servers, clubs, members, `ClubMemberCrossRef`, sessions,
+- **Entities** (`entities/`): clubs, members, `ClubMemberCrossRef`, sessions,
   `SessionMemberEntity`, books, discussions, shelf, likes, progress, discussion notes,
   discussion attendance. Cached rows carry a `lastFetchedAt` timestamp for TTL checks.
 - **DAOs** (`dao/`): e.g. `ClubDao`, `MemberDao`, `SessionDao`, `ShelfDao`, each with a
   `deleteAll()` used by `SignOutUseCase`.
-- **Migrations** (`migrations/`): `Migration1To2` … `Migration4To5`, registered in
+- **Migrations** (`migrations/`): `Migration1To2` … `Migration8To9`, registered in
   `getKluvsDatabase()`. Use the `migrate-room-db` skill for schema changes; keep them
   backward-compatible.
 - **`getKluvsDatabase(builder)`** + platform `getDatabaseBuilder()` (Android takes a `Context`).

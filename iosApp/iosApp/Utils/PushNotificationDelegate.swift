@@ -116,13 +116,14 @@ extension PushNotificationDelegate: MessagingDelegate {
 // MARK: - UNUserNotificationCenterDelegate
 
 extension PushNotificationDelegate: UNUserNotificationCenterDelegate {
-    /// A notification arriving while the app is in the foreground still shows as a banner.
+    /// A notification arriving while the app is in the foreground still shows as a banner, and stays in
+    /// Notification Center.
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler([.banner, .sound])
+        completionHandler([.banner, .list, .sound])
     }
 
     /// The member tapped a notification, with the app running or not: the manager opens its

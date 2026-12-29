@@ -21,8 +21,8 @@ struct ConfirmationDialog: View {
     let message: String
     let onConfirm: () -> Void
     let onDismiss: () -> Void
-    var confirmLabel: String = "Confirm"
-    var dismissLabel: String? = "Cancel"
+    var confirmLabel: String = .ds("ds_action_confirm")
+    var dismissLabel: String? = .ds("ds_action_cancel")
     var isDestructive: Bool = false
 
     var body: some View {
@@ -122,8 +122,8 @@ public extension View {
         isPresented: Binding<Bool>,
         title: String,
         message: String,
-        confirmLabel: String = "Confirm",
-        dismissLabel: String? = "Cancel",
+        confirmLabel: String = .ds("ds_action_confirm"),
+        dismissLabel: String? = .ds("ds_action_cancel"),
         isDestructive: Bool = false,
         onDismiss: (() -> Void)? = nil,
         onConfirm: @escaping () -> Void

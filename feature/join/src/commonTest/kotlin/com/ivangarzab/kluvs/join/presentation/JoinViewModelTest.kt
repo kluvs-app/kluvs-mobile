@@ -15,10 +15,9 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
-import com.ivangarzab.kluvs.presentation.effect.SnackbarMessage
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.calls
 import dev.mokkery.every
@@ -143,37 +142,34 @@ class JoinViewModelTest {
     // Next discussion
 
     @Test
-    fun `a discussion today reads Today at`() = runTest {
+    fun `a discussion today is zero days away`() = runTest {
         val at = daysFromToday(0, 23, 59)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        val expected = "Today at ${at.toDisplayText(DateTimeFormat.TIME_ONLY)}"
-        assertEquals(NextDiscussionText(expected, "Next discussion"), loaded.nextDiscussion)
+        assertEquals(NextDiscussionInfo(daysAway = 0, date = at), loaded.nextDiscussion)
     }
 
     @Test
-    fun `a discussion tomorrow reads Tomorrow at`() = runTest {
+    fun `a discussion tomorrow is one day away`() = runTest {
         val at = daysFromToday(1, 9, 30)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        val expected = "Tomorrow at ${at.toDisplayText(DateTimeFormat.TIME_ONLY)}"
-        assertEquals(NextDiscussionText(expected, "Next discussion"), loaded.nextDiscussion)
+        assertEquals(NextDiscussionInfo(daysAway = 1, date = at), loaded.nextDiscussion)
     }
 
     @Test
-    fun `a later discussion reads its date and time with the days to go`() = runTest {
+    fun `a later discussion has its date and time and the days to go`() = runTest {
         val at = daysFromToday(5)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        val expected = at.toDisplayText(DateTimeFormat.FULL)
-        assertEquals(NextDiscussionText(expected, "Next discussion · in 5 days"), loaded.nextDiscussion)
+        assertEquals(NextDiscussionInfo(daysAway = 5, date = at), loaded.nextDiscussion)
     }
 
     @Test
     fun `days to go count by calendar date`() = runTest {
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = daysFromToday(2, 0, 30)))
 
-        assertEquals("Next discussion · in 2 days", loaded.nextDiscussion?.hint)
+        assertEquals(2, loaded.nextDiscussion?.daysAway)
     }
 
     @Test
@@ -195,7 +191,6 @@ class JoinViewModelTest {
         assertTrue(state.showsCodeField)
         assertEquals(InvitationStatus.Idle, state.invitation)
         assertFalse(state.canJoin)
-        assertEquals("Join", state.joinLabel)
     }
 
     @Test
@@ -211,7 +206,6 @@ class JoinViewModelTest {
         assertEquals(JoinPhase.INVITATION, state.phase)
         val loaded = assertIs<InvitationStatus.Loaded>(state.invitation)
         assertEquals(testPreview, loaded.preview)
-        assertEquals("12 members · since 2019", loaded.countLine)
         assertEquals(code, state.token)
         assertTrue(state.showsCodeLine)
         assertEquals("9f8c1e2a…eeff", state.shortCode)
@@ -254,7 +248,7 @@ class JoinViewModelTest {
         typeCode(viewModel, "hello there")
 
         val state = viewModel.state.value
-        assertEquals(JoinViewModel.NOT_A_CODE, state.codeError)
+        assertEquals(UiText.Res(TextKey.InvalidInviteCode), state.codeError)
         assertEquals(InvitationStatus.Idle, state.invitation)
         verifySuspend(VerifyMode.not) { joinRepository.previewInvite(any()) }
     }
@@ -314,7 +308,7 @@ class JoinViewModelTest {
         advanceUntilIdle()
 
         assertEquals(InvitationStatus.Idle, viewModel.state.value.invitation)
-        assertEquals(JoinViewModel.NOT_A_CODE, viewModel.state.value.codeError)
+        assertEquals(UiText.Res(TextKey.InvalidInviteCode), viewModel.state.value.codeError)
     }
 
     // Opened from a link
@@ -465,7 +459,7 @@ class JoinViewModelTest {
         viewModel.onJoinClicked()
 
         assertFalse(viewModel.state.value.isJoining)
-        assertEquals(listOf<ScreenEffect>(ScreenEffect.ShowSnackbar.success("Welcome to Sci-Fi Club")), effects)
+        assertEquals(listOf<ScreenEffect>(ScreenEffect.ShowSnackbar.success(TextKey.WelcomeToClub("Sci-Fi Club"))), effects)
         assertEquals(listOf<NavCommand>(NavCommand.Open(Destination.ClubDetails("club-1"))), commands)
     }
 
@@ -482,7 +476,6 @@ class JoinViewModelTest {
         assertTrue(state.isJoining)
         assertFalse(state.canJoin)
         assertFalse(state.showsCodeLine)
-        assertEquals("Joining…", state.joinLabel)
         response.complete(Result.success("club-1"))
     }
 
@@ -510,7 +503,7 @@ class JoinViewModelTest {
 
         viewModel.onJoinClicked()
 
-        assertEquals(listOf<ScreenEffect>(ScreenEffect.ShowSnackbar.error("You're already in Sci-Fi Club.")), effects)
+        assertEquals(listOf<ScreenEffect>(ScreenEffect.ShowSnackbar.error(TextKey.AlreadyInClub("Sci-Fi Club"))), effects)
         assertFalse(viewModel.state.value.isJoining)
         assertTrue(viewModel.state.value.canJoin)
         assertTrue(commands.isEmpty())
@@ -527,7 +520,7 @@ class JoinViewModelTest {
 
         val snackbar = assertIs<ScreenEffect.ShowSnackbar>(effects.single())
         assertEquals(SnackbarTone.DANGER, snackbar.tone)
-        assertEquals(SnackbarMessage.Text("Check your connection and try again."), snackbar.message)
+        assertEquals(UiText.Res(TextKey.NoConnection), snackbar.message)
     }
 
     @Test

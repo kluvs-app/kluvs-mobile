@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.clubs.presentation
 import com.ivangarzab.kluvs.model.AttendanceStatus
 import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.presentation.error.DisplayError
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -99,7 +100,7 @@ sealed class DiscussionDetailsDialog : DiscussionDetailsModal() {
 sealed class NoteSaveStatus {
     data object Idle : NoteSaveStatus()
     data object Saving : NoteSaveStatus()
-    /** Saved at [atEpochMillis]; the UI ages it with [savedAgeLabel]. */
+    /** Saved at [atEpochMillis]; the UI ages it with [savedAge]. */
     data class Saved(val atEpochMillis: Long) : NoteSaveStatus()
     /** The last save failed; it retries on its own and the text stays in the field. */
     data object Failed : NoteSaveStatus()
@@ -109,8 +110,7 @@ sealed class NoteSaveStatus {
 data class DiscussionHeaderInfo(
     val discussionId: String,
     val title: String,
-    val formattedDate: String,
-    val rawDate: LocalDateTime,
+    val date: LocalDateTime,
     val location: String?,
     val bookTitle: String,
     /** Scheduled before now: the screen reads "Past Discussion" and attendance is read-only. */
@@ -145,7 +145,7 @@ data class BoardPostInfo(
     /** The post's text; null for Ready entries. */
     val content: String?,
     val hasSpoilers: Boolean,
-    /** When it was added, for [postTimeLabel]; null when the server's time couldn't be read. */
+    /** When it was added, for [savedAge]; null when the server's time couldn't be read. */
     val createdAtEpochMillis: Long?,
     /** Changed after posting: the sub line adds "edited". */
     val isEdited: Boolean,
@@ -168,33 +168,34 @@ data class BoardAuthorInfo(
 private const val MILLIS_PER_MINUTE = 60_000L
 private const val MILLIS_PER_HOUR = 60 * MILLIS_PER_MINUTE
 
-private val MONTH_ABBREVIATIONS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-
 /**
- * The age of a save as the autosave status line shows it, matching post timestamps
- * (design-system/docs/posts.md): "just now" under a minute, then "5m", "3h", "Yesterday", then
- * the date ("Dec 4"), with the year once it's not the current year ("Dec 4, 2025").
+ * How long ago something was saved or posted, as the autosave status line and Board entries show
+ * it (design-system/docs/posts.md § Time). Each platform words it.
  */
+sealed class SavedAge {
+    /** Under a minute. */
+    data object JustNow : SavedAge()
+    data class Minutes(val count: Int) : SavedAge()
+    data class Hours(val count: Int) : SavedAge()
+    data object Yesterday : SavedAge()
+
+    /** Before yesterday: the date, with the year unless [isThisYear]. */
+    data class OnDate(val date: LocalDate, val isThisYear: Boolean) : SavedAge()
+}
+
+/** The [SavedAge] at [nowEpochMillis] of something saved at [savedAtEpochMillis]. */
 @OptIn(ExperimentalTime::class)
-fun savedAgeLabel(savedAtEpochMillis: Long, nowEpochMillis: Long): String {
+fun savedAge(savedAtEpochMillis: Long, nowEpochMillis: Long): SavedAge {
     val elapsed = nowEpochMillis - savedAtEpochMillis
-    if (elapsed < MILLIS_PER_MINUTE) return "just now"
-    if (elapsed < MILLIS_PER_HOUR) return "${elapsed / MILLIS_PER_MINUTE}m"
+    if (elapsed < MILLIS_PER_MINUTE) return SavedAge.JustNow
+    if (elapsed < MILLIS_PER_HOUR) return SavedAge.Minutes((elapsed / MILLIS_PER_MINUTE).toInt())
 
     val timeZone = TimeZone.currentSystemDefault()
     val saved = Instant.fromEpochMilliseconds(savedAtEpochMillis).toLocalDateTime(timeZone).date
     val today = Instant.fromEpochMilliseconds(nowEpochMillis).toLocalDateTime(timeZone).date
     return when {
-        saved == today -> "${elapsed / MILLIS_PER_HOUR}h"
-        saved.toEpochDays() == today.toEpochDays() - 1 -> "Yesterday"
-        saved.year == today.year -> "${MONTH_ABBREVIATIONS[saved.month.ordinal]} ${saved.day}"
-        else -> "${MONTH_ABBREVIATIONS[saved.month.ordinal]} ${saved.day}, ${saved.year}"
+        saved == today -> SavedAge.Hours((elapsed / MILLIS_PER_HOUR).toInt())
+        saved.toEpochDays() == today.toEpochDays() - 1 -> SavedAge.Yesterday
+        else -> SavedAge.OnDate(date = saved, isThisYear = saved.year == today.year)
     }
 }
-
-/**
- * A Board entry's time (design-system/docs/posts.md § Time): "Just now" under a minute, then "5m",
- * "3h", "Yesterday", then the date ("Dec 4"), with the year once it's not the current year.
- */
-fun postTimeLabel(createdAtEpochMillis: Long, nowEpochMillis: Long): String =
-    savedAgeLabel(createdAtEpochMillis, nowEpochMillis).replaceFirstChar { it.uppercaseChar() }

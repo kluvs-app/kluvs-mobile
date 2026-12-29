@@ -17,6 +17,8 @@ import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -123,7 +125,7 @@ class BooksViewModelTest {
 
         val state = viewModel.state.value
         assertTrue(!state.isLoadingShelf)
-        assertEquals("Something went wrong. Please try again.", state.shelfError?.message)
+        assertEquals(UiText.Res(TextKey.UnknownError), state.shelfError?.message)
     }
 
     @Test
@@ -159,7 +161,7 @@ class BooksViewModelTest {
 
         val state = viewModel.state.value
         assertTrue(!state.isSearching)
-        assertEquals("Something went wrong. Please try again.", state.searchError?.message)
+        assertEquals(UiText.Res(TextKey.UnknownError), state.searchError?.message)
         assertTrue(state.searchResults.isEmpty())
     }
 
@@ -284,7 +286,7 @@ class BooksViewModelTest {
 
         val state = viewModel.state.value
         assertTrue(!state.isMutationInProgress)
-        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.NoConnection), effects.single())
     }
 
     @Test
@@ -306,7 +308,7 @@ class BooksViewModelTest {
 
         viewModel.onRemoveFromShelf("42")
 
-        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.NoConnection), effects.single())
     }
 
     // ---- like ----

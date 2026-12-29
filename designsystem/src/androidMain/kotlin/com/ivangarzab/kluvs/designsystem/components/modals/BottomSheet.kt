@@ -17,8 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
@@ -83,7 +85,7 @@ fun BottomSheetFooter(
     onAction: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
-    cancelLabel: String = "Cancel",
+    cancelLabel: String = stringResource(R.string.ds_action_cancel),
     actionEnabled: Boolean = true,
 ) {
     Row(

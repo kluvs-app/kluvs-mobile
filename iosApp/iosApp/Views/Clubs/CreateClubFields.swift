@@ -11,6 +11,6 @@ struct CreateClubFields: View {
     @Binding var name: String
 
     var body: some View {
-        InputField(label: "Club Name", value: $name)
+        InputField(label: String(localized: "club_name"), value: $name)
     }
 }

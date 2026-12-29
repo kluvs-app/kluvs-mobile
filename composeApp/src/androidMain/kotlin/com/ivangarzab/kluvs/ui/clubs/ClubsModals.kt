@@ -1,6 +1,9 @@
 package com.ivangarzab.kluvs.ui.clubs
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsDialog
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsModal
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsSheet
@@ -11,6 +14,7 @@ import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
+import com.ivangarzab.kluvs.ui.components.resolve
 
 /** Draws the club detail screen's open modal. */
 @Composable
@@ -48,7 +52,9 @@ private fun ClubDetailsSheetHost(
             joinPolicy = state.currentClubDetails?.joinPolicy,
             inviteUrl = state.currentClubDetails?.inviteUrl,
             canManage = state.userRole == Role.OWNER,
+            isLoading = state.isLoading,
             isOperationInProgress = state.isOperationInProgress,
+            onRetry = { viewModel.refresh(forceRefresh = true) },
             onTogglePolicy = viewModel::onUpdateJoinPolicy,
             onRotate = viewModel::onRotateInviteLink,
             onCopy = viewModel::onCopyInviteLink,
@@ -62,7 +68,7 @@ private fun ClubDetailsSheetHost(
             selectedBook = state.selectedBook,
             isSearchingBooks = state.isSearchingBooks,
             isRegisteringBook = state.isRegisteringBook,
-            bookSearchError = state.bookSearchError,
+            bookSearchError = state.bookSearchError?.resolve(),
             onBookSearchQueryChange = viewModel::onBookSearchQueryChange,
             onSearchBooks = viewModel::onSearchBooks,
             onSelectBook = viewModel::onSelectBook,
@@ -72,7 +78,7 @@ private fun ClubDetailsSheetHost(
         )
 
         ClubDetailsSheet.EditSession -> EditSessionBottomSheet(
-            initialDueDate = state.activeSession?.rawDueDate,
+            initialDueDate = state.activeSession?.dueDate,
             onSave = { dueDate -> viewModel.onUpdateSession(null, dueDate) },
             onDismiss = viewModel::onDismissModal
         )
@@ -107,7 +113,7 @@ private fun ClubDetailsSheetHost(
                 isEditing = true,
                 initialTitle = discussion?.title ?: "",
                 initialLocation = discussion?.location ?: "",
-                initialDate = discussion?.rawDate,
+                initialDate = discussion?.date,
                 bookTitle = state.activeSession?.book?.title,
                 onSave = { title, location, date -> viewModel.onUpdateDiscussion(sheet.discussionId, title, location, date) },
                 onDismiss = viewModel::onDismissModal
@@ -137,18 +143,18 @@ private fun ClubDetailsDialogHost(
 ) {
     when (dialog) {
         ClubDetailsDialog.DeleteClub -> ConfirmationDialog(
-            title = "Delete Club",
-            message = "Are you sure you want to delete \"${state.currentClubDetails?.clubName}\"? This action cannot be undone.",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.delete_club_title),
+            message = stringResource(R.string.delete_club_message, state.currentClubDetails?.clubName.orEmpty()),
+            confirmLabel = stringResource(R.string.button_delete),
             isDestructive = true,
             onConfirm = viewModel::onDeleteClub,
             onDismiss = viewModel::onDismissModal
         )
 
         ClubDetailsDialog.LeaveClub -> ConfirmationDialog(
-            title = "Leave Club",
-            message = "Are you sure you want to leave \"${state.currentClubDetails?.clubName}\"? You'll need a new invite to rejoin.",
-            confirmLabel = "Leave",
+            title = stringResource(R.string.club_leave),
+            message = stringResource(R.string.leave_club_message, state.currentClubDetails?.clubName.orEmpty()),
+            confirmLabel = stringResource(R.string.button_leave),
             isDestructive = true,
             onConfirm = viewModel::onLeaveClub,
             onDismiss = viewModel::onDismissModal
@@ -157,15 +163,18 @@ private fun ClubDetailsDialogHost(
         ClubDetailsDialog.EndSession -> {
             val readingCount = state.activeSession?.participants?.count { it.isReading } ?: 0
             val creditMessage = if (readingCount > 0) {
-                "$readingCount member${if (readingCount != 1) "s" else ""} will receive credit."
+                pluralStringResource(R.plurals.end_session_credit_x, readingCount, readingCount)
             } else {
-                "No members are marked as reading — no credit will be awarded."
+                stringResource(R.string.end_session_no_credit)
             }
             ConfirmationDialog(
-                title = "End Session",
-                message = "Are you sure you want to end the current reading session for " +
-                    "\"${state.activeSession?.book?.title}\"?\n\n$creditMessage",
-                confirmLabel = "Confirm End",
+                title = stringResource(R.string.session_end),
+                message = stringResource(
+                    R.string.end_session_message,
+                    state.activeSession?.book?.title.orEmpty(),
+                    creditMessage
+                ),
+                confirmLabel = stringResource(R.string.end_session_confirm),
                 isDestructive = true,
                 onConfirm = viewModel::onEndSession,
                 onDismiss = viewModel::onDismissModal
@@ -173,9 +182,9 @@ private fun ClubDetailsDialogHost(
         }
 
         is ClubDetailsDialog.DeleteDiscussion -> ConfirmationDialog(
-            title = "Delete Discussion",
-            message = "Are you sure you want to delete this discussion?",
-            confirmLabel = "Delete",
+            title = stringResource(R.string.delete_discussion_title),
+            message = stringResource(R.string.delete_discussion_message),
+            confirmLabel = stringResource(R.string.button_delete),
             isDestructive = true,
             onConfirm = { viewModel.onDeleteDiscussion(dialog.discussionId) },
             onDismiss = viewModel::onDismissModal
@@ -184,9 +193,12 @@ private fun ClubDetailsDialogHost(
         is ClubDetailsDialog.RemoveMember -> {
             val member = state.members.find { it.memberId == dialog.memberId }
             ConfirmationDialog(
-                title = "Remove Member",
-                message = "Are you sure you want to remove ${member?.name ?: "this member"} from the club?",
-                confirmLabel = "Remove",
+                title = stringResource(R.string.remove_member_title),
+                message = stringResource(
+                    R.string.remove_member_message,
+                    member?.name ?: stringResource(R.string.member_unknown)
+                ),
+                confirmLabel = stringResource(R.string.button_remove),
                 isDestructive = true,
                 onConfirm = {
                     // Without our own member ID there's nothing to send; just close the dialog
@@ -200,9 +212,13 @@ private fun ClubDetailsDialogHost(
         is ClubDetailsDialog.TransferOwnership -> {
             val member = state.members.find { it.memberId == dialog.memberId }
             ConfirmationDialog(
-                title = "Transfer Ownership",
-                message = "Make ${member?.name ?: "this member"} the new owner of \"${state.currentClubDetails?.clubName}\"? You'll be demoted to Admin.",
-                confirmLabel = "Transfer",
+                title = stringResource(R.string.transfer_ownership_title),
+                message = stringResource(
+                    R.string.transfer_ownership_message,
+                    member?.name ?: stringResource(R.string.member_unknown),
+                    state.currentClubDetails?.clubName.orEmpty()
+                ),
+                confirmLabel = stringResource(R.string.transfer_ownership_confirm),
                 isDestructive = true,
                 onConfirm = { viewModel.onTransferOwnership(dialog.memberId) },
                 onDismiss = viewModel::onDismissModal

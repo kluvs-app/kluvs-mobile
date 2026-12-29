@@ -27,9 +27,9 @@ import kotlinx.serialization.encoding.*
  *
  * @param id 
  * @param clubId 
- * @param dueDate 
+ * @param dueDate Pass null to clear the due date. Both setting and clearing it require an owner or admin.
  * @param book 
- * @param sessionMembers Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. If this is the only field provided (alongside `id`), any club member may make this request; otherwise owner/admin is required.
+ * @param sessionMembers Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. Every listed member must belong to the club. A plain member may send it only for themselves, and only with no other field besides `id`; otherwise owner/admin is required.
  * @param finish If true, marks the session as finished (active -> finished, idempotent guard returns 400 if already finished), increments books_read for all session_members with is_reading=true, and moves their book to the \"read\" shelf. When provided as true, this is handled as a standalone action and short-circuits other updates in the same request.
  * @param discussions Reserved for future use. Currently only checked for presence to determine the required role (owner/admin) for this request; no discussion records are created, updated, or deleted by this endpoint.
  * @param discussionIdsToDelete Reserved for future use. Currently only checked for presence to determine the required role (owner/admin) for this request; no discussion records are deleted by this endpoint.
@@ -42,11 +42,12 @@ data class SessionUpdateRequestDto (
 
     @SerialName(value = "club_id") val clubId: kotlin.String? = null,
 
+    /* Pass null to clear the due date. Both setting and clearing it require an owner or admin. */
     @SerialName(value = "due_date") val dueDate: kotlin.String? = null,
 
     @SerialName(value = "book") val book: SessionBookPatchInputDto? = null,
 
-    /* Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. If this is the only field provided (alongside `id`), any club member may make this request; otherwise owner/admin is required. */
+    /* Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. Every listed member must belong to the club. A plain member may send it only for themselves, and only with no other field besides `id`; otherwise owner/admin is required. */
     @SerialName(value = "session_members") val sessionMembers: kotlin.collections.List<SessionMemberFlagInputDto>? = null,
 
     /* If true, marks the session as finished (active -> finished, idempotent guard returns 400 if already finished), increments books_read for all session_members with is_reading=true, and moves their book to the \"read\" shelf. When provided as true, this is handled as a standalone action and short-circuits other updates in the same request. */

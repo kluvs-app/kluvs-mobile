@@ -8,6 +8,7 @@ import com.ivangarzab.kluvs.data.repositories.JoinRepository
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -35,10 +36,10 @@ class PendingJoinCoordinator(
 
     private val inviteToken = MutableStateFlow<String?>(null)
 
-    private val _autoJoinFailures = MutableSharedFlow<String?>(extraBufferCapacity = 1)
+    private val _autoJoinFailures = MutableSharedFlow<UiText?>(extraBufferCapacity = 1)
 
     /** The message of an auto-join after sign-in that failed, for the platform to show. */
-    val autoJoinFailures: SharedFlow<String?> = _autoJoinFailures
+    val autoJoinFailures: SharedFlow<UiText?> = _autoJoinFailures
 
     init {
         viewModelScope.launch {

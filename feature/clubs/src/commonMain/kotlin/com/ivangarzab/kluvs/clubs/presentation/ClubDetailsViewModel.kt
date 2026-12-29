@@ -34,6 +34,7 @@ import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.model.ProgressType
@@ -156,8 +157,8 @@ class ClubDetailsViewModel(
             val currentMemberId = me?.id
 
             val error = overviewResult.exceptionOrNull()?.toDisplayError()
-            error?.let { e ->
-                Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
+            error?.let {
+                Bark.e("Failed to fetch club details (ID: $clubId). ${if (keepContent) "Keeping what's on screen." else "Showing error."}", overviewResult.exceptionOrNull())
             } ?: Bark.i("Successfully loaded club details (ID: $clubId)")
             Bark.d("Club load took ${loadStart.elapsedNow().inWholeMilliseconds} ms (ID: $clubId, forceRefresh=$forceRefresh)")
 
@@ -170,13 +171,25 @@ class ClubDetailsViewModel(
             val role = currentMemberId?.let { id -> members.find { it.memberId == id }?.role }
                 ?: me?.clubs?.find { it.id == clubId }?.role
 
+            // The cache never has the join policy and invite link, so a quiet reload keeps the ones
+            // already loaded. A forced one doesn't: it may follow a change to them, and if it fell
+            // back to the cache, the old link could be dead.
+            val details = detailsResult.getOrNull()?.let { loaded ->
+                val shown = currentState.currentClubDetails
+                if (keepContent && !forceRefresh && loaded.joinPolicy == null && shown != null) {
+                    loaded.copy(joinPolicy = shown.joinPolicy, inviteUrl = shown.inviteUrl)
+                } else {
+                    loaded
+                }
+            }
+
             // Update state with all results. When keeping content, nothing changes unless the fetch
             // succeeded (a successful "no active session" is still a change).
             updateState {
                 it.copy(
                     isLoading = false,
                     error = if (keepContent) null else error,
-                    currentClubDetails = detailsResult.getOrNull() ?: if (keepContent) it.currentClubDetails else null,
+                    currentClubDetails = details ?: if (keepContent) it.currentClubDetails else null,
                     activeSession = if (sessionResult.isSuccess) sessionResult.getOrNull() else if (keepContent) it.activeSession else null,
                     ownProgress = if (sessionResult.isSuccess) ownProgress else if (keepContent) it.ownProgress else null,
                     members = members,
@@ -200,7 +213,7 @@ class ClubDetailsViewModel(
     fun onUpdateClubName(newName: String) {
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
-        launchMutation("Club name updated", closingSheet = ClubDetailsSheet.EditClub) {
+        launchMutation(TextKey.ClubNameUpdated, closingSheet = ClubDetailsSheet.EditClub) {
             updateClubUseCase(UpdateClubUseCase.Params(clubId, newName), role)
         }
     }
@@ -219,7 +232,7 @@ class ClubDetailsViewModel(
             deleteClubUseCase(DeleteClubUseCase.Params(clubId), role)
                 .onSuccess {
                     updateState { it.copy(isOperationInProgress = false) }
-                    send(ScreenEffect.ShowSnackbar.success("Club deleted"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.ClubDeleted))
                     back()
                 }
                 .onFailure { error ->
@@ -235,13 +248,12 @@ class ClubDetailsViewModel(
      *
      * [joinPolicy]/[com.ivangarzab.kluvs.clubs.presentation.ClubDetails.inviteUrl] are
      * never cached locally, so this triggers a force refresh on success like any other
-     * mutation via [launchMutation] — the share sheet should also force-refresh on open
-     * to avoid showing stale (absent) invite data from a cache hit.
+     * mutation via [launchMutation].
      */
     fun onUpdateJoinPolicy(joinPolicy: JoinPolicy) {
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
-        launchMutation("Join policy updated") {
+        launchMutation(TextKey.JoinPolicyUpdated) {
             updateJoinPolicyUseCase(UpdateJoinPolicyUseCase.Params(clubId, joinPolicy), role)
         }
     }
@@ -250,7 +262,7 @@ class ClubDetailsViewModel(
     fun onRotateInviteLink() {
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
-        launchMutation("Invite link rotated") {
+        launchMutation(TextKey.InviteLinkRotated) {
             rotateInviteLinkUseCase(RotateInviteLinkUseCase.Params(clubId), role)
         }
     }
@@ -350,7 +362,7 @@ class ClubDetailsViewModel(
     fun onCreateSession(book: Book, dueDate: LocalDateTime?) {
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
-        launchMutation("Session created", closingSheet = ClubDetailsSheet.CreateSession) {
+        launchMutation(TextKey.SessionCreated, closingSheet = ClubDetailsSheet.CreateSession) {
             createSessionUseCase(CreateSessionUseCase.Params(clubId, book, dueDate), role)
         }
     }
@@ -358,7 +370,7 @@ class ClubDetailsViewModel(
     fun onUpdateSession(book: Book?, dueDate: LocalDateTime?) {
         val role = currentState.userRole ?: return
         val sessionId = currentState.activeSession?.sessionId ?: return
-        launchMutation("Session updated", closingSheet = ClubDetailsSheet.EditSession) {
+        launchMutation(TextKey.SessionUpdated, closingSheet = ClubDetailsSheet.EditSession) {
             updateSessionUseCase(UpdateSessionUseCase.Params(sessionId, book, dueDate), role)
         }
     }
@@ -366,7 +378,7 @@ class ClubDetailsViewModel(
     fun onDeleteSession() {
         val role = currentState.userRole ?: return
         val sessionId = currentState.activeSession?.sessionId ?: return
-        launchMutation("Session deleted") {
+        launchMutation(TextKey.SessionDeleted) {
             deleteSessionUseCase(DeleteSessionUseCase.Params(sessionId), role)
         }
     }
@@ -407,7 +419,7 @@ class ClubDetailsViewModel(
                             ownProgress = saved.toOwnProgressInfo(session.book.pageCount)
                         )
                     }
-                    send(ScreenEffect.ShowSnackbar.success("Progress updated"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.ProgressUpdated))
                     closeModal(ifShowing = ClubDetailsSheet.UpdateProgress)
                 }
                 .onFailure { error ->
@@ -431,13 +443,8 @@ class ClubDetailsViewModel(
             updateState { it.copy(isOperationInProgress = true) }
             finishSessionUseCase(FinishSessionUseCase.Params(sessionId), role)
                 .onSuccess { credited ->
-                    val message = when (credited) {
-                        null -> "Session ended"
-                        1 -> "Session ended — 1 member credited"
-                        else -> "Session ended — $credited members credited"
-                    }
                     updateState { it.copy(isOperationInProgress = false) }
-                    send(ScreenEffect.ShowSnackbar.success(message))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.SessionEnded(creditedCount = credited)))
                     refresh(forceRefresh = true)
                 }
                 .onFailure { error ->
@@ -475,7 +482,7 @@ class ClubDetailsViewModel(
                             activeSession = it.activeSession?.copy(participants = updatedParticipants)
                         )
                     }
-                    send(ScreenEffect.ShowSnackbar.success(if (isReading) "Joined this read" else "Opted out"))
+                    send(ScreenEffect.ShowSnackbar.success(if (isReading) TextKey.ReadJoined else TextKey.ReadOptedOut))
                 }
                 .onFailure { error ->
                     Bark.e("Operation failed: Toggle participation. ${error.message}", error)
@@ -493,7 +500,7 @@ class ClubDetailsViewModel(
         val role = currentState.userRole ?: return
         val sessionId = currentState.activeSession?.sessionId ?: return
         launchMutation(
-            "Discussion created",
+            TextKey.DiscussionCreated,
             refreshFromCache = true,
             closingSheet = ClubDetailsSheet.CreateDiscussion
         ) {
@@ -505,7 +512,7 @@ class ClubDetailsViewModel(
         val role = currentState.userRole ?: return
         currentState.activeSession ?: return
         launchMutation(
-            "Discussion updated",
+            TextKey.DiscussionUpdated,
             refreshFromCache = true,
             closingSheet = ClubDetailsSheet.EditDiscussion(discussionId)
         ) {
@@ -522,7 +529,7 @@ class ClubDetailsViewModel(
         onDismissModal()
         val role = currentState.userRole ?: return
         currentState.activeSession ?: return
-        launchMutation("Discussion deleted", refreshFromCache = true) {
+        launchMutation(TextKey.DiscussionDeleted, refreshFromCache = true) {
             deleteDiscussionUseCase(DeleteDiscussionUseCase.Params(discussionId), role)
         }
     }
@@ -534,7 +541,7 @@ class ClubDetailsViewModel(
     fun onUpdateMemberRole(memberId: String, currentMemberId: String, newRole: Role) {
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
-        launchMutation("Member role updated", closingSheet = ClubDetailsSheet.ChangeRole(memberId)) {
+        launchMutation(TextKey.MemberRoleUpdated, closingSheet = ClubDetailsSheet.ChangeRole(memberId)) {
             updateMemberRoleUseCase(UpdateMemberRoleUseCase.Params(memberId, clubId, currentMemberId, newRole), role)
         }
     }
@@ -543,7 +550,7 @@ class ClubDetailsViewModel(
         onDismissModal()
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
-        launchMutation("Member removed") {
+        launchMutation(TextKey.MemberRemoved) {
             removeMemberUseCase(RemoveMemberUseCase.Params(memberId, clubId, currentMemberId), role)
         }
     }
@@ -563,7 +570,7 @@ class ClubDetailsViewModel(
             leaveClubUseCase(LeaveClubUseCase.Params(memberId, clubId), role)
                 .onSuccess {
                     updateState { it.copy(isOperationInProgress = false) }
-                    send(ScreenEffect.ShowSnackbar.success("Left club"))
+                    send(ScreenEffect.ShowSnackbar.success(TextKey.ClubLeft))
                     back()
                 }
                 .onFailure { error ->
@@ -579,7 +586,7 @@ class ClubDetailsViewModel(
         val role = currentState.userRole ?: return
         val clubId = currentClubId ?: return
         val currentMemberId = currentState.currentMemberId ?: return
-        launchMutation("Ownership transferred") {
+        launchMutation(TextKey.OwnershipTransferred) {
             transferOwnershipUseCase(TransferOwnershipUseCase.Params(currentMemberId, newOwnerId, clubId), role)
         }
     }
@@ -588,9 +595,15 @@ class ClubDetailsViewModel(
     // Modals
     // -------------------------------------------------------------------------
 
-    /** Create Session always opens with a fresh book search. */
+    /**
+     * Create Session always opens with a fresh book search. Share Club fetches the join policy
+     * and invite link when the club came from the cache, which doesn't have them.
+     */
     override fun onModalOpened(modal: ClubDetailsModal) {
         if (modal == ClubDetailsSheet.CreateSession) onResetBookSearch()
+        if (modal == ClubDetailsSheet.ShareClub && currentState.currentClubDetails?.joinPolicy == null) {
+            refresh(forceRefresh = true)
+        }
     }
 
     /** Create Session leaves no book search behind, however it closed. */
@@ -620,7 +633,7 @@ class ClubDetailsViewModel(
      * which stops a double tap from creating something twice.
      */
     private fun launchMutation(
-        successMessage: String,
+        successKey: TextKey,
         refreshFromCache: Boolean = false,
         closingSheet: ClubDetailsSheet? = null,
         block: suspend () -> Result<*>
@@ -634,14 +647,14 @@ class ClubDetailsViewModel(
                     // The success message shows right away, but the in-progress indicator stays
                     // on until the follow-up refetch lands; otherwise the screen sits unchanged
                     // (and looks like nothing happened) while the club reloads.
-                    send(ScreenEffect.ShowSnackbar.success(successMessage))
+                    send(ScreenEffect.ShowSnackbar.success(successKey))
                     closingSheet?.let { closeModal(ifShowing = it) }
                     refresh(forceRefresh = !refreshFromCache)
                     loadClubDataJob?.join()
                     updateState { it.copy(isOperationInProgress = false) }
                 }
                 .onFailure { error ->
-                    Bark.e("Operation failed: $successMessage. ${error.message}", error)
+                    Bark.e("Operation failed: $successKey. ${error.message}", error)
                     updateState { it.copy(isOperationInProgress = false) }
                     send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
                 }

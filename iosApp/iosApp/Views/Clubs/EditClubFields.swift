@@ -18,8 +18,8 @@ struct EditClubFields: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            InputField(label: "Club Name", value: $name)
-            DangerZoneBox(actionLabel: "Delete club", onActionTap: onDeleteClub)
+            InputField(label: String(localized: "club_name"), value: $name)
+            DangerZoneBox(actionLabel: String(localized: "edit_club_delete"), onActionTap: onDeleteClub)
         }
     }
 }

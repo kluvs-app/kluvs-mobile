@@ -36,12 +36,11 @@ import kotlin.time.ExperimentalTime
  * - 8: "Diarios de Motocicleta" by Ernesto "Che" Guevara (ISBN: 978-8408068523, year: 1993, pages: 163)
  * - 9: "Meditations" by Marcus Aurelius (ISBN: 978-0140449334, year: 180, pages: 304)
  *
- * These tests create their own books via register() and do not depend on the seeded rows.
+ * testRegisterNewBook() creates its own book; the existing-book test reads a seeded row.
  *
- * NOTE: search() and lookupByIsbn() call the Google Books API and require
- * GOOGLE_BOOKS_API_KEY to be configured in the backend. These are NOT tested here
- * because the local Supabase instance does not have that key configured.
- * Only register() (POST /book) is tested, as it operates entirely on the local DB.
+ * NOTE: search(), lookupByIsbn() and register() with a new external_google_id call the Google
+ * Books API and require GOOGLE_BOOKS_API_KEY to be configured in the backend. These are NOT
+ * tested here because the CI Supabase instance does not have that key configured.
  */
 @OptIn(ExperimentalTime::class)
 class BookServiceIntegrationTest {
@@ -103,58 +102,22 @@ class BookServiceIntegrationTest {
     }
 
     @Test
-    fun testRegisterBookWithExternalGoogleId() = runTest {
-        // Given: a book with a known external_google_id (simulates Google Books import)
-        val googleId = "integration-test-google-id-${Clock.System.now().toEpochMilliseconds()}"
+    fun testRegisterReturnsExistingBookForKnownExternalGoogleId() = runTest {
+        // Given: the external_google_id of a seeded book ("The Republic")
         val request = BookRegistrationRequestDto(
-            title = "Google Book Integration Test",
-            author = "Google Author",
-            year = 2023,
-            isbn = null,
-            pageCount = 300,
-            imageUrl = "https://example.com/cover.jpg",
-            externalGoogleId = googleId
+            title = "The Republic",
+            author = "Plato",
+            externalGoogleId = "aPwPjVIxbGQC"
         )
 
         // When
         val response = bookService.register(request)
 
-        // Then: first registration should create the book
-        assertTrue(response.success == true)
-        assertTrue(response.created == true, "Expected created=true for a new book with external_google_id")
-        val book = assertNotNull(response.book)
-        assertEquals(request.title, book.title)
-        assertEquals(request.externalGoogleId, book.externalGoogleId)
-        assertEquals(request.imageUrl, book.imageUrl)
-    }
-
-    @Test
-    fun testRegisterIsIdempotentViaExternalGoogleId() = runTest {
-        // Given: a book already registered with a specific external_google_id
-        val googleId = "idempotent-test-google-id-${Clock.System.now().toEpochMilliseconds()}"
-        val request = BookRegistrationRequestDto(
-            title = "Idempotent Book Test",
-            author = "Idempotent Author",
-            year = 2022,
-            isbn = null,
-            pageCount = 150,
-            imageUrl = null,
-            externalGoogleId = googleId
-        )
-
-        // Register once
-        val firstResponse = bookService.register(request)
-        assertTrue(firstResponse.created == true, "First registration should create the book")
-        val firstBookId = assertNotNull(firstResponse.book).id
-
-        // When: registering the same book again
-        val secondResponse = bookService.register(request)
-
         // Then: should return the existing book without creating a new one
-        assertTrue(secondResponse.success == true)
-        assertFalse(secondResponse.created == true, "Expected created=false when book already exists")
-        val secondBook = assertNotNull(secondResponse.book)
-        assertEquals(firstBookId, secondBook.id, "Should return the same book ID")
-        assertEquals(request.title, secondBook.title)
+        assertTrue(response.success == true)
+        assertFalse(response.created == true, "Expected created=false when book already exists")
+        val book = assertNotNull(response.book)
+        assertEquals(1, book.id)
+        assertEquals(request.externalGoogleId, book.externalGoogleId)
     }
 }

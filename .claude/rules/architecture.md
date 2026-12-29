@@ -27,8 +27,10 @@ paths:
 
 ## Errors
 - Data layer: failures are classified into the closed `AppError` set via `Throwable.toAppError()` (`core:data`).
-- Domain: throw `UserFacingException` only for deliberate rule violations with a user-ready message.
-- UI: the only way a failure becomes text is `Throwable.toDisplayMessage()` (`core:presentation`). Log the raw throwable with Bark separately. Don't call `toAppError().toUserMessage()` directly from a ViewModel.
+- Domain: when the app itself refuses an action, or one fails halfway, the UseCase fails with a case of a sealed `{Area}Error` that says what went wrong: `ClubError.CannotRemoveSelf`, `AccountError.HandleBlank`. They live in `:core:model` next to `AppError`; `AuthError` is the same idea in `:core:auth`. Their `message` is for logs only. A missing permission is `AppError.Forbidden`.
+  - A form check returns an enum per field instead of failing (`CredentialError`), which the ViewModel maps to a `TextKey`.
+  - A new case needs a `TextKey` in `toDisplayMessage()` (the compiler asks for it) and copy on both platforms: see `strings.md`.
+- UI: the only way a failure becomes text is `Throwable.toDisplayMessage()` (`core:presentation`), which returns a `UiText`; auth failures use `toAuthErrorSnackbar()`. Error fields in state are `UiText?`, never `String?`. Log the raw throwable with Bark separately.
 
 ## ViewModel state
 - Every screen ViewModel extends `BaseViewModel<{Screen}State, {Screen}Modal>` (`core/presentation/.../presentation/viewmodel/`), which owns the screen's one `state: StateFlow<S>` and its open modal (see "Modals" below). A screen with no modals passes `Nothing` as the modal type; adding one later only swaps that for a real type. Subclasses read it with `currentState` and change it with `updateState { it.copy(...) }`, never their own `MutableStateFlow`. User intents are `on<Event>()` functions.
@@ -47,7 +49,7 @@ paths:
   - Name a case after what the phone does, never why the screen wants it: `ShareText(text)`, not `ShareClubInvite`; `OpenUrl(url)`, not `OpenPrivacyPolicy`. The screen-specific part (which text, which link, when) stays in the ViewModel. The list should grow with the phone's capabilities, not with the number of screens.
 - **Screen effects** are cases of one shared sealed `ScreenEffect` class next to `PlatformEffect`, never per-screen types. A ViewModel calls the base's `protected send(ScreenEffect)`. They're delivered only while the screen is listening: one sent with no listener attached (a tab switched away from mid-request) is dropped, never shown later out of context. Platform effects are buffered instead, since they don't need a screen. One shared listener per platform shows them: each screen attaches it once, with no per-screen handling code. Snackbars show in the app's one root host, so one shown outlives its screen (see "Snackbars" in `navigation.md`). Same naming rule as platform effects: name a case after what the screen does (`ShowSnackbar`), not why.
   - Snackbars follow `design-system/docs/states.md` § Snackbar: the tone (success or danger) is the only style choice; duration and dismissal come from the design system, not from parameters. There are no toasts.
-  - A snackbar's message is either text from Kotlin (`toDisplayMessage()` errors) or a shared key that each listener maps to its own string resource (success notices, and auth failures: `AuthError` has localized platform strings, so `toAuthErrorSnackbar()` in `feature/auth` maps it to a `NoticeKey.AUTH_*` key).
+  - A snackbar's message is a `UiText`: a `TextKey` that each platform's `resolve()` maps to its own string resource (every success message, and auth failures, which `toAuthErrorSnackbar()` in `feature/auth` maps to `TextKey.Auth*`), or what `toDisplayMessage()` returned for an error. See `strings.md`.
   - Screens that haven't migrated yet still use state flags cleared by an `onDismiss<X>()` intent. Don't add new ones.
 - **Modals (sheets and dialogs) are ViewModel state**, never `remember` / `@State` flags, so the same tap opens the same sheet on both platforms and it survives rotation.
   - `BaseViewModel` owns them: `activeModal: StateFlow<M?>`, kept apart from `state`, and the intents `onOpenModal(modal)` and `onDismissModal()`. Screens never define their own. The flow is lazy, so a `Nothing` screen never creates it.

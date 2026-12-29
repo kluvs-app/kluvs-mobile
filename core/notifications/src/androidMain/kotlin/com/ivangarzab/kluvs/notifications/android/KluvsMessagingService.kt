@@ -27,6 +27,7 @@ internal class KluvsMessagingService : FirebaseMessagingService() {
         presenter.show(
             title = message.notification?.title,
             body = message.notification?.body,
+            channelId = message.notification?.channelId,
             data = message.data
         )
     }

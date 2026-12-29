@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,9 @@ import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.NoTabData
 import com.ivangarzab.kluvs.designsystem.components.progress.OwnProgressRow
+import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
+import com.ivangarzab.kluvs.ui.components.text
+import com.ivangarzab.kluvs.ui.components.toDateTimeText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -201,10 +205,10 @@ private fun SessionSummary(
                     if (isAdminOrAbove) {
                         ActionMenu(
                             items = listOf(
-                                ActionMenuItem(label = "Edit Session", onClick = onEditSession),
-                                ActionMenuItem(label = "End Session", onClick = onEndSession, isDestructive = true)
+                                ActionMenuItem(label = stringResource(R.string.session_edit), onClick = onEditSession),
+                                ActionMenuItem(label = stringResource(R.string.session_end), onClick = onEndSession, isDestructive = true)
                             ),
-                            contentDescription = "Session options"
+                            contentDescription = stringResource(R.string.session_options)
                         )
                     }
                 }
@@ -258,10 +262,11 @@ private fun SessionSummary(
             // leftLabelEmphasized reproduces the one real difference (italic discussion count).
             OwnProgressRow(
                 percent = ownProgress?.percent,
-                statusLabel = ownProgress?.label,
+                statusLabel = ownProgress?.label?.text(),
                 onUpdateProgress = onUpdateProgress,
-                leftLabel = stringResource(
-                    R.string.x_of_y_discussions,
+                leftLabel = pluralStringResource(
+                    R.plurals.discussions_x_of_y,
+                    sessionDetails.discussions.size,
                     sessionDetails.discussions.count { it.isPast },
                     sessionDetails.discussions.size
                 ),
@@ -279,9 +284,9 @@ private fun NoActiveSessionState(
 ) {
     EmptyState(
         modifier = modifier.fillMaxSize(),
-        heading = "No active session yet.",
+        heading = stringResource(R.string.session_empty_heading),
         illustration = IllustrationType.NO_SESSION,
-        body = "Start a session to begin reading together.",
+        body = stringResource(R.string.session_empty_body),
         action = if (isAdminOrAbove) {
             // Primary, not Secondary like other EmptyState actions — starting a session is
             // the single most important next step for a brand-new club.
@@ -317,13 +322,13 @@ private fun UpNextTeaser(
                 color = KluvsTheme.colors.content
             )
             Text(
-                text = discussion.location,
+                text = discussion.location ?: stringResource(R.string.discussion_location_tbd),
                 style = KluvsTheme.typography.body.medium,
                 color = KluvsTheme.colors.contentMuted
             )
         }
         Text(
-            text = discussion.date,
+            text = discussion.date.toDateTimeText(),
             style = KluvsTheme.typography.caption,
             color = KluvsTheme.colors.accent
         )
@@ -342,25 +347,24 @@ fun Preview_OverviewTab() = KluvsTheme {
             clubId = "club1",
             clubName = "Test Club Name",
             memberCount = 6,
-            foundedYear = "2026",
+            foundedYear = 2026,
             currentBook = BookInfo(
                 title = "1984",
                 author = "George Orwell",
-                year = "1948",
+                year = 1948,
                 pageCount = 169
             ),
             nextDiscussion = DiscussionInfo(
                 title = "Discussion #1",
                 location = "Discord",
-                formattedDate = "Tomorrow at 7:00 PM"
+                date = LocalDateTime(2026, 11, 3, 19, 0)
             )
         ),
         sessionDetails = ActiveSessionDetails(
             sessionId = "s0",
-            book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = 169),
+            book = BookInfo(title = "1984", author = "George Orwell", year = 1948, pageCount = 169),
             bookId = "b0",
-            dueDate = "January 1st, 2030",
-            rawDueDate = null,
+            dueDate = LocalDateTime(2030, 1, 1, 23, 59),
             participants = listOf(
                 SessionParticipantInfo(memberId = "0", isReading = true),
                 SessionParticipantInfo(memberId = "1", isReading = false)
@@ -370,8 +374,7 @@ fun Preview_OverviewTab() = KluvsTheme {
                     id = "0",
                     title = "Chapters 10-19",
                     location = "Discord voice",
-                    date = "Nov 3",
-                    rawDate = LocalDateTime(2026, 11, 3, 19, 0),
+                    date = LocalDateTime(2026, 11, 3, 19, 0),
                     isPast = false,
                     isNext = true
                 )
@@ -384,7 +387,7 @@ fun Preview_OverviewTab() = KluvsTheme {
             percentComplete = null,
             isCompleted = false,
             percent = 25,
-            label = "42 of 169 pages"
+            label = ProgressLabel.Pages(current = 42, total = 169)
         ),
         members = listOf(
             MemberListItemInfo(memberId = "0", name = "Ana Silva", handle = "@ana", avatarUrl = null, role = Role.OWNER, userId = "u0")
@@ -421,7 +424,7 @@ private fun previewClubWithoutSession() = ClubDetails(
     clubId = "club1",
     clubName = "Test Club Name",
     memberCount = 6,
-    foundedYear = "2026",
+    foundedYear = 2026,
     currentBook = null,
     nextDiscussion = null,
 )

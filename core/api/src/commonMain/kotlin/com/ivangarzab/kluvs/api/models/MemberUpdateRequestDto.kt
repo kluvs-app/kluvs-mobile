@@ -29,11 +29,11 @@ import kotlinx.serialization.encoding.*
  * @param booksRead 
  * @param handle Must be lowercase letters, numbers, and hyphens only (2-30 chars). Must not already be taken by another member.
  * @param avatarPath Storage path of the member's avatar. Must start with `{id}/` (e.g. `42/avatar.png`). Pass null to clear the avatar. 
- * @param discordId Discord user snowflake ID. Pass null to clear it.
+ * @param discordId Discord user snowflake ID. Pass null to clear it. A user caller can only pass null.
  * @param platformMetadata 
- * @param clubs Full list of Club IDs this member should belong to. Diffed against existing to add/remove.
+ * @param clubs Full list of Club IDs this member should belong to. Diffed against existing to add/remove. A user caller can only remove clubs this way. A club owner cannot leave this way; ownership must be transferred first.
  * @param clubRoles Map of club_id → role to update per-club roles.
- * @param addToClub Club ID to add the target member (`id`) to. When present, all other update fields are ignored. The calling user's JWT must belong to a member who is an admin or owner of the target club. The target member is added with the `member` role. 
+ * @param addToClub Bot (service role) callers only: a user caller gets 403, and people join through `POST /join`. Club ID to add the target member (`id`) to. When present, all other update fields are ignored. The target member is added with the `member` role. 
  * @param removeFromClub Club ID to remove the target member (`id`) from. Cannot be combined with any other update field. The calling user's JWT must belong to an admin or owner of the club; removing an admin requires the owner, and the club owner cannot be removed. Only the target's membership in this club is deleted. 
  */
 @Serializable
@@ -53,18 +53,18 @@ data class MemberUpdateRequestDto (
     /* Storage path of the member's avatar. Must start with `{id}/` (e.g. `42/avatar.png`). Pass null to clear the avatar.  */
     @SerialName(value = "avatar_path") val avatarPath: kotlin.String? = null,
 
-    /* Discord user snowflake ID. Pass null to clear it. */
+    /* Discord user snowflake ID. Pass null to clear it. A user caller can only pass null. */
     @SerialName(value = "discord_id") val discordId: kotlin.String? = null,
 
     @SerialName(value = "platform_metadata") val platformMetadata: kotlinx.serialization.json.JsonObject? = null,
 
-    /* Full list of Club IDs this member should belong to. Diffed against existing to add/remove. */
+    /* Full list of Club IDs this member should belong to. Diffed against existing to add/remove. A user caller can only remove clubs this way. A club owner cannot leave this way; ownership must be transferred first. */
     @SerialName(value = "clubs") val clubs: kotlin.collections.List<kotlin.String>? = null,
 
     /* Map of club_id → role to update per-club roles. */
     @SerialName(value = "club_roles") val clubRoles: kotlin.collections.Map<kotlin.String, MemberAssignableRoleDto>? = null,
 
-    /* Club ID to add the target member (`id`) to. When present, all other update fields are ignored. The calling user's JWT must belong to a member who is an admin or owner of the target club. The target member is added with the `member` role.  */
+    /* Bot (service role) callers only: a user caller gets 403, and people join through `POST /join`. Club ID to add the target member (`id`) to. When present, all other update fields are ignored. The target member is added with the `member` role.  */
     @SerialName(value = "add_to_club") val addToClub: kotlin.String? = null,
 
     /* Club ID to remove the target member (`id`) from. Cannot be combined with any other update field. The calling user's JWT must belong to an admin or owner of the club; removing an admin requires the owner, and the club owner cannot be removed. Only the target's membership in this club is deleted.  */

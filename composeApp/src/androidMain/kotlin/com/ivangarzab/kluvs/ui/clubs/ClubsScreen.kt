@@ -15,6 +15,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.res.pluralStringResource
 import com.ivangarzab.kluvs.clubs.presentation.ClubDetailsModal
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -49,6 +50,7 @@ import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
 import com.ivangarzab.kluvs.ui.components.RoleEyebrow
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -169,19 +171,22 @@ fun ClubsScreenContent(
             action = {
                 if (state.userRole != null) {
                     val canManageClub = state.userRole == Role.OWNER
+                    val isAdminOrAbove = state.userRole == Role.OWNER || state.userRole == Role.ADMIN
                     ActionMenu(
                         items = buildList {
-                            add(
-                                ActionMenuItem(
-                                    label = "Share",
-                                    onClick = { onOpenModal(ClubDetailsSheet.ShareClub) }
-                                )
-                            )
-                            if (canManageClub) {
-                                add(ActionMenuItem(label = "Edit", onClick = { onOpenModal(ClubDetailsSheet.EditClub) }))
+                            if (isAdminOrAbove) {
                                 add(
                                     ActionMenuItem(
-                                        label = "Delete",
+                                        label = stringResource(R.string.button_share),
+                                        onClick = { onOpenModal(ClubDetailsSheet.ShareClub) }
+                                    )
+                                )
+                            }
+                            if (canManageClub) {
+                                add(ActionMenuItem(label = stringResource(R.string.button_edit), onClick = { onOpenModal(ClubDetailsSheet.EditClub) }))
+                                add(
+                                    ActionMenuItem(
+                                        label = stringResource(R.string.button_delete),
                                         onClick = { onOpenModal(ClubDetailsDialog.DeleteClub) },
                                         isDestructive = true
                                     )
@@ -189,14 +194,14 @@ fun ClubsScreenContent(
                             } else {
                                 add(
                                     ActionMenuItem(
-                                        label = "Leave Club",
+                                        label = stringResource(R.string.club_leave),
                                         onClick = { onOpenModal(ClubDetailsDialog.LeaveClub) },
                                         isDestructive = true
                                     )
                                 )
                             }
                         },
-                        contentDescription = "Club options"
+                        contentDescription = stringResource(R.string.club_options)
                     )
                 }
             },
@@ -208,7 +213,7 @@ fun ClubsScreenContent(
             ClubDetailsSkeleton(modifier = Modifier.fillMaxSize())
         } else if (state.currentClubDetails == null && clubError != null) {
             ErrorScreen(
-                message = clubError.message,
+                message = clubError.message.resolve(),
                 isNoConnection = clubError.isNoConnection,
                 onRetry = onRetry
             )
@@ -335,7 +340,7 @@ fun ClubsScreenContent(
 @Composable
 private fun ClubMetaRow(
     userRole: Role?,
-    foundedYear: String?,
+    foundedYear: Int?,
     memberCount: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -350,14 +355,14 @@ private fun ClubMetaRow(
         }
         if (foundedYear != null) {
             Text(
-                text = stringResource(R.string.founded_x, foundedYear).uppercase(),
+                text = stringResource(R.string.founded_x, foundedYear.toString()).uppercase(),
                 style = KluvsTheme.typography.eyebrow,
                 color = KluvsTheme.colors.contentMuted
             )
             MetaDot()
         }
         Text(
-            text = stringResource(R.string.x_members, memberCount).uppercase(),
+            text = pluralStringResource(R.plurals.members_x, memberCount, memberCount).uppercase(),
             style = KluvsTheme.typography.eyebrow,
             color = KluvsTheme.colors.contentMuted
         )
