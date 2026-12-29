@@ -38,7 +38,10 @@ This section covers only the **bot's** regen PR: a spec change from `kluvs-api` 
 - Never commit manual work to `chore/regenerate-api-models`. `regenerate-api-models.yml` force-pushes that branch and opens or updates the bot PR, so anything you add is lost on the next spec release.
 - When the regen PR needs app-code fixes, **stack** a fix PR on it:
   - Cut the fix branch from `origin/chore/regenerate-api-models` and open it with `--base chore/regenerate-api-models`, so its diff shows only the fixes.
-  - Merge order: squash-merge the regen PR, retarget the fix PR to `develop`, then squash-merge it. The spec update and its fixes land as two consecutive commits.
+  - Link the two into a GitHub stack, regen PR first: `gh stack link --base develop <regen PR> <fix PR>` (needs `gh extension install github/gh-stack`). CI then runs on the fix PR too.
+    - Always pass `--base develop`: it defaults to `main`. Pass PR numbers, not branch names, because branch names also get pushed.
+    - Don't use the extension's `rebase`, `sync`, `submit` or `merge`. We never rebase, and a human merges.
+  - Merging: once the fix PR's checks pass, a human squash-merges the whole stack from the GitHub UI. The regen PR's own checks can stay red, because its fix is in the PR above. The spec update and its fixes land as two consecutive commits.
   - Don't cut the fix branch from `develop` and merge the regen branch into it. That hides the regen PR inside the fix PR.
 - Follow-up work that doesn't depend on the regen PR goes on your own branch off `develop`.
 - The bot PR is opened by the `kluvs-spec-bot` GitHub App, so `pull_request` workflows (unit tests) run on it automatically.
