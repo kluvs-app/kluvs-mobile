@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="notification_channel_name">Book club activity</string>
+    <string name="notification_group_posts">Posts</string>
+    <string name="notification_group_reminders">Reminders</string>
+    <string name="notification_group_club">Club</string>
+
+    <!-- Captions match the switches in the app's notification settings, which has one for both reminders -->
+    <string name="notification_channel_discussion_posts">Discussion posts</string>
+    <string name="notification_channel_discussion_posts_description">When someone posts in a discussion you\'re going to</string>
+    <string name="notification_channel_reminder_24h">24 hours before</string>
+    <string name="notification_channel_reminder_24h_description">A day before discussions you\'re going to</string>
+    <string name="notification_channel_reminder_1h">1 hour before</string>
+    <string name="notification_channel_reminder_1h_description">An hour before discussions you\'re going to</string>
+    <string name="notification_channel_new_discussions">New discussions</string>
+    <string name="notification_channel_new_discussions_description">When one is scheduled in your clubs</string>
+    <string name="notification_channel_new_book">New book</string>
+    <string name="notification_channel_new_book_description">When a club starts reading its next book</string>
+    <string name="notification_channel_new_members">New members</string>
+    <string name="notification_channel_new_members_description">When someone joins a club you run</string>
 </resources>

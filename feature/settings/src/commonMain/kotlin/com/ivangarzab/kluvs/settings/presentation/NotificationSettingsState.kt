@@ -30,18 +30,19 @@ enum class NotificationToggleGroup {
 
 /**
  * The notification toggles, in the order they show. Labels: "Reminders", "New discussions",
- * "New book", "New members".
+ * "New posts", "New book", "New members".
  */
 enum class NotificationToggle(val group: NotificationToggleGroup) {
     REMINDERS(NotificationToggleGroup.DISCUSSIONS),
     NEW_DISCUSSIONS(NotificationToggleGroup.DISCUSSIONS),
+    NEW_POSTS(NotificationToggleGroup.DISCUSSIONS),
     NEW_BOOK(NotificationToggleGroup.CLUBS),
     NEW_MEMBERS(NotificationToggleGroup.CLUBS)
 }
 
 /** Why the Notifications page shows its notice. */
 enum class NotificationNotice {
-    /** Denied, or the channel turned off: only the phone's settings bring them back. */
+    /** Denied, or the app's notifications turned off: only the phone's settings bring them back. */
     BLOCKED,
     /** Never asked yet: "Turn On" asks. */
     NOT_ASKED
@@ -91,6 +92,7 @@ fun notificationSummary(
 fun NotificationPreferences.isEnabled(toggle: NotificationToggle): Boolean = when (toggle) {
     NotificationToggle.REMINDERS -> discussionReminders
     NotificationToggle.NEW_DISCUSSIONS -> newDiscussion
+    NotificationToggle.NEW_POSTS -> newDiscussionPost
     NotificationToggle.NEW_BOOK -> sessionStarted
     NotificationToggle.NEW_MEMBERS -> memberJoined
 }
@@ -100,6 +102,7 @@ fun NotificationPreferences.withToggle(toggle: NotificationToggle, enabled: Bool
     when (toggle) {
         NotificationToggle.REMINDERS -> copy(discussionReminders = enabled)
         NotificationToggle.NEW_DISCUSSIONS -> copy(newDiscussion = enabled)
+        NotificationToggle.NEW_POSTS -> copy(newDiscussionPost = enabled)
         NotificationToggle.NEW_BOOK -> copy(sessionStarted = enabled)
         NotificationToggle.NEW_MEMBERS -> copy(memberJoined = enabled)
     }

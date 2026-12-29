@@ -27,8 +27,10 @@ entry points hand it what the OS reports. Switching providers means replacing th
   `NotificationManagerCompat`, and keeps whether it asked for the permission in `LocalStorage`;
   iOS reads Swift's `PushProviderCallbacks`.
 - **Android only**: `KluvsMessagingService` (FCM entry point, declared in this module's
-  manifest) and `PushNotificationPresenter` (the channel, and notifications that arrive in the
-  foreground).
+  manifest) and `PushNotificationPresenter` (the channels, and notifications that arrive in the
+  foreground). There is one channel per notification `type`, and the type is its ID, in three
+  groups (Posts, Reminders, Club); a channel without a group shows under "Other" in Android's
+  settings. The backend names each message's channel; `new_discussion` is the fallback.
 - **iOS only**: `PushNotificationManagerHelper`, which the Swift `PushNotificationDelegate` calls.
 - `coreNotificationsModule`: Koin wiring. It needs a `HomeNavigation` and the app-wide
   `CoroutineScope`, both bound in `:shared`.

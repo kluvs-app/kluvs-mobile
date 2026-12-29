@@ -554,7 +554,7 @@ class SettingsViewModelTest {
 
         viewModel.loadProfile(userId)
 
-        assertEquals(NotificationSummary.SomeOn(3), viewModel.state.value.notificationSummary)
+        assertEquals(NotificationSummary.SomeOn(4), viewModel.state.value.notificationSummary)
     }
 
     @Test
@@ -582,7 +582,12 @@ class SettingsViewModelTest {
         everySuspend { memberRepository.getMemberByUserId(userId) } returns Result.success(testMember)
         viewModel.loadProfile(userId)
         everySuspend { notificationPreferencesRepository.get(false) } returns Result.success(
-            NotificationPreferences(discussionReminders = false, newDiscussion = false, sessionStarted = false)
+            NotificationPreferences(
+                discussionReminders = false,
+                newDiscussion = false,
+                newDiscussionPost = false,
+                sessionStarted = false
+            )
         )
         everySuspend { authRepository.getLinkedIdentities(false) } returns Result.success(listOf(emailIdentity))
 
