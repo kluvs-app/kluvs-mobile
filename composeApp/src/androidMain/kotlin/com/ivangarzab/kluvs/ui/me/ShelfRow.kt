@@ -30,6 +30,8 @@ import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlacehold
 import com.ivangarzab.kluvs.designsystem.components.progress.OwnProgressRow
 import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
 import com.ivangarzab.kluvs.ui.components.text
+import com.ivangarzab.kluvs.ui.components.toDateText
+import kotlinx.datetime.LocalDate
 
 /**
  * A single "On Your Shelf" row: the active-session book for one of the
@@ -95,7 +97,7 @@ fun ShelfRow(
                 percent = item.ownProgress?.percent,
                 statusLabel = item.ownProgress?.label?.text(),
                 onUpdateProgress = { onUpdateProgress(item.sessionId) },
-                leftLabel = item.nextDiscussionDate?.let { stringResource(R.string.shelf_next_discussion_x, it) }
+                leftLabel = item.nextDiscussionDate?.let { stringResource(R.string.shelf_next_discussion_x, it.toDateText()) }
                     ?: stringResource(R.string.shelf_your_progress)
             )
         }
@@ -116,7 +118,7 @@ private fun Preview_ShelfRow() = KluvsTheme {
             bookPageCount = 328,
             clubId = "c0",
             clubName = "Showcase Kluv",
-            nextDiscussionDate = "December 31, 2026",
+            nextDiscussionDate = LocalDate(2026, 12, 31),
             ownProgress = OwnProgressInfo(
                 progressId = "p0",
                 type = ProgressType.PAGE,

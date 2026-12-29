@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.ui.clubs
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -26,7 +28,10 @@ import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsDatePicker
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsTimePicker
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.ui.components.toDateText
+import com.ivangarzab.kluvs.ui.components.toTimeText
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 
 /**
  * Bottom sheet for creating or editing a discussion. Used for both create (empty fields) and edit
@@ -60,10 +65,8 @@ fun DiscussionBottomSheet(
     var selectedHour by remember { mutableStateOf(initialDate?.hour ?: 19) }
     var selectedMinute by remember { mutableStateOf(initialDate?.minute ?: 0) }
 
-    val dateDisplayText = selectedDateMillis?.let { formatDateMillis(it) } ?: ""
-    val timeDisplayText = selectedDateMillis?.let {
-        "${selectedHour.toString().padStart(2, '0')}:${selectedMinute.toString().padStart(2, '0')}"
-    } ?: ""
+    val dateDisplayText = selectedDateMillis?.let { dateMillisToLocalDate(it).toDateText() } ?: ""
+    val timeDisplayText = selectedDateMillis?.let { LocalTime(selectedHour, selectedMinute).toTimeText() } ?: ""
 
     val canSave = title.isNotBlank() && selectedDateMillis != null
     val hasChanges = title.trim() != initialTitle ||
@@ -137,6 +140,7 @@ fun DiscussionBottomSheet(
         KluvsTimePicker(
             initialHour = selectedHour,
             initialMinute = selectedMinute,
+            is24Hour = DateFormat.is24HourFormat(LocalContext.current),
             onConfirm = { hour, minute ->
                 selectedHour = hour
                 selectedMinute = minute

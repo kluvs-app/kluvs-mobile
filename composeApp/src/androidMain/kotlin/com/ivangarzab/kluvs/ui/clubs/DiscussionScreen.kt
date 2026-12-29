@@ -84,6 +84,7 @@ import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.push.rememberNotificationPermissionRequest
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.toDateTimeText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.ExperimentalTime
@@ -324,9 +325,9 @@ private fun DiscussionHeader(header: DiscussionHeaderInfo) {
             color = KluvsTheme.colors.content
         )
         if (header.isPast) {
-            HeaderRow(icon = IconType.Check, text = stringResource(R.string.discussion_held_on_x, header.formattedDate))
+            HeaderRow(icon = IconType.Check, text = stringResource(R.string.discussion_held_on_x, header.date.toDateTimeText()))
         } else {
-            HeaderRow(icon = IconType.Schedule, text = header.formattedDate)
+            HeaderRow(icon = IconType.Schedule, text = header.date.toDateTimeText())
         }
         header.location?.let { HeaderRow(icon = IconType.Location, text = it) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -621,8 +622,7 @@ fun Preview_DiscussionScreen() = KluvsTheme {
                 header = DiscussionHeaderInfo(
                     discussionId = "d1",
                     title = "Part One: Arrakis",
-                    formattedDate = "March 1, 2099 at 7:00 PM",
-                    rawDate = LocalDateTime(2099, 3, 1, 19, 0),
+                    date = LocalDateTime(2099, 3, 1, 19, 0),
                     location = "Library",
                     bookTitle = "Dune",
                     isPast = false

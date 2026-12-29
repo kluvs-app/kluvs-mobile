@@ -10,7 +10,6 @@ kotlin {
             implementation(project(":core:data"))
             api(libs.androidx.lifecycle.viewmodel)
             implementation(libs.kotlinx.coroutines.core)
-            implementation(libs.kotlinx.datetime)
 
             api(libs.koin)
             implementation(libs.bark)

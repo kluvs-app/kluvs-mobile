@@ -151,6 +151,7 @@
     <string name="book_no_description">No description available.</string>
     <string name="book_details">Details</string>
     <string name="book_field_published">Published</string>
+    <string name="book_year_bce_x">%s BCE</string>
     <string name="book_field_pages">Pages</string>
     <string name="book_field_publisher">Publisher</string>
     <string name="book_field_isbn">ISBN</string>
@@ -335,6 +336,9 @@
     <string name="age_minutes_x">%dm</string>
     <string name="age_hours_x">%dh</string>
     <string name="age_yesterday">Yesterday</string>
+
+    <!-- Dates: a date, then a time -->
+    <string name="date_at_time_x">%1$s at %2$s</string>
 
     <!-- Reading progress -->
     <string name="progress_finished">Finished</string>

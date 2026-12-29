@@ -45,6 +45,7 @@ import com.ivangarzab.kluvs.designsystem.components.EmptyState
 import com.ivangarzab.kluvs.designsystem.components.illustrations.IllustrationType
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
+import com.ivangarzab.kluvs.ui.components.toDateTimeText
 import kotlinx.datetime.LocalDateTime
 
 @Composable
@@ -278,7 +279,7 @@ private fun DiscussionTimelineItem(
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = discussion.date,
+                    text = discussion.date.toDateTimeText(),
                     color = secondaryTextColor,
                     style = KluvsTheme.typography.body.medium
                 )
@@ -307,19 +308,18 @@ fun Preview_ActiveSessionTab() = KluvsTheme {
             .padding(horizontal = 16.dp, vertical = 8.dp),
         sessionDetails = ActiveSessionDetails(
             sessionId = "0",
-            book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = null),
+            book = BookInfo(title = "1984", author = "George Orwell", year = 1948, pageCount = null),
             bookId = "b0",
             participants = listOf(
                 SessionParticipantInfo(memberId = "0", isReading = true),
                 SessionParticipantInfo(memberId = "1", isReading = false)
             ),
-            dueDate = "January 1st, 2030",
-            rawDueDate = null,
+            dueDate = LocalDateTime(2030, 1, 1, 23, 59),
             discussions = listOf(
-                DiscussionTimelineItemInfo(id = "0", title = "Discussion #1", location = "Coffee Shop", date = "Jan 15, 2025 at 7:00 PM", isPast = true, isNext = false, rawDate = LocalDateTime(2025, 1, 15, 19, 0)),
-                DiscussionTimelineItemInfo(id = "1", title = "Discussion #2", location = "Library", date = "Jan 29, 2025 at 7:00 PM", isPast = true, isNext = false, rawDate = LocalDateTime(2025, 1, 29, 19, 0)),
-                DiscussionTimelineItemInfo(id = "2", title = "Discussion #3", location = "Book Store", date = "Feb 12, 2025 at 7:00 PM", isPast = false, isNext = true, rawDate = LocalDateTime(2025, 2, 12, 19, 0)),
-                DiscussionTimelineItemInfo(id = "3", title = "Discussion #4", location = "Community Center", date = "Feb 26, 2025 at 7:00 PM", isPast = false, isNext = false, rawDate = LocalDateTime(2025, 2, 26, 19, 0)),
+                DiscussionTimelineItemInfo(id = "0", title = "Discussion #1", location = "Coffee Shop", isPast = true, isNext = false, date = LocalDateTime(2025, 1, 15, 19, 0)),
+                DiscussionTimelineItemInfo(id = "1", title = "Discussion #2", location = "Library", isPast = true, isNext = false, date = LocalDateTime(2025, 1, 29, 19, 0)),
+                DiscussionTimelineItemInfo(id = "2", title = "Discussion #3", location = "Book Store", isPast = false, isNext = true, date = LocalDateTime(2025, 2, 12, 19, 0)),
+                DiscussionTimelineItemInfo(id = "3", title = "Discussion #4", location = "Community Center", isPast = false, isNext = false, date = LocalDateTime(2025, 2, 26, 19, 0)),
             )
         ),
         userRole = Role.OWNER
@@ -375,10 +375,9 @@ fun Preview_ActiveSessionTab_NoDiscussions_Member() = KluvsTheme {
 
 private fun previewSessionWithoutDiscussions() = ActiveSessionDetails(
     sessionId = "0",
-    book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = null),
+    book = BookInfo(title = "1984", author = "George Orwell", year = 1948, pageCount = null),
     bookId = "b0",
     participants = emptyList(),
-    dueDate = "January 1st, 2030",
-    rawDueDate = null,
+    dueDate = LocalDateTime(2030, 1, 1, 23, 59),
     discussions = emptyList(),
 )

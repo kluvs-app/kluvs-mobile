@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.join.presentation
 
 import com.ivangarzab.kluvs.model.InvitePreview
+import kotlinx.datetime.LocalDateTime
 
 /**
  * UI state for the Join screen (design-system/docs/screens/join.md).
@@ -96,13 +97,10 @@ sealed class InvitationStatus {
 
 /**
  * The next-discussion line of the Now reading card. Each platform words it: "Today at {time}",
- * "Tomorrow at {time}", or [dateTime] with "in N days" under it.
+ * "Tomorrow at {time}", or the full date and time with "in N days" under it.
  */
 data class NextDiscussionInfo(
     /** Calendar days from today: 0 is today, 1 is tomorrow. Never negative. */
     val daysAway: Int,
-    /** "7:00 PM". */
-    val time: String,
-    /** "December 10, 2026 at 7:00 PM". */
-    val dateTime: String
+    val date: LocalDateTime
 )

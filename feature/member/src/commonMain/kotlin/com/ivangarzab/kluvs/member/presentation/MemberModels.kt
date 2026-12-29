@@ -4,8 +4,7 @@ import com.ivangarzab.kluvs.model.ClubReading
 import com.ivangarzab.kluvs.model.Member
 import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
 import com.ivangarzab.kluvs.presentation.progress.toOwnProgressInfo
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
+import kotlinx.datetime.LocalDate
 
 /**
  * UI model for current user's profile displayed in MeScreen header.
@@ -14,7 +13,8 @@ data class UserProfile(
     val memberId: String,
     val name: String,
     val handle: String?,
-    val joinDate: String,
+    /** The year the member joined. */
+    val joinYear: Int?,
     val avatarUrl: String?
 )
 
@@ -43,7 +43,7 @@ data class ShelfItem(
     val bookPageCount: Int?,
     val clubId: String,
     val clubName: String,
-    val nextDiscussionDate: String?,
+    val nextDiscussionDate: LocalDate?,
     val ownProgress: OwnProgressInfo?
 )
 
@@ -59,11 +59,11 @@ data class UpNextItem(
     val title: String,
     val clubName: String,
     val location: String?,
-    val date: String
+    val date: LocalDate
 )
 
 /**
- * Builds the Me screen header's [UserProfile]. Members with no join date show "2025".
+ * Builds the Me screen header's [UserProfile].
  *
  * @param avatarUrl Resolves the member's stored avatar path into a loadable URL
  */
@@ -71,7 +71,7 @@ fun Member.toUserProfile(avatarUrl: (String?) -> String?): UserProfile = UserPro
     memberId = id,
     name = name,
     handle = handle,
-    joinDate = createdAt?.toDisplayText(DateTimeFormat.YEAR_ONLY) ?: "2025",
+    joinYear = createdAt?.year,
     avatarUrl = avatarUrl(avatarPath)
 )
 
@@ -91,7 +91,7 @@ fun ClubReading.toShelfItem(): ShelfItem = ShelfItem(
     bookPageCount = session.book.pageCount,
     clubId = club.id,
     clubName = club.name,
-    nextDiscussionDate = nextDiscussion?.date?.toDisplayText(DateTimeFormat.DATE_ONLY),
+    nextDiscussionDate = nextDiscussion?.date?.date,
     ownProgress = ownProgress?.toOwnProgressInfo(session.book.pageCount)
 )
 
@@ -103,6 +103,6 @@ fun ClubReading.toUpNextItem(): UpNextItem? = nextDiscussion?.let { discussion -
         title = discussion.title,
         clubName = club.name,
         location = discussion.location,
-        date = discussion.date.toDisplayText(DateTimeFormat.DATE_ONLY)
+        date = discussion.date.date
     )
 }

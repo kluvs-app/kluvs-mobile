@@ -39,9 +39,7 @@ import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
 import com.ivangarzab.kluvs.presentation.text.TextKey
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -714,8 +712,7 @@ class DiscussionDetailsViewModel(
         return DiscussionHeaderInfo(
             discussionId = id,
             title = title,
-            formattedDate = date.toDisplayText(DateTimeFormat.FULL),
-            rawDate = date,
+            date = date,
             location = location?.takeIf { it.isNotBlank() },
             bookTitle = bookTitle,
             isPast = date < now

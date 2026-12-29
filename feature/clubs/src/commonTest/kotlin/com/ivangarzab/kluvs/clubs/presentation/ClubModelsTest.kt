@@ -53,7 +53,7 @@ class ClubModelsTest {
     // toClubDetails
 
     @Test
-    fun `toClubDetails builds the overview with the current book and formatted next discussion`() {
+    fun `toClubDetails builds the overview with the current book and next discussion`() {
         val next = discussion("d1", LocalDateTime(2099, 12, 31, 19, 0), location = "Library")
         val club = Club(
             id = "club-1",
@@ -68,13 +68,13 @@ class ClubModelsTest {
         assertEquals("club-1", details.clubId)
         assertEquals("Test Club", details.clubName)
         assertEquals(2, details.memberCount)
-        assertEquals("2020", details.foundedYear)
+        assertEquals(2020, details.foundedYear)
         assertEquals("The Hobbit", details.currentBook?.title)
-        assertEquals("1937", details.currentBook?.year)
+        assertEquals(1937, details.currentBook?.year)
         assertEquals(310, details.currentBook?.pageCount)
         assertEquals("Discussion d1", details.nextDiscussion?.title)
         assertEquals("Library", details.nextDiscussion?.location)
-        assertEquals("December 31, 2099 at 7:00 PM", details.nextDiscussion?.formattedDate)
+        assertEquals(LocalDateTime(2099, 12, 31, 19, 0), details.nextDiscussion?.date)
     }
 
     @Test
@@ -101,7 +101,7 @@ class ClubModelsTest {
     // toActiveSessionDetails
 
     @Test
-    fun `toActiveSessionDetails formats the book and due date and lists participants`() {
+    fun `toActiveSessionDetails has the book and due date and lists participants`() {
         val timeline = SessionTimeline(
             session = session(dueDate = LocalDateTime(2026, 3, 15, 0, 0)).copy(
                 members = listOf(SessionMember(memberId = "m1", isReading = true))
@@ -114,9 +114,8 @@ class ClubModelsTest {
         assertEquals("session-1", details.sessionId)
         assertEquals("book-1", details.bookId)
         assertEquals("The Hobbit", details.book.title)
-        assertEquals("1937", details.book.year)
-        assertEquals("March 15, 2026", details.dueDate)
-        assertEquals(LocalDateTime(2026, 3, 15, 0, 0), details.rawDueDate)
+        assertEquals(1937, details.book.year)
+        assertEquals(LocalDateTime(2026, 3, 15, 0, 0), details.dueDate)
         assertEquals(listOf(SessionParticipantInfo(memberId = "m1", isReading = true)), details.participants)
     }
 
@@ -125,7 +124,6 @@ class ClubModelsTest {
         val details = SessionTimeline(session(dueDate = null), nextDiscussionId = null).toActiveSessionDetails()
 
         assertNull(details.dueDate)
-        assertNull(details.rawDueDate)
     }
 
     @Test
@@ -142,8 +140,7 @@ class ClubModelsTest {
         assertEquals(listOf(false, true, false), timeline.map { it.isNext })
         assertEquals("Cafe", timeline[0].location)
         assertNull(timeline[1].location)
-        assertEquals("June 1, 2099 at 7:00 PM", timeline[1].date)
-        assertEquals(LocalDateTime(2099, 6, 1, 19, 0), timeline[1].rawDate)
+        assertEquals(LocalDateTime(2099, 6, 1, 19, 0), timeline[1].date)
     }
 
     @Test

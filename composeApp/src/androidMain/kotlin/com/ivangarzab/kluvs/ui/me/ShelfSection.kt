@@ -22,6 +22,7 @@ import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
+import kotlinx.datetime.LocalDate
 
 /**
  * "On Your Shelf" section on the Me screen: eyebrow header + book count caption,
@@ -81,7 +82,7 @@ private fun Preview_ShelfSection() = KluvsTheme {
                 bookPageCount = 328,
                 clubId = "c0",
                 clubName = "Showcase Kluv",
-                nextDiscussionDate = "December 31, 2026",
+                nextDiscussionDate = LocalDate(2026, 12, 31),
                 ownProgress = OwnProgressInfo(
                     progressId = "p0",
                     type = ProgressType.PAGE,

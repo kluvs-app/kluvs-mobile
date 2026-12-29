@@ -18,6 +18,8 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.designsystem.theme.feature
 import com.ivangarzab.kluvs.member.presentation.UpNextItem
+import com.ivangarzab.kluvs.ui.components.toDateText
+import kotlinx.datetime.LocalDate
 
 /**
  * "Up Next" section: the nearest upcoming discussion across all of the
@@ -46,7 +48,7 @@ fun UpNextSection(
                 style = KluvsTheme.typography.eyebrow
             )
             Text(
-                text = upNext.date,
+                text = upNext.date.toDateText(),
                 color = KluvsTheme.colors.accent,
                 style = KluvsTheme.typography.caption
             )
@@ -77,7 +79,7 @@ private fun Preview_UpNextSection() = KluvsTheme {
             title = "End-of-Year Check-in",
             clubName = "Showcase Kluv",
             location = "Online",
-            date = "December 31, 2026"
+            date = LocalDate(2026, 12, 31)
         )
     )
 }

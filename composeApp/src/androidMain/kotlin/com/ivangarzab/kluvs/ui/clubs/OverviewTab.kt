@@ -53,6 +53,7 @@ import com.ivangarzab.kluvs.designsystem.components.NoTabData
 import com.ivangarzab.kluvs.designsystem.components.progress.OwnProgressRow
 import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
 import com.ivangarzab.kluvs.ui.components.text
+import com.ivangarzab.kluvs.ui.components.toDateTimeText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -327,7 +328,7 @@ private fun UpNextTeaser(
             )
         }
         Text(
-            text = discussion.date,
+            text = discussion.date.toDateTimeText(),
             style = KluvsTheme.typography.caption,
             color = KluvsTheme.colors.accent
         )
@@ -346,25 +347,24 @@ fun Preview_OverviewTab() = KluvsTheme {
             clubId = "club1",
             clubName = "Test Club Name",
             memberCount = 6,
-            foundedYear = "2026",
+            foundedYear = 2026,
             currentBook = BookInfo(
                 title = "1984",
                 author = "George Orwell",
-                year = "1948",
+                year = 1948,
                 pageCount = 169
             ),
             nextDiscussion = DiscussionInfo(
                 title = "Discussion #1",
                 location = "Discord",
-                formattedDate = "Tomorrow at 7:00 PM"
+                date = LocalDateTime(2026, 11, 3, 19, 0)
             )
         ),
         sessionDetails = ActiveSessionDetails(
             sessionId = "s0",
-            book = BookInfo(title = "1984", author = "George Orwell", year = "1948", pageCount = 169),
+            book = BookInfo(title = "1984", author = "George Orwell", year = 1948, pageCount = 169),
             bookId = "b0",
-            dueDate = "January 1st, 2030",
-            rawDueDate = null,
+            dueDate = LocalDateTime(2030, 1, 1, 23, 59),
             participants = listOf(
                 SessionParticipantInfo(memberId = "0", isReading = true),
                 SessionParticipantInfo(memberId = "1", isReading = false)
@@ -374,8 +374,7 @@ fun Preview_OverviewTab() = KluvsTheme {
                     id = "0",
                     title = "Chapters 10-19",
                     location = "Discord voice",
-                    date = "Nov 3",
-                    rawDate = LocalDateTime(2026, 11, 3, 19, 0),
+                    date = LocalDateTime(2026, 11, 3, 19, 0),
                     isPast = false,
                     isNext = true
                 )
@@ -425,7 +424,7 @@ private fun previewClubWithoutSession() = ClubDetails(
     clubId = "club1",
     clubName = "Test Club Name",
     memberCount = 6,
-    foundedYear = "2026",
+    foundedYear = 2026,
     currentBook = null,
     nextDiscussion = null,
 )
