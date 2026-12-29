@@ -84,6 +84,7 @@ import com.ivangarzab.kluvs.model.BoardPostKind
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.push.rememberNotificationPermissionRequest
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import com.ivangarzab.kluvs.ui.components.toDateTimeText
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
@@ -213,7 +214,7 @@ fun DiscussionScreenContent(
         val error = state.error
         when {
             error != null -> ErrorScreen(
-                message = error.message,
+                message = error.message.resolve(),
                 isNoConnection = error.isNoConnection,
                 onRetry = onRefresh
             )
@@ -424,7 +425,7 @@ private fun LazyListScope.boardItems(
         state.isLoadingBoard -> item(key = "board-loading") { BoardSpinner() }
         boardError != null -> item(key = "board-error") {
             ErrorScreen(
-                message = boardError.message,
+                message = boardError.message.resolve(),
                 isNoConnection = boardError.isNoConnection,
                 isInline = true,
                 onRetry = onRetryBoard,

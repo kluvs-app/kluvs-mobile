@@ -21,7 +21,7 @@ use `kotlinx-datetime`.
 | `ReadingProgress`, `ReadingLog` | Reading progress and history |
 | `DiscussionNote`, `AttendanceRoster`, `AttendanceStatus` | Discussion notes and attendance |
 | `ClubPreview` | Invite-link preview of a club |
-| `AppError`, `UserFacingException` | Error vocabulary shown to the UI |
+| `AppError`, `ClubError`, `AccountError` | What went wrong: a failed request, or an action the app itself refused. No display text |
 
 ## Dependencies
 

@@ -18,6 +18,7 @@ import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.settings.presentation.PasswordForm
 import com.ivangarzab.kluvs.ui.auth.ErrorBanner
+import com.ivangarzab.kluvs.ui.components.resolve
 import com.ivangarzab.kluvs.ui.extensions.toLocalizedMessage
 
 /**
@@ -52,7 +53,7 @@ fun PasswordSheet(
             label = stringResource(R.string.new_password),
             value = form.newPassword,
             onValueChange = onNewPasswordFieldChange,
-            error = form.newPasswordError,
+            error = form.newPasswordError?.resolve(),
             helperText = if (form.newPasswordError == null) {
                 stringResource(R.string.min_eight_characters)
             } else {
@@ -71,7 +72,7 @@ fun PasswordSheet(
             label = stringResource(R.string.confirm_new_password),
             value = form.confirmPassword,
             onValueChange = onConfirmPasswordFieldChange,
-            error = form.confirmPasswordError,
+            error = form.confirmPasswordError?.resolve(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
                 imeAction = ImeAction.Go

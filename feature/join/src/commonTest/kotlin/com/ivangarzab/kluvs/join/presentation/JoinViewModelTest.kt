@@ -248,7 +248,7 @@ class JoinViewModelTest {
         typeCode(viewModel, "hello there")
 
         val state = viewModel.state.value
-        assertEquals(JoinViewModel.NOT_A_CODE, state.codeError)
+        assertEquals(UiText.Res(TextKey.InvalidInviteCode), state.codeError)
         assertEquals(InvitationStatus.Idle, state.invitation)
         verifySuspend(VerifyMode.not) { joinRepository.previewInvite(any()) }
     }
@@ -308,7 +308,7 @@ class JoinViewModelTest {
         advanceUntilIdle()
 
         assertEquals(InvitationStatus.Idle, viewModel.state.value.invitation)
-        assertEquals(JoinViewModel.NOT_A_CODE, viewModel.state.value.codeError)
+        assertEquals(UiText.Res(TextKey.InvalidInviteCode), viewModel.state.value.codeError)
     }
 
     // Opened from a link
@@ -503,7 +503,7 @@ class JoinViewModelTest {
 
         viewModel.onJoinClicked()
 
-        assertEquals(listOf<ScreenEffect>(ScreenEffect.ShowSnackbar.error("You're already in Sci-Fi Club.")), effects)
+        assertEquals(listOf<ScreenEffect>(ScreenEffect.ShowSnackbar.error(TextKey.AlreadyInClub("Sci-Fi Club"))), effects)
         assertFalse(viewModel.state.value.isJoining)
         assertTrue(viewModel.state.value.canJoin)
         assertTrue(commands.isEmpty())
@@ -520,7 +520,7 @@ class JoinViewModelTest {
 
         val snackbar = assertIs<ScreenEffect.ShowSnackbar>(effects.single())
         assertEquals(SnackbarTone.DANGER, snackbar.tone)
-        assertEquals(UiText.Raw("Check your connection and try again."), snackbar.message)
+        assertEquals(UiText.Res(TextKey.NoConnection), snackbar.message)
     }
 
     @Test

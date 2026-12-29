@@ -43,7 +43,7 @@ class JoinRemoteDataSourceImpl(
         return try {
             val response = joinService.preview(token)
             if (!response.valid) {
-                throw AppError.NotFound("Invalid or expired invite")
+                throw AppError.NotFound()
             }
             val preview = response.club.toInvitePreview()
             Bark.d("Previewed invite for club: ${preview.name}")

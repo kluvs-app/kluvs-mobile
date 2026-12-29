@@ -40,6 +40,7 @@ import com.ivangarzab.kluvs.settings.presentation.visibleNotificationToggles
 import com.ivangarzab.kluvs.settings.presentation.withToggle
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -99,7 +100,7 @@ fun NotificationSettingsScreenContent(
 
             if (preferences == null) {
                 state.error?.let {
-                    Text(text = it, style = KluvsTheme.typography.caption, color = KluvsTheme.colors.danger)
+                    Text(text = it.resolve(), style = KluvsTheme.typography.caption, color = KluvsTheme.colors.danger)
                 }
                 return@Column
             }

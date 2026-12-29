@@ -2,11 +2,12 @@ package com.ivangarzab.kluvs.settings.presentation
 
 import com.ivangarzab.kluvs.model.NotificationPermission
 import com.ivangarzab.kluvs.model.NotificationPreferences
+import com.ivangarzab.kluvs.presentation.text.UiText
 
 /** State of the Notifications page of Settings. */
 data class NotificationSettingsState(
     val isLoading: Boolean = true,
-    val error: String? = null,
+    val error: UiText? = null,
     /** Null until loaded. */
     val preferences: NotificationPreferences? = null,
     /** The system permission; null until read. */

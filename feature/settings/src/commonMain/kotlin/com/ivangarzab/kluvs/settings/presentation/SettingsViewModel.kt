@@ -14,6 +14,7 @@ import com.ivangarzab.kluvs.notifications.domain.UnregisterPushTokenUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import com.ivangarzab.kluvs.settings.domain.GetAccountEmailUseCase
 import com.ivangarzab.kluvs.settings.domain.GetSignInMethodsUseCase
@@ -145,7 +146,7 @@ class SettingsViewModel(
         val handleError = if (HANDLE_CHARSET_REGEX.matches(lowered)) {
             null
         } else {
-            "Handles can only contain lowercase letters, numbers, and hyphens"
+            UiText.Res(TextKey.HandleInvalidCharacters)
         }
         updateForm { it.copy(handle = lowered, handleError = handleError) }
     }
@@ -187,7 +188,7 @@ class SettingsViewModel(
             if (memberId == null) {
                 Bark.e("No member ID available to update avatar. Please retry.", null)
                 updateState { it.copy(isUploadingAvatar = false) }
-                send(ScreenEffect.ShowSnackbar.error("No member ID available"))
+                send(ScreenEffect.ShowSnackbar.error(TextKey.UnknownError))
                 return@launch
             }
 
@@ -210,7 +211,7 @@ class SettingsViewModel(
     /** Surfaces a failure that happened while reading/compressing a picked image, before upload was even attempted. */
     fun onAvatarPickFailed(reason: String?) {
         Bark.e("Failed to read picked avatar image. ${reason.orEmpty()}", null)
-        send(ScreenEffect.ShowSnackbar.error("Failed to read selected image"))
+        send(ScreenEffect.ShowSnackbar.error(TextKey.ImageReadFailed))
     }
 
     /** Signs out. AppCoordinator follows the auth state and goes to the auth flow. */

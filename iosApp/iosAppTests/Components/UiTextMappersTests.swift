@@ -27,6 +27,36 @@ final class UiTextMappersTests: XCTestCase {
         Shared.TextKey.DiscussionCreated.shared,
         Shared.TextKey.DiscussionUpdated.shared,
         Shared.TextKey.DiscussionDeleted.shared,
+        Shared.TextKey.NoConnection.shared,
+        Shared.TextKey.Timeout.shared,
+        Shared.TextKey.SessionExpired.shared,
+        Shared.TextKey.NotAllowed.shared,
+        Shared.TextKey.NotFound.shared,
+        Shared.TextKey.InvalidRequest.shared,
+        Shared.TextKey.AlreadyExists.shared,
+        Shared.TextKey.ServerError.shared,
+        Shared.TextKey.UnknownError.shared,
+        Shared.TextKey.MultipleErrors.shared,
+        Shared.TextKey.CannotChangeOwnRole.shared,
+        Shared.TextKey.CannotAssignOwner.shared,
+        Shared.TextKey.AlreadyOwner.shared,
+        Shared.TextKey.CannotRemoveSelf.shared,
+        Shared.TextKey.InvalidPost.shared,
+        Shared.TextKey.InviteRotationFailed.shared,
+        Shared.TextKey.NameBlank.shared,
+        Shared.TextKey.HandleBlank.shared,
+        Shared.TextKey.HandleInvalid.shared,
+        Shared.TextKey.LastSignInMethod.shared,
+        Shared.TextKey.HandleInvalidCharacters.shared,
+        Shared.TextKey.AppleLinkFailed.shared,
+        Shared.TextKey.ImageReadFailed.shared,
+        Shared.TextKey.InvalidInviteCode.shared,
+        Shared.TextKey.AlreadyInClub(clubName: "Trifecta"),
+        Shared.TextKey.EmailRequired.shared,
+        Shared.TextKey.EmailInvalid.shared,
+        Shared.TextKey.PasswordRequired.shared,
+        Shared.TextKey.PasswordTooShort(minLength: 8),
+        Shared.TextKey.PasswordsDoNotMatch.shared,
         Shared.TextKey.AuthInvalidCredentials.shared,
         Shared.TextKey.AuthEmailNotConfirmed.shared,
         Shared.TextKey.AuthNoConnection.shared,
@@ -53,6 +83,10 @@ final class UiTextMappersTests: XCTestCase {
 
     func testValuesAreFilledIn() {
         XCTAssertEqual(Shared.TextKey.WelcomeToClub(clubName: "Trifecta").resolve(), "Welcome to Trifecta")
+        XCTAssertEqual(
+            Shared.TextKey.PasswordTooShort(minLength: 8).resolve(),
+            "Password must be at least 8 characters"
+        )
     }
 
     func testCountsPickTheirPluralForm() {

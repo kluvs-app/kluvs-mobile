@@ -1,6 +1,8 @@
 package com.ivangarzab.kluvs.member.presentation
 
 import com.ivangarzab.kluvs.presentation.progress.ProgressLabel
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import kotlinx.coroutines.CompletableDeferred
 import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -197,7 +199,7 @@ class MeViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong. Please try again.", state.error?.message)
+        assertEquals(UiText.Res(TextKey.UnknownError), state.error?.message)
         assertNull(state.profile)
         assertNull(state.statistics)
         assertTrue(state.shelf.isEmpty())
@@ -355,7 +357,7 @@ class MeViewModelTest {
 
         // Load data with error
         viewModel.loadUserData(userId)
-        assertEquals("Something went wrong. Please try again.", viewModel.state.value.error?.message)
+        assertEquals(UiText.Res(TextKey.UnknownError), viewModel.state.value.error?.message)
 
         // Given - Now succeed
         val member = Member(
@@ -537,7 +539,7 @@ class MeViewModelTest {
         viewModel.onOpenModal(MeSheet.ReadingLog)
 
         // Then
-        assertEquals(ScreenEffect.ShowSnackbar.error("That took too long. Please try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.Timeout), effects.single())
     }
 
     // -------------------------------------------------------------------------

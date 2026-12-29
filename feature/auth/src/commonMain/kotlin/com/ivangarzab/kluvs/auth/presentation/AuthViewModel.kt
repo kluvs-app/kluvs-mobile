@@ -76,7 +76,7 @@ class AuthViewModel(
     fun validateAndSignIn() {
         val errors = validateCredentials(email = currentState.emailField, password = currentState.passwordField)
         if (errors.hasErrors) {
-            updateState { it.copy(emailError = errors.email, passwordError = errors.password) }
+            updateState { it.copy(emailError = errors.email?.toUiText(), passwordError = errors.password?.toUiText()) }
             return  // Don't proceed with API call
         }
 
@@ -92,9 +92,9 @@ class AuthViewModel(
         if (errors.hasErrors) {
             updateState {
                 it.copy(
-                    emailError = errors.email,
-                    passwordError = errors.password,
-                    confirmPasswordError = errors.confirmPassword
+                    emailError = errors.email?.toUiText(),
+                    passwordError = errors.password?.toUiText(),
+                    confirmPasswordError = errors.confirmPassword?.toUiText()
                 )
             }
             return  // Don't proceed with API call

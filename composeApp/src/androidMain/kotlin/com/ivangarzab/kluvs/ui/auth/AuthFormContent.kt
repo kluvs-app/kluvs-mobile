@@ -40,6 +40,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.PrimaryButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.SocialButton
 import com.ivangarzab.kluvs.designsystem.components.buttons.TextButton
 import com.ivangarzab.kluvs.ui.components.TextDivider
+import com.ivangarzab.kluvs.ui.components.resolve
 
 @Composable
 fun AuthFormContent(
@@ -111,7 +112,7 @@ fun AuthFormContent(
                 label = stringResource(R.string.email),
                 value = state.emailField,
                 onValueChange = onEmailFieldChange,
-                error = state.emailError,
+                error = state.emailError?.resolve(),
                 helperText = if (state.emailError == null) {
                     stringResource(R.string.enter_valid_email_address)
                 } else {
@@ -130,7 +131,7 @@ fun AuthFormContent(
                 label = stringResource(R.string.password),
                 value = state.passwordField,
                 onValueChange = onPasswordFieldChange,
-                error = state.passwordError,
+                error = state.passwordError?.resolve(),
                 helperText = if (state.passwordError == null) {
                     stringResource(R.string.min_eight_characters)
                 } else {
@@ -157,7 +158,7 @@ fun AuthFormContent(
                     label = stringResource(R.string.confirm_password),
                     value = state.confirmPasswordField,
                     onValueChange = onConfirmPasswordFieldChange,
-                    error = state.confirmPasswordError,
+                    error = state.confirmPasswordError?.resolve(),
                     helperText = if (state.confirmPasswordError == null) {
                         stringResource(R.string.match_password_above)
                     } else {

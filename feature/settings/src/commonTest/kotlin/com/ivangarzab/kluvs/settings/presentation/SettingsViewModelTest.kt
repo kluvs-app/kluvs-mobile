@@ -30,6 +30,7 @@ import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.settings.domain.GetAccountEmailUseCase
 import com.ivangarzab.kluvs.settings.domain.GetSignInMethodsUseCase
 import com.ivangarzab.kluvs.settings.domain.ManagesAnyClubUseCase
@@ -185,7 +186,7 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isLoading)
-        assertEquals("Something went wrong on our end. Please try again.", state.error)
+        assertEquals(UiText.Res(TextKey.ServerError), state.error)
         assertNull(state.profile)
     }
 
@@ -388,7 +389,7 @@ class SettingsViewModelTest {
         val state = viewModel.state.value.editProfile
         assertFalse(state.isSaving)
         assertTrue(effects.isEmpty())
-        assertEquals("That handle is already taken", state.saveError)
+        assertEquals(UiText.Raw("That handle is already taken"), state.saveError)
         assertEquals(SettingsSheet.EditProfile, viewModel.activeModal.value, "A failed save leaves the sheet open")
     }
 
@@ -486,7 +487,7 @@ class SettingsViewModelTest {
         // Then
         val state = viewModel.state.value
         assertFalse(state.isUploadingAvatar)
-        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.NoConnection), effects.single())
     }
 
     // ========================================

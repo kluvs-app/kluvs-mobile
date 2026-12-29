@@ -2,7 +2,7 @@ package com.ivangarzab.kluvs.settings.domain
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
-import com.ivangarzab.kluvs.model.UserFacingException
+import com.ivangarzab.kluvs.model.AccountError
 
 /**
  * UseCase that validates and persists profile edits (name and handle) from SettingsScreen.
@@ -24,24 +24,20 @@ class UpdateUserProfileUseCase(
      * @param memberId The member's ID
      * @param name The new display name
      * @param handle The new handle (without "@" prefix)
-     * @return Result.success(Unit) on success, or Result.failure with a descriptive error
+     * @return Result.success(Unit) on success, or Result.failure with the [AccountError] or the update's own error
      */
     suspend operator fun invoke(memberId: String, name: String, handle: String): Result<Unit> {
         if (name.isBlank()) {
             Bark.w("Update rejected: name is blank")
-            return Result.failure(UserFacingException("Name must not be blank"))
+            return Result.failure(AccountError.NameBlank)
         }
         if (handle.isBlank()) {
             Bark.w("Update rejected: handle is blank")
-            return Result.failure(UserFacingException("Handle must not be blank"))
+            return Result.failure(AccountError.HandleBlank)
         }
         if (handle.length !in 2..30 || !HANDLE_REGEX.matches(handle)) {
             Bark.w("Update rejected: handle has invalid format ($handle)")
-            return Result.failure(
-                UserFacingException(
-                    "Handle must be 2–30 characters: lowercase letters, numbers, and hyphens only"
-                )
-            )
+            return Result.failure(AccountError.HandleInvalid)
         }
 
         // Stored bare, without "@" — matches the backend's convention (see seed.sql) and every

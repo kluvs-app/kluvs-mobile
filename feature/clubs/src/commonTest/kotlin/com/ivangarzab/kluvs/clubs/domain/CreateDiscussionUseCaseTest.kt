@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.clubs.domain
 
 import com.ivangarzab.kluvs.data.repositories.DiscussionRepository
+import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Discussion
 import com.ivangarzab.kluvs.model.Role
 import dev.mokkery.answering.returns
@@ -56,11 +57,11 @@ class CreateDiscussionUseCaseTest {
     }
 
     @Test
-    fun `invoke fails with UnauthorizedException when user is MEMBER`() = runTest {
+    fun `invoke fails with Forbidden when user is MEMBER`() = runTest {
         val result = useCase(params, Role.MEMBER)
 
         assertTrue(result.isFailure)
-        assertIs<UnauthorizedException>(result.exceptionOrNull())
+        assertIs<AppError.Forbidden>(result.exceptionOrNull())
     }
 
     @Test

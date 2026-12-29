@@ -16,6 +16,8 @@ import com.ivangarzab.kluvs.notifications.domain.UpdateNotificationPreferencesUs
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffectHandler
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.settings.domain.ManagesAnyClubUseCase
 import dev.mokkery.MockMode
 import dev.mokkery.answering.calls
@@ -118,7 +120,7 @@ class NotificationSettingsViewModelTest {
         val state = viewModel.state.value
         assertNull(state.preferences)
         assertFalse(state.isLoading)
-        assertEquals("Check your connection and try again.", state.error)
+        assertEquals(UiText.Res(TextKey.NoConnection), state.error)
     }
 
     @Test
@@ -248,7 +250,7 @@ class NotificationSettingsViewModelTest {
         viewModel.onNotificationToggleChanged(NotificationToggle.NEW_BOOK, false)
 
         assertEquals(allOn, viewModel.state.value.preferences)
-        assertEquals(ScreenEffect.ShowSnackbar.error("Check your connection and try again."), effects.single())
+        assertEquals(ScreenEffect.ShowSnackbar.error(TextKey.NoConnection), effects.single())
     }
 
     @Test

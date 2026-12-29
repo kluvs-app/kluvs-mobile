@@ -4,11 +4,20 @@ package com.ivangarzab.kluvs.auth.domain
  * Per-field validation errors for the auth forms. A null field passed validation.
  */
 data class CredentialErrors(
-    val email: String? = null,
-    val password: String? = null,
-    val confirmPassword: String? = null,
+    val email: CredentialError? = null,
+    val password: CredentialError? = null,
+    val confirmPassword: CredentialError? = null,
 ) {
     val hasErrors: Boolean get() = email != null || password != null || confirmPassword != null
+}
+
+/** Why a field of an auth form was rejected. */
+enum class CredentialError {
+    EMAIL_REQUIRED,
+    EMAIL_INVALID,
+    PASSWORD_REQUIRED,
+    PASSWORD_TOO_SHORT,
+    PASSWORDS_DO_NOT_MATCH,
 }
 
 /**
@@ -27,24 +36,24 @@ class ValidateCredentialsUseCase {
         confirmPassword: String? = null,
     ): CredentialErrors = CredentialErrors(
         email = when {
-            email.isBlank() -> "Email is required"
-            !EMAIL_REGEX.matches(email) -> "Please enter a valid email"
+            email.isBlank() -> CredentialError.EMAIL_REQUIRED
+            !EMAIL_REGEX.matches(email) -> CredentialError.EMAIL_INVALID
             else -> null
         },
         password = password?.let {
             when {
-                it.isBlank() -> "Password is required"
-                confirmPassword != null && it.length < MIN_PASSWORD_LENGTH -> "Password must be at least $MIN_PASSWORD_LENGTH characters"
+                it.isBlank() -> CredentialError.PASSWORD_REQUIRED
+                confirmPassword != null && it.length < MIN_PASSWORD_LENGTH -> CredentialError.PASSWORD_TOO_SHORT
                 else -> null
             }
         },
         confirmPassword = confirmPassword?.let {
-            if (it != password) "Passwords must match" else null
+            if (it != password) CredentialError.PASSWORDS_DO_NOT_MATCH else null
         },
     )
 
-    private companion object {
-        val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
-        const val MIN_PASSWORD_LENGTH = 8
+    companion object {
+        private val EMAIL_REGEX = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+        internal const val MIN_PASSWORD_LENGTH = 8
     }
 }

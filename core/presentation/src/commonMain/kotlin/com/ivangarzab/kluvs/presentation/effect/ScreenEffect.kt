@@ -27,7 +27,7 @@ sealed class ScreenEffect {
             fun error(key: TextKey) = ShowSnackbar(UiText.Res(key), SnackbarTone.DANGER)
 
             /** A danger snackbar with an error's text, usually from `toDisplayMessage()`. */
-            fun error(text: String) = ShowSnackbar(UiText.Raw(text), SnackbarTone.DANGER)
+            fun error(message: UiText) = ShowSnackbar(message, SnackbarTone.DANGER)
         }
     }
 }

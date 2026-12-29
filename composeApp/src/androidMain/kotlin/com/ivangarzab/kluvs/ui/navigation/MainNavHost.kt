@@ -44,6 +44,7 @@ import com.ivangarzab.kluvs.ui.HomeScreen
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
 import com.ivangarzab.kluvs.ui.components.LocalRootSnackbars
 import com.ivangarzab.kluvs.ui.components.rememberRootSnackbars
+import com.ivangarzab.kluvs.ui.components.resolve
 import com.ivangarzab.kluvs.ui.update.ForceUpdateScreen
 import org.koin.compose.koinInject
 
@@ -84,7 +85,7 @@ fun MainNavHost(modifier: Modifier = Modifier) {
         pendingJoinCoordinator.autoJoinFailures.collect { message ->
             snackbars.show(
                 Snackbar.Visuals(
-                    message = message ?: resources.getString(R.string.join_failed),
+                    message = message?.resolve(resources) ?: resources.getString(R.string.join_failed),
                     variant = Snackbar.Variant.DANGER,
                 )
             )

@@ -14,6 +14,7 @@ import com.ivangarzab.kluvs.designsystem.components.ReadingProgressBottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.ConfirmationDialog
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
+import com.ivangarzab.kluvs.ui.components.resolve
 
 /** Draws the club detail screen's open modal. */
 @Composable
@@ -67,7 +68,7 @@ private fun ClubDetailsSheetHost(
             selectedBook = state.selectedBook,
             isSearchingBooks = state.isSearchingBooks,
             isRegisteringBook = state.isRegisteringBook,
-            bookSearchError = state.bookSearchError,
+            bookSearchError = state.bookSearchError?.resolve(),
             onBookSearchQueryChange = viewModel::onBookSearchQueryChange,
             onSearchBooks = viewModel::onSearchBooks,
             onSelectBook = viewModel::onSelectBook,

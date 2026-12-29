@@ -1,8 +1,8 @@
 package com.ivangarzab.kluvs.settings.domain
 
 import com.ivangarzab.kluvs.data.repositories.MemberRepository
+import com.ivangarzab.kluvs.model.AccountError
 import com.ivangarzab.kluvs.model.Member
-import com.ivangarzab.kluvs.model.UserFacingException
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
@@ -63,8 +63,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
-        assertTrue(result.exceptionOrNull()!!.message!!.contains("Name"))
+        assertEquals<Throwable?>(AccountError.NameBlank, result.exceptionOrNull())
     }
 
     @Test
@@ -74,8 +73,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
-        assertTrue(result.exceptionOrNull()!!.message!!.contains("Handle"))
+        assertEquals<Throwable?>(AccountError.HandleBlank, result.exceptionOrNull())
     }
 
     @Test
@@ -85,7 +83,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
+        assertEquals<Throwable?>(AccountError.HandleInvalid, result.exceptionOrNull())
     }
 
     @Test
@@ -95,7 +93,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
+        assertEquals<Throwable?>(AccountError.HandleInvalid, result.exceptionOrNull())
     }
 
     @Test
@@ -105,7 +103,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
+        assertEquals<Throwable?>(AccountError.HandleInvalid, result.exceptionOrNull())
     }
 
     @Test
@@ -115,7 +113,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
+        assertEquals<Throwable?>(AccountError.HandleInvalid, result.exceptionOrNull())
     }
 
     @Test
@@ -126,7 +124,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
+        assertEquals<Throwable?>(AccountError.HandleInvalid, result.exceptionOrNull())
     }
 
     @Test
@@ -149,7 +147,7 @@ class UpdateUserProfileUseCaseTest {
 
         // Then
         assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is UserFacingException)
+        assertEquals<Throwable?>(AccountError.HandleInvalid, result.exceptionOrNull())
     }
 
     @Test

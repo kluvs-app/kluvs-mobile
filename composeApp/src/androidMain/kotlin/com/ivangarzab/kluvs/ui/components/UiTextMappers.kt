@@ -52,6 +52,46 @@ private fun TextKey.resolve(resources: Resources): String = when (this) {
     TextKey.DiscussionUpdated -> resources.getString(R.string.discussion_updated)
     TextKey.DiscussionDeleted -> resources.getString(R.string.discussion_deleted)
 
+    // Failures of any request
+    TextKey.NoConnection -> resources.getString(R.string.error_check_connection)
+    TextKey.Timeout -> resources.getString(R.string.error_timeout)
+    TextKey.SessionExpired -> resources.getString(R.string.error_session_expired)
+    TextKey.NotAllowed -> resources.getString(R.string.error_not_allowed)
+    TextKey.NotFound -> resources.getString(R.string.error_not_found)
+    TextKey.InvalidRequest -> resources.getString(R.string.error_invalid_request)
+    TextKey.AlreadyExists -> resources.getString(R.string.error_already_exists)
+    TextKey.ServerError -> resources.getString(R.string.error_server)
+    TextKey.UnknownError -> resources.getString(R.string.error_unknown)
+    TextKey.MultipleErrors -> resources.getString(R.string.error_multiple)
+
+    // Club failures
+    TextKey.CannotChangeOwnRole -> resources.getString(R.string.error_change_own_role)
+    TextKey.CannotAssignOwner -> resources.getString(R.string.error_assign_owner)
+    TextKey.AlreadyOwner -> resources.getString(R.string.error_already_owner)
+    TextKey.CannotRemoveSelf -> resources.getString(R.string.error_remove_self)
+    TextKey.InvalidPost -> resources.getString(R.string.error_invalid_post)
+    TextKey.InviteRotationFailed -> resources.getString(R.string.error_invite_rotation_failed)
+
+    // Account failures
+    TextKey.NameBlank -> resources.getString(R.string.error_name_blank)
+    TextKey.HandleBlank -> resources.getString(R.string.error_handle_blank)
+    TextKey.HandleInvalid -> resources.getString(R.string.error_handle_invalid)
+    TextKey.LastSignInMethod -> resources.getString(R.string.error_last_sign_in_method)
+    TextKey.HandleInvalidCharacters -> resources.getString(R.string.error_handle_characters)
+    TextKey.AppleLinkFailed -> resources.getString(R.string.error_apple_link_failed)
+    TextKey.ImageReadFailed -> resources.getString(R.string.error_image_read_failed)
+
+    // Joining a club
+    TextKey.InvalidInviteCode -> resources.getString(R.string.error_invalid_invite_code)
+    is TextKey.AlreadyInClub -> resources.getString(R.string.error_already_in_club_x, clubName)
+
+    // Form validation
+    TextKey.EmailRequired -> resources.getString(R.string.error_email_required)
+    TextKey.EmailInvalid -> resources.getString(R.string.error_email_invalid)
+    TextKey.PasswordRequired -> resources.getString(R.string.error_password_required)
+    is TextKey.PasswordTooShort -> resources.getQuantityString(R.plurals.error_password_too_short_x, minLength, minLength)
+    TextKey.PasswordsDoNotMatch -> resources.getString(R.string.error_passwords_do_not_match)
+
     // Auth failures
     TextKey.AuthInvalidCredentials -> resources.getString(R.string.error_invalid_credentials)
     TextKey.AuthEmailNotConfirmed -> resources.getString(R.string.error_email_not_confirmed)

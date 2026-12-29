@@ -63,7 +63,10 @@ import com.ivangarzab.kluvs.join.presentation.JoinViewModel
 import com.ivangarzab.kluvs.join.presentation.NextDiscussionInfo
 import com.ivangarzab.kluvs.model.InviteBook
 import com.ivangarzab.kluvs.model.InvitePreview
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
+import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.datetime.LocalDateTime
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -155,7 +158,7 @@ private fun JoinScreenContent(
                     onValueChange = onCodeChanged,
                     placeholder = stringResource(R.string.join_code_placeholder),
                     helperText = stringResource(R.string.join_code_hint),
-                    error = state.codeError,
+                    error = state.codeError?.resolve(),
                     enabled = state.isCodeFieldEnabled,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Uri,
@@ -435,7 +438,7 @@ private fun Preview_JoinScreen_CodeEntry() = JoinScreenPreview(JoinState())
 @PreviewLightDark
 @Composable
 private fun Preview_JoinScreen_CodeError() = JoinScreenPreview(
-    JoinState(codeInput = "not a code!", codeError = JoinViewModel.NOT_A_CODE)
+    JoinState(codeInput = "not a code!", codeError = UiText.Res(TextKey.InvalidInviteCode))
 )
 
 @PreviewLightDark

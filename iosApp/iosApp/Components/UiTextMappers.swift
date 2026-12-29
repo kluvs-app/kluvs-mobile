@@ -50,6 +50,48 @@ extension Shared.TextKey {
         case is Shared.TextKey.DiscussionUpdated: return String(localized: "discussion_updated")
         case is Shared.TextKey.DiscussionDeleted: return String(localized: "discussion_deleted")
 
+        // Failures of any request
+        case is Shared.TextKey.NoConnection: return String(localized: "error_check_connection")
+        case is Shared.TextKey.Timeout: return String(localized: "error_timeout")
+        case is Shared.TextKey.SessionExpired: return String(localized: "error_session_expired")
+        case is Shared.TextKey.NotAllowed: return String(localized: "error_not_allowed")
+        case is Shared.TextKey.NotFound: return String(localized: "error_not_found")
+        case is Shared.TextKey.InvalidRequest: return String(localized: "error_invalid_request")
+        case is Shared.TextKey.AlreadyExists: return String(localized: "error_already_exists")
+        case is Shared.TextKey.ServerError: return String(localized: "error_server")
+        case is Shared.TextKey.UnknownError: return String(localized: "error_unknown")
+        case is Shared.TextKey.MultipleErrors: return String(localized: "error_multiple")
+
+        // Club failures
+        case is Shared.TextKey.CannotChangeOwnRole: return String(localized: "error_change_own_role")
+        case is Shared.TextKey.CannotAssignOwner: return String(localized: "error_assign_owner")
+        case is Shared.TextKey.AlreadyOwner: return String(localized: "error_already_owner")
+        case is Shared.TextKey.CannotRemoveSelf: return String(localized: "error_remove_self")
+        case is Shared.TextKey.InvalidPost: return String(localized: "error_invalid_post")
+        case is Shared.TextKey.InviteRotationFailed: return String(localized: "error_invite_rotation_failed")
+
+        // Account failures
+        case is Shared.TextKey.NameBlank: return String(localized: "error_name_blank")
+        case is Shared.TextKey.HandleBlank: return String(localized: "error_handle_blank")
+        case is Shared.TextKey.HandleInvalid: return String(localized: "error_handle_invalid")
+        case is Shared.TextKey.LastSignInMethod: return String(localized: "error_last_sign_in_method")
+        case is Shared.TextKey.HandleInvalidCharacters: return String(localized: "error_handle_characters")
+        case is Shared.TextKey.AppleLinkFailed: return String(localized: "error_apple_link_failed")
+        case is Shared.TextKey.ImageReadFailed: return String(localized: "error_image_read_failed")
+
+        // Joining a club
+        case is Shared.TextKey.InvalidInviteCode: return String(localized: "error_invalid_invite_code")
+        case let key as Shared.TextKey.AlreadyInClub:
+            return .localized("error_already_in_club_x", key.clubName)
+
+        // Form validation
+        case is Shared.TextKey.EmailRequired: return String(localized: "error_email_required")
+        case is Shared.TextKey.EmailInvalid: return String(localized: "error_email_invalid")
+        case is Shared.TextKey.PasswordRequired: return String(localized: "error_password_required")
+        case let key as Shared.TextKey.PasswordTooShort:
+            return .localized("error_password_too_short_x", Int(key.minLength))
+        case is Shared.TextKey.PasswordsDoNotMatch: return String(localized: "error_passwords_do_not_match")
+
         // Auth failures
         case is Shared.TextKey.AuthInvalidCredentials: return String(localized: "error_invalid_credentials")
         case is Shared.TextKey.AuthEmailNotConfirmed: return String(localized: "error_email_not_confirmed")

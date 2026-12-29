@@ -4,6 +4,7 @@ import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
+import com.ivangarzab.kluvs.presentation.text.UiText
 
 data class ClubDetailsState(
     val isLoading: Boolean = true,
@@ -25,7 +26,7 @@ data class ClubDetailsState(
     val bookSearchQuery: String = "",
     val bookSearchResults: List<Book> = emptyList(),
     val isSearchingBooks: Boolean = false,
-    val bookSearchError: String? = null,
+    val bookSearchError: UiText? = null,
     /** The book chosen (and registered, with a real server-assigned ID) for the session being created. */
     val selectedBook: Book? = null,
     val isRegisteringBook: Boolean = false

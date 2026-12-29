@@ -14,6 +14,8 @@ import com.ivangarzab.kluvs.member.domain.GetReadingLogUseCase
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.progress.toOwnProgressInfo
+import com.ivangarzab.kluvs.presentation.text.TextKey
+import com.ivangarzab.kluvs.presentation.text.UiText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -67,13 +69,13 @@ class MeViewModel(
             val error = when {
                 errors.isEmpty() -> null
                 errors.distinct().size == 1 -> errors.first() // All errors are identical
-                else -> DisplayError("Multiple things went wrong. Please try again.")
+                else -> DisplayError(UiText.Res(TextKey.MultipleErrors))
             }
             // A profile that's already on screen is never replaced by an error page: a failed
             // (re)load keeps the existing content and reports the failure through the snackbar.
             val hadContent = currentState.profile != null
-            error?.let { e ->
-                Bark.e("Failed to fetch member details (ID: $userId). ${if (hadContent) "Keeping what's on screen." else "Showing error."}", Exception(e.message))
+            error?.let {
+                Bark.e("Failed to fetch member details (ID: $userId). ${if (hadContent) "Keeping what's on screen." else "Showing error."}", memberResult.exceptionOrNull() ?: shelfResult.exceptionOrNull())
             } ?: Bark.i("Successfully loaded member details (ID: $userId)")
             Bark.d("Me load took ${loadStart.elapsedNow().inWholeMilliseconds} ms (ID: $userId, forceRefresh=$forceRefresh)")
 

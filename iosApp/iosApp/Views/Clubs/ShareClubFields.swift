@@ -42,7 +42,10 @@ struct ShareClubFields: View {
                 .frame(maxWidth: .infinity)
         } else {
             ErrorView(
-                error: Shared.DisplayError(message: String(localized: "share_club_load_error"), isNoConnection: false),
+                error: Shared.DisplayError(
+                    message: Shared.UiText.Raw(text: String(localized: "share_club_load_error")),
+                    isNoConnection: false
+                ),
                 inline: true,
                 onRetry: onRetry
             )

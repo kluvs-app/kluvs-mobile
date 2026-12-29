@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.clubs.domain
 
+import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Role
 
 
@@ -19,9 +20,7 @@ abstract class BaseAdminUseCase<Params, T> {
 
     suspend operator fun invoke(params: Params, userRole: Role): Result<T> {
         if (userRole !in requiredRoles) {
-            return Result.failure(
-                UnauthorizedException("You don't have permission to do that.")
-            )
+            return Result.failure(AppError.Forbidden)
         }
         return execute(params)
     }
