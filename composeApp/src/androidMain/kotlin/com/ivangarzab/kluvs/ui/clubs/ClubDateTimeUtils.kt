@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.ui.clubs
 
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -24,14 +25,10 @@ internal fun buildLocalDateTime(epochMillis: Long, hour: Int, minute: Int): Loca
     )
 }
 
-/**
- * Formats epoch millis from a DatePicker into a human-readable date string (YYYY-MM-DD).
- */
+/** The day a date picker's epoch millis stand for. */
 @OptIn(ExperimentalTime::class)
-internal fun formatDateMillis(epochMillis: Long): String {
-    val dt = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.UTC)
-    return "${dt.year}-${dt.month.toString().padStart(2, '0')}-${dt.day.toString().padStart(2, '0')}"
-}
+internal fun dateMillisToLocalDate(epochMillis: Long): LocalDate =
+    Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(TimeZone.UTC).date
 
 /**
  * Converts a [LocalDateTime] to the epoch millis expected by DatePickerState.

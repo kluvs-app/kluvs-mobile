@@ -36,7 +36,7 @@ struct ShelfRow: View {
                     percent: item.ownProgress.map { Int($0.percent) },
                     statusLabel: item.ownProgress?.label.text,
                     onUpdateProgress: { onUpdateProgress(item.sessionId) },
-                    leftLabel: item.nextDiscussionDate.map { .localized("shelf_next_discussion_x", $0) } ?? String(localized: "shelf_your_progress")
+                    leftLabel: item.nextDiscussionDate.map { .localized("shelf_next_discussion_x", $0.dateText()) } ?? String(localized: "shelf_your_progress")
                 )
             }
         }
@@ -48,7 +48,7 @@ struct ShelfRow: View {
         item: Shared.ShelfItem(
             sessionId: "s0", bookId: "b0", bookTitle: "How AI Thinks", bookAuthor: "Nigel Toon",
             bookCoverUrl: nil, bookPageCount: 328, clubId: "c0", clubName: "Showcase Kluv",
-            nextDiscussionDate: "December 31, 2026", ownProgress: nil
+            nextDiscussionDate: Shared.Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 31), ownProgress: nil
         ),
         onUpdateProgress: { _ in }
     )

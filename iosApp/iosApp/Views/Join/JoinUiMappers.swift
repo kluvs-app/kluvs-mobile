@@ -13,9 +13,9 @@ extension Shared.NextDiscussionInfo {
     /// "Today at 7:00 PM", "Tomorrow at 7:00 PM", or the full date and time.
     var whenText: String {
         switch daysAway {
-        case 0: .localized("join_today_at_x", time)
-        case 1: .localized("join_tomorrow_at_x", time)
-        default: dateTime
+        case 0: .localized("join_today_at_x", date.timeText())
+        case 1: .localized("join_tomorrow_at_x", date.timeText())
+        default: date.dateTimeText
         }
     }
 

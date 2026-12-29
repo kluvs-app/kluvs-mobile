@@ -474,6 +474,17 @@
         }
       }
     },
+    "book_year_bce_x" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ BCE"
+          }
+        }
+      }
+    },
     "books" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -935,6 +946,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Data Deletion"
+          }
+        }
+      }
+    },
+    "date_at_time_x" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ at %2$@"
           }
         }
       }

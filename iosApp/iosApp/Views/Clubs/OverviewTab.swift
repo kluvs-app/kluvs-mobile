@@ -194,7 +194,7 @@ struct OverviewTab: View {
                     .foregroundColor(KluvsTheme.colors.contentMuted)
             }
             Spacer()
-            Text(discussion.date)
+            Text(discussion.date.dateTimeText)
                 .kluvsStyle(KluvsTheme.typography.caption)
                 .foregroundColor(KluvsTheme.colors.accent)
         }
@@ -215,7 +215,7 @@ private let previewClubWithoutSession = Shared.ClubDetails(
     clubId: "club1",
     clubName: "Test Club Name",
     memberCount: 6,
-    foundedYear: "2026",
+    foundedYear: 2026,
     currentBook: nil,
     nextDiscussion: nil,
     joinPolicy: nil,

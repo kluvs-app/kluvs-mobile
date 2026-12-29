@@ -18,6 +18,7 @@ import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsDatePicker
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.ui.components.toDateText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -52,7 +53,7 @@ fun CreateSessionBottomSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedDateMillis by remember { mutableStateOf<Long?>(null) }
 
-    val dateDisplayText = selectedDateMillis?.let { formatDateMillis(it) } ?: ""
+    val dateDisplayText = selectedDateMillis?.let { dateMillisToLocalDate(it).toDateText() } ?: ""
 
     BottomSheet(
         header = stringResource(R.string.session_create),

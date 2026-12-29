@@ -82,7 +82,7 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
     fun getDiscussionDateIso(discussionId: String): String? =
         viewModel.state.value.activeSession?.discussions
             ?.find { it.id == discussionId }
-            ?.rawDate
+            ?.date
             ?.toSwiftIsoString()
 
     // ── Private helpers ───────────────────────────────────────────────────────

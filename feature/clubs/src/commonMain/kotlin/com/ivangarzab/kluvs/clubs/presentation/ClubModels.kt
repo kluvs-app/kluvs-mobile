@@ -7,9 +7,6 @@ import com.ivangarzab.kluvs.model.ClubOverview
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.model.SessionTimeline
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
-import com.ivangarzab.kluvs.presentation.util.formatBookYear
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -43,13 +40,13 @@ data class MemberAvatarInfo(
 /**
  * UI model for club overview displayed in GeneralTab.
  *
- * Contains formatted and derived data ready for direct display.
+ * Contains derived data; each platform formats the dates and years.
  */
 data class ClubDetails(
     val clubId: String,
     val clubName: String,
     val memberCount: Int,
-    val foundedYear: String?,
+    val foundedYear: Int?,
     val currentBook: BookInfo?,
     val nextDiscussion: DiscussionInfo?,
     /**
@@ -71,8 +68,7 @@ data class ActiveSessionDetails(
     val sessionId: String,
     val book: BookInfo,
     /** Null when the session has no due date. */
-    val dueDate: String?,
-    val rawDueDate: LocalDateTime?,
+    val dueDate: LocalDateTime?,
     val discussions: List<DiscussionTimelineItemInfo>,
     /** ID of the session's book — needed to create a progress entry against it. */
     val bookId: String = "",
@@ -101,8 +97,7 @@ data class DiscussionTimelineItemInfo(
     val title: String,
     /** Null when no location is set. */
     val location: String?,
-    val date: String,
-    val rawDate: LocalDateTime,
+    val date: LocalDateTime,
     val isPast: Boolean,
     val isNext: Boolean
 )
@@ -115,7 +110,8 @@ data class DiscussionTimelineItemInfo(
 data class BookInfo(
     val title: String,
     val author: String,
-    val year: String?,
+    /** Negative for BCE. */
+    val year: Int?,
     val pageCount: Int?,
     val imageUrl: String? = null
 )
@@ -129,7 +125,7 @@ data class DiscussionInfo(
     val title: String,
     /** Null when no location is set. */
     val location: String?,
-    val formattedDate: String
+    val date: LocalDateTime
 )
 
 /**
@@ -180,13 +176,13 @@ fun ClubOverview.toClubDetails(inviteUrl: (String) -> String): ClubDetails = Clu
     clubId = club.id,
     clubName = club.name,
     memberCount = club.members?.size ?: 0,
-    foundedYear = club.foundedDate?.year?.toString(),
+    foundedYear = club.foundedDate?.year,
     currentBook = club.activeSession?.book?.toBookInfo(),
     nextDiscussion = activeSession?.nextDiscussion?.let {
         DiscussionInfo(
             title = it.title,
             location = it.location,
-            formattedDate = it.date.toDisplayText(DateTimeFormat.FULL)
+            date = it.date
         )
     },
     joinPolicy = club.joinPolicy,
@@ -206,15 +202,13 @@ fun SessionTimeline.toActiveSessionDetails(): ActiveSessionDetails {
         participants = session.members.map { member ->
             SessionParticipantInfo(memberId = member.memberId, isReading = member.isReading)
         },
-        dueDate = session.dueDate?.toDisplayText(DateTimeFormat.DATE_ONLY),
-        rawDueDate = session.dueDate,
+        dueDate = session.dueDate,
         discussions = session.discussions.mapIndexed { index, discussion ->
             DiscussionTimelineItemInfo(
                 id = discussion.id,
                 title = discussion.title,
                 location = discussion.location,
-                date = discussion.date.toDisplayText(DateTimeFormat.FULL),
-                rawDate = discussion.date,
+                date = discussion.date,
                 isPast = nextIndex == -1 || index < nextIndex,
                 isNext = index == nextIndex
             )
@@ -239,7 +233,7 @@ fun ClubMember.toMemberListItemInfo(avatarUrl: (String?) -> String?): MemberList
 private fun Book.toBookInfo(): BookInfo = BookInfo(
     title = title,
     author = author,
-    year = year?.let(::formatBookYear),
+    year = year,
     pageCount = pageCount,
     imageUrl = imageUrl
 )

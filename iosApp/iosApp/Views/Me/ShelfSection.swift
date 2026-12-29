@@ -41,7 +41,7 @@ struct ShelfSection: View {
             Shared.ShelfItem(
                 sessionId: "s0", bookId: "b0", bookTitle: "How AI Thinks", bookAuthor: "Nigel Toon",
                 bookCoverUrl: nil, bookPageCount: 328, clubId: "c0", clubName: "Showcase Kluv",
-                nextDiscussionDate: "December 31, 2026", ownProgress: nil
+                nextDiscussionDate: Shared.Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 31), ownProgress: nil
             )
         ],
         onUpdateProgress: { _ in }

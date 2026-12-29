@@ -408,9 +408,9 @@ private struct DiscussionHeaderView: View {
                 .kluvsStyle(KluvsTheme.typography.headline.small)
                 .foregroundColor(KluvsTheme.colors.content)
             if header.isPast {
-                row(icon: .check, text: .localized("discussion_held_on_x", header.formattedDate))
+                row(icon: .check, text: .localized("discussion_held_on_x", header.date.dateTimeText))
             } else {
-                row(icon: .schedule, text: header.formattedDate)
+                row(icon: .schedule, text: header.date.dateTimeText)
             }
             if let location = header.location {
                 row(icon: .location, text: location)

@@ -641,7 +641,7 @@ struct ClubDetailView: View {
 // MARK: - Club Meta Row
 private struct ClubMetaRow: View {
     let userRole: Shared.Role?
-    let foundedYear: String?
+    let foundedYear: KotlinInt?
     let memberCount: Int
 
     var body: some View {
@@ -651,7 +651,7 @@ private struct ClubMetaRow: View {
                 metaDot
             }
             if let foundedYear {
-                Text(String.localized("founded_x", foundedYear).uppercased())
+                Text(String.localized("founded_x", String(foundedYear.intValue)).uppercased())
                     .kluvsStyle(KluvsTheme.typography.eyebrow)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                 metaDot

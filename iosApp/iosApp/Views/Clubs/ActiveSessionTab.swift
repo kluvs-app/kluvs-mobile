@@ -135,7 +135,7 @@ struct DiscussionTimelineItem: View {
                     }
                     .foregroundColor(KluvsTheme.colors.contentMuted)
 
-                    Text(discussion.date)
+                    Text(discussion.date.dateTimeText)
                         .kluvsStyle(KluvsTheme.typography.body.medium)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
                 }
@@ -213,9 +213,8 @@ struct DiscussionTimelineItem: View {
 
 private let previewSessionWithoutDiscussions = Shared.ActiveSessionDetails(
     sessionId: "0",
-    book: Shared.BookInfo(title: "1984", author: "George Orwell", year: "1948", pageCount: nil, imageUrl: nil),
-    dueDate: "January 1st, 2030",
-    rawDueDate: nil,
+    book: Shared.BookInfo(title: "1984", author: "George Orwell", year: 1948, pageCount: nil, imageUrl: nil),
+    dueDate: nil,
     discussions: [],
     bookId: "b0",
     participants: []

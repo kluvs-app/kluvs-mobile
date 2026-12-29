@@ -12,7 +12,7 @@ import DesignSystem
 /// separated by hairline dividers. Mirrors web's ProfilePage stats row.
 struct StatisticsSection: View {
     let statistics: Shared.UserStatistics
-    let joinDate: String?
+    let joinYear: KotlinInt?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -27,7 +27,7 @@ struct StatisticsSection: View {
             )
             statDivider
             StatColumn(
-                value: (joinDate?.isEmpty == false ? joinDate! : String(localized: "na")),
+                value: joinYear.map { String($0.intValue) } ?? String(localized: "na"),
                 label: String(localized: "since")
             )
         }
@@ -60,6 +60,6 @@ private struct StatColumn: View {
 #Preview {
     StatisticsSection(
         statistics: Shared.UserStatistics(clubsCount: 3, booksRead: 3),
-        joinDate: "2025"
+        joinYear: 2025
     )
 }

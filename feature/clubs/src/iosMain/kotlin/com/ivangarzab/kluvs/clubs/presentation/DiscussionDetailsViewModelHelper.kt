@@ -53,7 +53,7 @@ class DiscussionDetailsViewModelHelper : BaseViewModelHelper<DiscussionDetailsSt
      * loads. Always includes seconds ("2099-03-01T19:00:00"): [LocalDateTime.toString] drops zero
      * seconds, which the Swift side's fixed `yyyy-MM-dd'T'HH:mm:ss` parser can't read.
      */
-    fun discussionDateIso(): String? = viewModel.state.value.header?.rawDate?.toSwiftIsoString()
+    fun discussionDateIso(): String? = viewModel.state.value.header?.date?.toSwiftIsoString()
 
     /** How old a save or Board entry from [savedAtEpochMillis] is; the view words it. */
     fun savedAge(savedAtEpochMillis: Long, nowEpochMillis: Long): SavedAge =

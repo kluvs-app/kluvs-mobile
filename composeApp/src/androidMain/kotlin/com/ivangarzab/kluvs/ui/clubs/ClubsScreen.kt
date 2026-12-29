@@ -339,7 +339,7 @@ fun ClubsScreenContent(
 @Composable
 private fun ClubMetaRow(
     userRole: Role?,
-    foundedYear: String?,
+    foundedYear: Int?,
     memberCount: Int,
     modifier: Modifier = Modifier,
 ) {
@@ -354,7 +354,7 @@ private fun ClubMetaRow(
         }
         if (foundedYear != null) {
             Text(
-                text = stringResource(R.string.founded_x, foundedYear).uppercase(),
+                text = stringResource(R.string.founded_x, foundedYear.toString()).uppercase(),
                 style = KluvsTheme.typography.eyebrow,
                 color = KluvsTheme.colors.contentMuted
             )

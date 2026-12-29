@@ -77,7 +77,7 @@ private fun ClubDetailsSheetHost(
         )
 
         ClubDetailsSheet.EditSession -> EditSessionBottomSheet(
-            initialDueDate = state.activeSession?.rawDueDate,
+            initialDueDate = state.activeSession?.dueDate,
             onSave = { dueDate -> viewModel.onUpdateSession(null, dueDate) },
             onDismiss = viewModel::onDismissModal
         )
@@ -112,7 +112,7 @@ private fun ClubDetailsSheetHost(
                 isEditing = true,
                 initialTitle = discussion?.title ?: "",
                 initialLocation = discussion?.location ?: "",
-                initialDate = discussion?.rawDate,
+                initialDate = discussion?.date,
                 bookTitle = state.activeSession?.book?.title,
                 onSave = { title, location, date -> viewModel.onUpdateDiscussion(sheet.discussionId, title, location, date) },
                 onDismiss = viewModel::onDismissModal

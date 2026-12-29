@@ -16,10 +16,8 @@ import com.ivangarzab.kluvs.navigation.NavCommand
 import com.ivangarzab.kluvs.navigation.Navigator
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
 import com.ivangarzab.kluvs.presentation.text.TextKey
 import com.ivangarzab.kluvs.presentation.text.UiText
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.calls
 import dev.mokkery.every
@@ -148,7 +146,7 @@ class JoinViewModelTest {
         val at = daysFromToday(0, 23, 59)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        assertEquals(at.toInfo(daysAway = 0), loaded.nextDiscussion)
+        assertEquals(NextDiscussionInfo(daysAway = 0, date = at), loaded.nextDiscussion)
     }
 
     @Test
@@ -156,7 +154,7 @@ class JoinViewModelTest {
         val at = daysFromToday(1, 9, 30)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        assertEquals(at.toInfo(daysAway = 1), loaded.nextDiscussion)
+        assertEquals(NextDiscussionInfo(daysAway = 1, date = at), loaded.nextDiscussion)
     }
 
     @Test
@@ -164,7 +162,7 @@ class JoinViewModelTest {
         val at = daysFromToday(5)
         val loaded = loadedFromLink(testPreview.copy(nextDiscussionAt = at))
 
-        assertEquals(at.toInfo(daysAway = 5), loaded.nextDiscussion)
+        assertEquals(NextDiscussionInfo(daysAway = 5, date = at), loaded.nextDiscussion)
     }
 
     @Test
@@ -173,12 +171,6 @@ class JoinViewModelTest {
 
         assertEquals(2, loaded.nextDiscussion?.daysAway)
     }
-
-    private fun LocalDateTime.toInfo(daysAway: Int) = NextDiscussionInfo(
-        daysAway = daysAway,
-        time = toDisplayText(DateTimeFormat.TIME_ONLY),
-        dateTime = toDisplayText(DateTimeFormat.FULL)
-    )
 
     @Test
     fun `there is no discussion line without a current book`() = runTest {

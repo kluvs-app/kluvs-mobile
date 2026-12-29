@@ -110,8 +110,7 @@ sealed class NoteSaveStatus {
 data class DiscussionHeaderInfo(
     val discussionId: String,
     val title: String,
-    val formattedDate: String,
-    val rawDate: LocalDateTime,
+    val date: LocalDateTime,
     val location: String?,
     val bookTitle: String,
     /** Scheduled before now: the screen reads "Past Discussion" and attendance is read-only. */

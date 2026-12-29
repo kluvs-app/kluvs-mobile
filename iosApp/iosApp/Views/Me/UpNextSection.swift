@@ -18,7 +18,7 @@ struct UpNextSection: View {
                         .kluvsStyle(KluvsTheme.typography.eyebrow)
                         .foregroundColor(KluvsTheme.colors.accent)
                     Spacer()
-                    Text(upNext.date)
+                    Text(upNext.date.dateText())
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.accent)
                 }
@@ -49,7 +49,7 @@ struct UpNextSection: View {
             title: "End-of-Year Check-in",
             clubName: "Showcase Kluv",
             location: "Online",
-            date: "December 31, 2026"
+            date: Shared.Kotlinx_datetimeLocalDate(year: 2026, month: 12, day: 31)
         )
     )
 }

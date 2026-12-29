@@ -17,6 +17,7 @@ import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsDatePicker
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
+import com.ivangarzab.kluvs.ui.components.toDateText
 import kotlinx.datetime.LocalDateTime
 
 /**
@@ -43,7 +44,7 @@ fun EditSessionBottomSheet(
     var showDatePicker by remember { mutableStateOf(false) }
     var selectedDateMillis by remember { mutableStateOf<Long?>(initialDueDateMillis) }
 
-    val dateDisplayText = selectedDateMillis?.let { formatDateMillis(it) } ?: ""
+    val dateDisplayText = selectedDateMillis?.let { dateMillisToLocalDate(it).toDateText() } ?: ""
 
     val hasChanges = selectedDateMillis != initialDueDateMillis
 

@@ -39,7 +39,7 @@ private fun DiscussionSheetHost(
                 isEditing = true,
                 initialTitle = it.title,
                 initialLocation = it.location.orEmpty(),
-                initialDate = it.rawDate,
+                initialDate = it.date,
                 bookTitle = it.bookTitle,
                 onSave = viewModel::onUpdateDiscussion,
                 onDismiss = viewModel::onDismissModal

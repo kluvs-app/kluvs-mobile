@@ -13,9 +13,7 @@ import com.ivangarzab.kluvs.model.InvitePreview
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
-import com.ivangarzab.kluvs.presentation.state.DateTimeFormat
 import com.ivangarzab.kluvs.presentation.text.TextKey
-import com.ivangarzab.kluvs.presentation.util.toDisplayText
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
@@ -211,8 +209,7 @@ class JoinViewModel(
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         return NextDiscussionInfo(
             daysAway = today.daysUntil(at.date).coerceAtLeast(0),
-            time = at.toDisplayText(DateTimeFormat.TIME_ONLY),
-            dateTime = at.toDisplayText(DateTimeFormat.FULL)
+            date = at
         )
     }
 

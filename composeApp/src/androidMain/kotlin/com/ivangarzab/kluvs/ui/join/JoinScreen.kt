@@ -403,7 +403,7 @@ private val previewClub = InvitePreview(
 
 private fun loaded(preview: InvitePreview) = InvitationStatus.Loaded(
     preview = preview,
-    nextDiscussion = NextDiscussionInfo(daysAway = 5, time = "7:00 PM", dateTime = "December 10, 2026 at 7:00 PM")
+    nextDiscussion = NextDiscussionInfo(daysAway = 5, date = LocalDateTime(2026, 12, 10, 19, 0))
         .takeIf { preview.currentBook != null && preview.nextDiscussionAt != null },
 )
 

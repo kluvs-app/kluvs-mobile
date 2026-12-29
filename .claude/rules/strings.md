@@ -27,7 +27,8 @@ Two files per platform, never one per feature. The one exception is `core/notifi
 - Success snackbars are always `ShowSnackbar.success(TextKey.…)`.
 - Use `UiText` only for messages a ViewModel picks. A screen's own copy never goes through it, and design-system components take a `String`: the screen resolves it first.
 - State carries facts, not labels: `SavedAge.Minutes(5)`, `ProgressLabel.Pages(42, 169)`, `location = null`. Each platform words them in a `{Topic}UiMappers` file.
-- Not migrated yet, so don't copy the pattern: error and validation messages (`toDisplayMessage()`, `UserFacingException`), and date formatting (`toDisplayText`).
+- Dates, times and years are facts too: state carries a `LocalDateTime`, `LocalDate` or `Int`, and `DateUiMappers` on each platform formats it for the phone's language and 12/24-hour clock.
+- Not migrated yet, so don't copy the pattern: error and validation messages (`toDisplayMessage()`, `UserFacingException`).
 
 ## Writing resources
 - **Names** are snake_case, `{screen or topic}_{element}`: `share_club_title`, `board_empty_body`. Actions used across screens are `button_{action}`. A name that takes a value ends in `_x`: `discussion_held_on_x`.

@@ -43,7 +43,7 @@ import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Book
-import com.ivangarzab.kluvs.presentation.util.formatBookYear
+import com.ivangarzab.kluvs.ui.books.toBookYearText
 import kotlinx.coroutines.delay
 
 private const val BOOK_SEARCH_DEBOUNCE_MS = 400L
@@ -185,7 +185,7 @@ private fun BookResultRow(book: Book, onClick: () -> Unit) {
             )
             book.year?.let { year ->
                 Text(
-                    text = formatBookYear(year),
+                    text = year.toBookYearText(),
                     style = KluvsTheme.typography.caption,
                     color = KluvsTheme.colors.contentMuted,
                 )
