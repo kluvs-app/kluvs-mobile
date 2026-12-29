@@ -5,10 +5,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application>
-        <!-- Push notifications FCM shows itself (app in the background) -->
+        <!-- Push notifications FCM shows itself (app in the background). The server names each
+             message's channel; the default is only for a message whose channel the app doesn't have -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="kluvs_default" />
+            android:value="new_discussion" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_kluvs_mark_white" />

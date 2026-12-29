@@ -237,6 +237,8 @@
     <string name="notifications_reminders">Reminders</string>
     <string name="notifications_reminders_caption">A day and an hour before discussions you\'re going to</string>
     <string name="notifications_new_discussions_caption">When one is scheduled in your clubs</string>
+    <string name="notifications_new_posts">New posts</string>
+    <string name="notifications_new_posts_caption">When someone posts in a discussion you\'re going to</string>
     <string name="notifications_new_book">New book</string>
     <string name="notifications_new_book_caption">When a club starts reading its next book</string>
     <string name="notifications_new_members_caption">When someone joins a club you run</string>

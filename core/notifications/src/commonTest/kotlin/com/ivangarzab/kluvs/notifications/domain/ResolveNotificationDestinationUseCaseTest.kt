@@ -33,6 +33,11 @@ class ResolveNotificationDestinationUseCaseTest {
     }
 
     @Test
+    fun `new discussion post opens the discussion`() {
+        assertEquals(Destination.Discussion("club-1", "disc-1"), resolve(payload("new_discussion_post")))
+    }
+
+    @Test
     fun `a discussion notification without discussion_id opens the club`() {
         assertEquals(Destination.ClubDetails("club-1"), resolve(payload("new_discussion", discussionId = null)))
         assertEquals(Destination.ClubDetails("club-1"), resolve(payload("discussion_reminder_1h", discussionId = "")))

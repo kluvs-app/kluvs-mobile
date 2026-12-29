@@ -83,6 +83,7 @@ extension Shared.NotificationToggle {
         switch self {
         case .reminders: String(localized: "notifications_reminders")
         case .theNewDiscussions: String(localized: "notifications_new_discussions")
+        case .theNewPosts: String(localized: "notifications_new_posts")
         case .theNewBook: String(localized: "notifications_new_book")
         default: String(localized: "notifications_new_members")
         }
@@ -92,6 +93,7 @@ extension Shared.NotificationToggle {
         switch self {
         case .reminders: String(localized: "notifications_reminders_caption")
         case .theNewDiscussions: String(localized: "notifications_new_discussions_caption")
+        case .theNewPosts: String(localized: "notifications_new_posts_caption")
         case .theNewBook: String(localized: "notifications_new_book_caption")
         default: String(localized: "notifications_new_members_caption")
         }

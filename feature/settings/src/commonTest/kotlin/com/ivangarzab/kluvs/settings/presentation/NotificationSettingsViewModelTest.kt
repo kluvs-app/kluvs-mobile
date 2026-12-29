@@ -150,7 +150,12 @@ class NotificationSettingsViewModelTest {
     @Test
     fun `visible toggles leave out New members unless the member manages a club`() {
         assertEquals(
-            listOf(NotificationToggle.REMINDERS, NotificationToggle.NEW_DISCUSSIONS, NotificationToggle.NEW_BOOK),
+            listOf(
+                NotificationToggle.REMINDERS,
+                NotificationToggle.NEW_DISCUSSIONS,
+                NotificationToggle.NEW_POSTS,
+                NotificationToggle.NEW_BOOK
+            ),
             visibleNotificationToggles(managesAnyClub = false)
         )
         assertEquals(NotificationToggle.entries, visibleNotificationToggles(managesAnyClub = true))
@@ -233,6 +238,7 @@ class NotificationSettingsViewModelTest {
     fun `each toggle changes its own preference`() {
         assertEquals(NotificationPreferences(discussionReminders = false), allOn.withToggle(NotificationToggle.REMINDERS, false))
         assertEquals(NotificationPreferences(newDiscussion = false), allOn.withToggle(NotificationToggle.NEW_DISCUSSIONS, false))
+        assertEquals(NotificationPreferences(newDiscussionPost = false), allOn.withToggle(NotificationToggle.NEW_POSTS, false))
         assertEquals(NotificationPreferences(sessionStarted = false), allOn.withToggle(NotificationToggle.NEW_BOOK, false))
         assertEquals(NotificationPreferences(memberJoined = false), allOn.withToggle(NotificationToggle.NEW_MEMBERS, false))
         NotificationToggle.entries.forEach { toggle ->
@@ -290,13 +296,13 @@ class NotificationSettingsViewModelTest {
         val granted = NotificationPermission.GRANTED
         assertEquals(NotificationSummary.AllOn, notificationSummary(allOn, granted, managesAnyClub = true))
         assertEquals(
-            NotificationSummary.SomeOn(2),
+            NotificationSummary.SomeOn(3),
             notificationSummary(allOn.copy(newDiscussion = false, memberJoined = false), granted, managesAnyClub = true)
         )
         assertEquals(
             NotificationSummary.Off,
             notificationSummary(
-                NotificationPreferences(false, false, false, memberJoined = true),
+                NotificationPreferences(false, false, false, false, memberJoined = true),
                 granted,
                 managesAnyClub = false
             )

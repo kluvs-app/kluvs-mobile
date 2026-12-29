@@ -94,6 +94,7 @@ internal fun List<AuthProvider>.joinedLabels(): String {
 internal fun NotificationToggle.labelRes(): Int = when (this) {
     NotificationToggle.REMINDERS -> R.string.notifications_reminders
     NotificationToggle.NEW_DISCUSSIONS -> R.string.notifications_new_discussions
+    NotificationToggle.NEW_POSTS -> R.string.notifications_new_posts
     NotificationToggle.NEW_BOOK -> R.string.notifications_new_book
     NotificationToggle.NEW_MEMBERS -> R.string.notifications_new_members
 }
@@ -102,6 +103,7 @@ internal fun NotificationToggle.labelRes(): Int = when (this) {
 internal fun NotificationToggle.captionRes(): Int = when (this) {
     NotificationToggle.REMINDERS -> R.string.notifications_reminders_caption
     NotificationToggle.NEW_DISCUSSIONS -> R.string.notifications_new_discussions_caption
+    NotificationToggle.NEW_POSTS -> R.string.notifications_new_posts_caption
     NotificationToggle.NEW_BOOK -> R.string.notifications_new_book_caption
     NotificationToggle.NEW_MEMBERS -> R.string.notifications_new_members_caption
 }

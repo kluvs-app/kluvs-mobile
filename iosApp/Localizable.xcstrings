@@ -2904,6 +2904,28 @@
         }
       }
     },
+    "notifications_new_posts" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New posts"
+          }
+        }
+      }
+    },
+    "notifications_new_posts_caption" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When someone posts in a discussion you're going to"
+          }
+        }
+      }
+    },
     "notifications_not_asked_action" : {
       "extractionState" : "manual",
       "localizations" : {

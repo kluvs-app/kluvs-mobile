@@ -9,6 +9,6 @@ import org.koin.dsl.module
 
 actual val notificationsPlatformModule = module {
     single<PushProvider> { AndroidPushProvider(get<Context>(), get<LocalStorage>()) }
-    // Created at start: creates the notification channel before FCM shows anything on it
-    single(createdAtStart = true) { PushNotificationPresenter(get<Context>()).apply { createChannel() } }
+    // Created at start: creates the notification channels before FCM shows anything on them
+    single(createdAtStart = true) { PushNotificationPresenter(get<Context>()).apply { createChannels() } }
 }

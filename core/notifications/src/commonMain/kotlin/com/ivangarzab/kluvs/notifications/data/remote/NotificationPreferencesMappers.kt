@@ -11,6 +11,7 @@ internal fun NotificationPreferencesDto.toDomain(): NotificationPreferences {
     return NotificationPreferences(
         discussionReminders = discussionReminders,
         newDiscussion = newDiscussion,
+        newDiscussionPost = newDiscussionPost,
         sessionStarted = sessionStarted,
         memberJoined = memberJoined
     )
@@ -23,6 +24,7 @@ internal fun NotificationPreferences.toUpdateDto(): NotificationPreferencesUpdat
     return NotificationPreferencesUpdateDto(
         discussionReminders = discussionReminders,
         newDiscussion = newDiscussion,
+        newDiscussionPost = newDiscussionPost,
         sessionStarted = sessionStarted,
         memberJoined = memberJoined
     )

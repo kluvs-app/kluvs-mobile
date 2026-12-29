@@ -7,6 +7,7 @@ import com.ivangarzab.kluvs.model.NotificationPreferences
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.everySuspend
+import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
@@ -21,12 +22,14 @@ class NotificationPreferencesRemoteDataSourceTest {
     private val dto = NotificationPreferencesDto(
         discussionReminders = false,
         newDiscussion = true,
+        newDiscussionPost = false,
         sessionStarted = false,
         memberJoined = true
     )
     private val preferences = NotificationPreferences(
         discussionReminders = false,
         newDiscussion = true,
+        newDiscussionPost = false,
         sessionStarted = false,
         memberJoined = true
     )
@@ -58,6 +61,7 @@ class NotificationPreferencesRemoteDataSourceTest {
                 NotificationPreferencesUpdateDto(
                     discussionReminders = false,
                     newDiscussion = true,
+                    newDiscussionPost = false,
                     sessionStarted = false,
                     memberJoined = true
                 )
@@ -69,7 +73,7 @@ class NotificationPreferencesRemoteDataSourceTest {
 
     @Test
     fun `updatePreferences classifies a failure as an AppError`() = runTest {
-        everySuspend { service.update(NotificationPreferencesUpdateDto(false, true, false, true)) } throws
+        everySuspend { service.update(any()) } throws
             IllegalStateException("bad body")
 
         assertEquals(AppError.Unknown, dataSource.updatePreferences(preferences).exceptionOrNull())
