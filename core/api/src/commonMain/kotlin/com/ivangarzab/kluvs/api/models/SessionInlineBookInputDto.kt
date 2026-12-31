@@ -21,7 +21,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Deprecated. Inline book object. Use book_id instead.
+ * Deprecated: use `book_id`, with a book added through `POST /book-import`. Inline book object.
  *
  * @param title 
  * @param author 
@@ -31,6 +31,7 @@ import kotlinx.serialization.encoding.*
  * @param pageCount 
  */
 @Serializable
+@Deprecated(message = "This schema is deprecated.")
 
 data class SessionInlineBookInputDto (
 

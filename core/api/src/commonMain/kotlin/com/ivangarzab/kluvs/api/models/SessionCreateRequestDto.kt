@@ -28,7 +28,7 @@ import kotlinx.serialization.encoding.*
  * @param clubId The ID of the club hosting this session.
  * @param id Optional session ID. Generated (UUID) when omitted. Required with `replaces_session_id`.
  * @param replacesSessionId The club's active session to replace with this one. Requires `id` and `book_id`; `book` and `discussions` are not accepted, and `all_reading` is ignored because reading members carry over from the old session. To retry, send the same request with the same `id`: if the replacement already happened, the new session is returned.
- * @param bookId Preferred. The local DB ID of a pre-registered book (from POST /book).
+ * @param bookId Preferred. The local DB ID of a pre-registered book (from POST /book-import).
  * @param dueDate Target date for finishing the book.
  * @param book 
  * @param allReading Controls the default `is_reading` flag for auto-populated session_members rows (one per existing club member). When true (default), all members are marked as reading and their shelf is set to \"currently_reading\" for this book. Set to false to default new session members to not-reading.
@@ -47,12 +47,13 @@ data class SessionCreateRequestDto (
     /* The club's active session to replace with this one. Requires `id` and `book_id`; `book` and `discussions` are not accepted, and `all_reading` is ignored because reading members carry over from the old session. To retry, send the same request with the same `id`: if the replacement already happened, the new session is returned. */
     @SerialName(value = "replaces_session_id") val replacesSessionId: kotlin.String? = null,
 
-    /* Preferred. The local DB ID of a pre-registered book (from POST /book). */
+    /* Preferred. The local DB ID of a pre-registered book (from POST /book-import). */
     @SerialName(value = "book_id") val bookId: kotlin.Int? = null,
 
     /* Target date for finishing the book. */
     @SerialName(value = "due_date") val dueDate: kotlin.String? = null,
 
+    @Deprecated(message = "This property is deprecated.")
     @SerialName(value = "book") val book: SessionInlineBookInputDto? = null,
 
     /* Controls the default `is_reading` flag for auto-populated session_members rows (one per existing club member). When true (default), all members are marked as reading and their shelf is set to \"currently_reading\" for this book. Set to false to default new session members to not-reading. */

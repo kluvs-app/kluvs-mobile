@@ -21,7 +21,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * 
+ * Deprecated: use AuthorTopBook (`top_books` in `GET /book-detail`).
  *
  * @param externalGoogleId 
  * @param title 
@@ -30,6 +30,7 @@ import kotlinx.serialization.encoding.*
  * @param publishedDate 
  */
 @Serializable
+@Deprecated(message = "This schema is deprecated.")
 
 data class AuthorBookDto (
 

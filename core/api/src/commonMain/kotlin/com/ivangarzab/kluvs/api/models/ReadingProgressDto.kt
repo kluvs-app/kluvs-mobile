@@ -15,6 +15,7 @@
 
 package com.ivangarzab.kluvs.api.models
 
+import com.ivangarzab.kluvs.api.models.BookEditionDto
 import com.ivangarzab.kluvs.api.models.BookSummaryDto
 
 import kotlinx.serialization.*
@@ -30,12 +31,14 @@ import kotlinx.serialization.encoding.*
  * @param sessionId 
  * @param progressType 
  * @param currentPage 
- * @param percentComplete 
+ * @param percentComplete For page-based entries, computed from `current_page` and the edition's `pages`, falling back to the book's `page_count`; null when both are missing.
  * @param status 
  * @param startedAt 
  * @param updatedAt 
  * @param completedAt 
  * @param book 
+ * @param editionId The edition the member is reading. Null when they haven't picked one.
+ * @param edition The edition the member is reading. Null when they haven't picked one.
  */
 @Serializable
 
@@ -53,6 +56,7 @@ data class ReadingProgressDto (
 
     @SerialName(value = "current_page") @Required val currentPage: kotlin.Int?,
 
+    /* For page-based entries, computed from `current_page` and the edition's `pages`, falling back to the book's `page_count`; null when both are missing. */
     @SerialName(value = "percent_complete") @Required val percentComplete: kotlin.Float?,
 
     @SerialName(value = "status") @Required val status: ReadingProgressDto.Status,
@@ -63,7 +67,13 @@ data class ReadingProgressDto (
 
     @SerialName(value = "completed_at") @Required val completedAt: kotlin.String?,
 
-    @SerialName(value = "book") @Required val book: BookSummaryDto?
+    @SerialName(value = "book") @Required val book: BookSummaryDto?,
+
+    /* The edition the member is reading. Null when they haven't picked one. */
+    @SerialName(value = "edition_id") @Required val editionId: kotlin.Int?,
+
+    /* The edition the member is reading. Null when they haven't picked one. */
+    @SerialName(value = "edition") @Required val edition: BookEditionDto?
 
 ) {
 
