@@ -70,6 +70,8 @@ class UnknownEnumFallbackMappersTest {
         startedAt = "2026-07-01T10:30:00",
         updatedAt = "2026-07-01T10:30:00",
         completedAt = null,
+        editionId = null,
+        edition = null,
         book = null
     )
 
