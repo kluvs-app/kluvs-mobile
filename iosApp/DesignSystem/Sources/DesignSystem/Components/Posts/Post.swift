@@ -77,65 +77,15 @@ public struct Post: View {
                     SpoilerCover(onReveal: onRevealSpoiler)
                 } else if hasSpoilers {
                     RevealedSpoiler(onHide: onHideSpoiler) {
-                        PostBody(text: bodyText, isExpanded: isExpanded, onExpand: onExpand)
+                        ClampedText(text: bodyText, isExpanded: isExpanded, onExpand: onExpand)
                     }
                 } else {
-                    PostBody(text: bodyText, isExpanded: isExpanded, onExpand: onExpand)
+                    ClampedText(text: bodyText, isExpanded: isExpanded, onExpand: onExpand)
                 }
             }
         }
         .padding(.vertical, postPaddingV)
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The body in Body M with its line breaks kept, clamped with "Read more" until `isExpanded`.
-/// Whether it's clamped is measured by comparing the clamped height with the full one.
-private struct PostBody: View {
-    let text: String
-    let isExpanded: Bool
-    let onExpand: () -> Void
-
-    @State private var clampedHeight: CGFloat = 0
-    @State private var fullHeight: CGFloat = 0
-
-    private var isClamped: Bool { fullHeight > clampedHeight + 1 }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            bodyText
-                .lineLimit(isExpanded ? nil : postClampLines)
-                .background(GeometryReader { proxy in
-                    Color.clear.onAppear { clampedHeight = proxy.size.height }
-                        .onChange(of: proxy.size.height) { _, height in clampedHeight = height }
-                })
-                .background(
-                    // The same text at full length, unseen, to tell whether the clamp cut it short
-                    bodyText
-                        .fixedSize(horizontal: false, vertical: true)
-                        .hidden()
-                        .background(GeometryReader { proxy in
-                            Color.clear.onAppear { fullHeight = proxy.size.height }
-                                .onChange(of: proxy.size.height) { _, height in fullHeight = height }
-                        }),
-                    alignment: .topLeading
-                )
-            if !isExpanded && isClamped {
-                Button(action: onExpand) {
-                    Text(String.ds("ds_post_read_more"))
-                        .kluvsStyle(KluvsTheme.typography.label)
-                        .foregroundColor(KluvsTheme.colors.labelVariant)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private var bodyText: some View {
-        Text(text)
-            .kluvsStyle(KluvsTheme.typography.body.medium)
-            .foregroundColor(KluvsTheme.colors.content)
-            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

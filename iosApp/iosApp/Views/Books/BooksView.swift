@@ -61,6 +61,7 @@ struct BooksView: View {
         // bar.
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { viewModel.loadShelf() }
+        .onDisappear { viewModel.onScreenHidden() }
         .onChange(of: viewModel.query) { _, query in
             searchTask?.cancel()
             guard isSearchActive else { return }
@@ -140,7 +141,10 @@ private struct ShelfSectionView: View {
                 HStack(alignment: .top, spacing: 12) {
                     ForEach(entries, id: \.book.id) { entry in
                         BookCard(
-                            book: entry.book,
+                            title: entry.book.title,
+                            author: entry.book.author,
+                            year: entry.book.year,
+                            imageUrl: entry.book.imageUrl,
                             shelfSource: entry.source,
                             onTap: { onBookTap(entry.book) }
                         )
@@ -183,7 +187,11 @@ private struct SearchContent: View {
                     LazyVGrid(columns: gridColumns, spacing: 12) {
                         ForEach(viewModel.searchResults, id: \.id) { book in
                             BookCard(
-                                book: book,
+                                title: book.title,
+                                author: book.author,
+                                year: book.year,
+                                imageUrl: book.imageUrl,
+                                isImporting: viewModel.importingBookId == book.id,
                                 onTap: { onBookTap(book) }
                             )
                             .onAppear {

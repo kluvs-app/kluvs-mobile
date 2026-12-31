@@ -472,17 +472,6 @@
         }
       }
     },
-    "ds_post_read_more" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Read more"
-          }
-        }
-      }
-    },
     "ds_progress_not_started" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -523,6 +512,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your progress"
+          }
+        }
+      }
+    },
+    "ds_read_more" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read more"
           }
         }
       }

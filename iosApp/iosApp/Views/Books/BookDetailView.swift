@@ -6,27 +6,7 @@ import Shared
 //
 import DesignSystem
 
-private func primaryAuthor(_ author: String) -> String {
-    let parts = author.components(separatedBy: try! NSRegularExpression(pattern: "\\s*(?:,|&| and )\\s*", options: .caseInsensitive))
-    return parts.first?.trimmingCharacters(in: .whitespaces) ?? author
-}
-
-private extension String {
-    func components(separatedBy regex: NSRegularExpression) -> [String] {
-        let range = NSRange(startIndex..., in: self)
-        var result: [String] = []
-        var lastEnd = startIndex
-        regex.enumerateMatches(in: self, range: range) { match, _, _ in
-            guard let match, let matchRange = Range(match.range, in: self) else { return }
-            result.append(String(self[lastEnd..<matchRange.lowerBound]))
-            lastEnd = matchRange.upperBound
-        }
-        result.append(String(self[lastEnd...]))
-        return result
-    }
-}
-
-/// Book detail screen: cover header, category chips, shelf/like actions, "About",
+/// Book detail screen: cover header, genre chips, shelf/like actions, "About",
 /// "Details", "About the Author", and "More by this author". Mirrors web's
 /// `BooksPage.tsx` detail panel section order, and Android's `BookDetailScreen`.
 struct BookDetailView: View {
@@ -38,145 +18,158 @@ struct BookDetailView: View {
         VStack(alignment: .leading, spacing: 4) {
             TopAppBar(header: String(localized: "book_eyebrow"), onNavigateBack: { viewModel.onBackClicked() })
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 4) {
-                    if viewModel.isLoadingEnrichment {
-                        BookDetailSkeleton()
-                            .padding(.horizontal, 16)
-                            .padding(.top, 12)
-                            .padding(.bottom, 32)
-                    } else {
-                        if viewModel.isMutationInProgress {
-                            ProgressView()
-                                .progressViewStyle(LinearProgressViewStyle())
-                                .tint(KluvsTheme.colors.accent)
-                        }
+            if viewModel.isMutationInProgress {
+                ProgressView()
+                    .progressViewStyle(LinearProgressViewStyle())
+                    .tint(KluvsTheme.colors.accent)
+            }
 
-                        if let currentBook = viewModel.book {
-                            content(for: currentBook)
-                                .padding(.horizontal, 16)
-                                .padding(.top, 12)
-                                .padding(.bottom, 32)
+            if viewModel.detail == nil, let error = viewModel.error {
+                ErrorView(error: error, onRetry: { viewModel.onRetry() })
+            } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        // Known before the details when the book is cached from elsewhere
+                        if let book = viewModel.book {
+                            coverHeader(book)
+                        }
+                        if let detail = viewModel.detail {
+                            sections(for: detail)
+                        } else {
+                            BookDetailSkeleton(showsHeader: viewModel.book == nil)
                         }
                     }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 12)
+                    .padding(.bottom, 32)
                 }
             }
         }
         .background(KluvsTheme.colors.background)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
-            // Leaves on its own when the book can't be loaded (see BookDetailsViewModel.load)
+            // Leaves on its own when the book is gone (see BookDetailsViewModel)
             viewModel.load(bookId: bookId)
         }
+        .onDisappear { viewModel.onScreenHidden() }
         .screenEffects(viewModel.screenEffectSource)
     }
 
-    @ViewBuilder
-    private func content(for currentBook: Shared.Book) -> some View {
-        let volumeInfo = viewModel.enrichment?.volumeInfo
+    /// The cover with the title, subtitle and meta line beside it.
+    private func coverHeader(_ book: Shared.Book) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            coverView(book)
+                .frame(width: 120, height: 180)
+                .overlay {
+                    if viewModel.shelfSource == .session {
+                        BookCoverCorner(contentDescription: String(localized: "kluvs_read_corner"))
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 4))
 
-        VStack(alignment: .leading, spacing: 20) {
-            // Cover header
-            HStack(alignment: .top, spacing: 16) {
-                coverView(currentBook)
-                    .frame(width: 120, height: 180)
-                    .overlay {
-                        if viewModel.shelfSource == .session {
-                            BookCoverCorner(contentDescription: String(localized: "kluvs_read_corner"))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title)
+                    .kluvsStyle(KluvsTheme.typography.headline.small, feature: true)
+                    .foregroundColor(KluvsTheme.colors.content)
+                if let subtitle = viewModel.detail?.subtitle {
+                    Text(subtitle)
+                        .kluvsStyle(KluvsTheme.typography.title.small)
+                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                }
+                Text(book.metaLine(publisher: viewModel.detail?.publisher))
+                    .kluvsStyle(KluvsTheme.typography.caption)
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sections(for detail: Shared.BookDetail) -> some View {
+        // Genres, with the source of the book's data after the last one
+        FlowLayout(spacing: 8) {
+            ForEach(Array(detail.genres.prefix(5)), id: \.self) { genre in
+                CategoryChip(text: genre)
+            }
+            CreditInfo(credit: detail.dataCredit, contentDescription: String(localized: "book_data_source"))
+        }
+        // Alone on the line, the icon itself starts at the margin, not its touch area
+        .offset(x: detail.genres.isEmpty ? -6 : 0)
+
+        BookDetailActionsView(
+            shelfStatus: viewModel.shelfStatus,
+            isLiked: viewModel.isLiked,
+            isMutationInProgress: viewModel.isMutationInProgress,
+            onShelfChange: { shelf in
+                if let shelf {
+                    viewModel.onAssignShelf(shelf)
+                } else {
+                    viewModel.onRemoveFromShelf()
+                }
+            },
+            onToggleLike: { viewModel.onToggleLike() }
+        )
+
+        Divider()
+
+        // About
+        VStack(alignment: .leading, spacing: 12) {
+            SectionEyebrow(String(localized: "book_about"))
+            // `.description` collides with NSObject's inherited debug description — Kotlin/
+            // Native exports the real field as `description_` to avoid the clash.
+            if let description = detail.description_ {
+                Text(description)
+                    .kluvsStyle(KluvsTheme.typography.body.medium)
+                    .foregroundColor(KluvsTheme.colors.content)
+            } else {
+                Text(String(localized: "book_no_description"))
+                    .kluvsStyle(KluvsTheme.typography.body.medium)
+                    .italic()
+                    .foregroundColor(KluvsTheme.colors.contentMuted)
+            }
+        }
+
+        let detailRows = detail.detailRows
+        if !detailRows.isEmpty {
+            Divider()
+            VStack(alignment: .leading, spacing: 4) {
+                SectionEyebrow(String(localized: "book_details"))
+                ForEach(Array(detailRows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { Divider() }
+                    DetailRowView(label: row.label, value: row.value)
+                }
+            }
+        }
+
+        if let author = detail.author {
+            // A name alone would only repeat the line under the title
+            if author.description_ != nil || author.bio != nil || author.imageUrl != nil {
+                Divider()
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 0) {
+                        SectionEyebrow(String(localized: "book_about_the_author"))
+                        if let bioCredit = author.bioCredit {
+                            CreditInfo(credit: bioCredit, contentDescription: String(localized: "author_bio_source"))
                         }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(currentBook.title)
-                        .kluvsStyle(KluvsTheme.typography.headline.small, feature: true)
-                        .foregroundColor(KluvsTheme.colors.content)
-                    if let subtitle = volumeInfo?.subtitle {
-                        Text(subtitle)
-                            .kluvsStyle(KluvsTheme.typography.title.small)
-                            .foregroundColor(KluvsTheme.colors.contentMuted)
-                    }
-                    Text(currentBook.metaLine(volumeInfo: volumeInfo))
-                        .kluvsStyle(KluvsTheme.typography.caption)
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
+                    AuthorSectionView(author: author)
                 }
             }
 
-            if let categories = volumeInfo?.categories, !categories.isEmpty {
-                FlowLayout(spacing: 8) {
-                    ForEach(Array(categories.prefix(5)), id: \.self) { category in
-                        CategoryChip(text: category)
-                    }
-                }
-            }
-
-            BookDetailActionsView(
-                isRegistered: viewModel.isRegistered,
-                shelfStatus: viewModel.shelfStatus,
-                isLiked: viewModel.isLiked,
-                isMutationInProgress: viewModel.isMutationInProgress,
-                onShelfChange: { shelf in
-                    if let shelf {
-                        viewModel.onAssignShelf(shelf)
-                    } else {
-                        viewModel.onRemoveFromShelf()
-                    }
-                },
-                onToggleLike: { viewModel.onToggleLike() }
-            )
-
-            Divider()
-
-            // About
-            VStack(alignment: .leading, spacing: 12) {
-                SectionEyebrow(String(localized: "book_about"))
-                // `.description` collides with NSObject's inherited debug description — Kotlin/
-                // Native exports the real field as `description_` to avoid the clash.
-                if let description = volumeInfo?.description_ {
-                    Text(description)
-                        .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .foregroundColor(KluvsTheme.colors.content)
-                } else {
-                    Text(String(localized: "book_no_description"))
-                        .kluvsStyle(KluvsTheme.typography.body.medium)
-                        .italic()
-                        .foregroundColor(KluvsTheme.colors.contentMuted)
-                }
-                SourceCredit("credits_book_data")
-            }
-
-            let detailRows = currentBook.detailRows(volumeInfo: volumeInfo)
-            if !detailRows.isEmpty {
-                Divider()
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionEyebrow(String(localized: "book_details"))
-                    ForEach(Array(detailRows.enumerated()), id: \.element.id) { index, row in
-                        if index > 0 { Divider() }
-                        DetailRowView(label: row.label, value: row.value)
-                    }
-                }
-            }
-
-            if viewModel.isLoadingEnrichment || viewModel.enrichment?.author != nil {
+            if !author.topBooks.isEmpty {
                 Divider()
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionEyebrow(String(localized: "book_about_the_author"))
-                    AuthorSectionView(isLoading: viewModel.isLoadingEnrichment, author: viewModel.enrichment?.author)
-                    if !viewModel.isLoadingEnrichment {
-                        SourceCredit("credits_author_data")
-                    }
-                }
-            }
-
-            let authorBooks = viewModel.enrichment?.authorBooks ?? []
-            if !authorBooks.isEmpty {
-                Divider()
-                VStack(alignment: .leading, spacing: 12) {
-                    SectionEyebrow(.localized("book_more_by_x", primaryAuthor(currentBook.author)))
+                    SectionEyebrow(.localized("book_more_by_x", author.name))
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(authorBooks, id: \.id) { authorBook in
-                                BookCard(book: authorBook, onTap: { viewModel.onBookClicked(authorBook) })
+                        HStack(alignment: .top, spacing: 12) {
+                            ForEach(author.topBooks, id: \.key) { topBook in
+                                BookCard(
+                                    title: topBook.title,
+                                    author: author.name,
+                                    year: topBook.releaseYear,
+                                    imageUrl: topBook.coverUrl,
+                                    isImporting: viewModel.importingBookKey == topBook.key,
+                                    onTap: { viewModel.onBookClicked(topBook) }
+                                )
                             }
                         }
                     }
@@ -210,21 +203,6 @@ private struct SectionEyebrow: View {
         Text(text.uppercased())
             .kluvsStyle(KluvsTheme.typography.eyebrow)
             .foregroundColor(KluvsTheme.colors.contentMuted)
-    }
-}
-
-/// Small attribution line under third-party content (Google Books / Wikipedia). Takes a
-/// localization key rather than a resolved string so the Markdown links in the value render
-/// as tappable — `String(localized:)` would flatten them to plain text.
-private struct SourceCredit: View {
-    let key: LocalizedStringKey
-    init(_ key: LocalizedStringKey) { self.key = key }
-
-    var body: some View {
-        Text(key)
-            .kluvsStyle(KluvsTheme.typography.finePrint)
-            .foregroundColor(KluvsTheme.colors.contentMuted)
-            .tint(KluvsTheme.colors.accent)
     }
 }
 
@@ -270,7 +248,8 @@ private struct FlowLayout: Layout {
         var rowHeight: CGFloat = 0
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            // Limited to the line, so a long genre wraps instead of running off the screen
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
             if rowWidth + size.width > width, rowWidth > 0 {
                 totalHeight += rowHeight + spacing
                 rowWidth = 0
@@ -289,7 +268,7 @@ private struct FlowLayout: Layout {
         var rowHeight: CGFloat = 0
 
         for subview in subviews {
-            let size = subview.sizeThatFits(.unspecified)
+            let size = subview.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
             if x + size.width > bounds.maxX, x > bounds.minX {
                 x = bounds.minX
                 y += rowHeight + spacing
