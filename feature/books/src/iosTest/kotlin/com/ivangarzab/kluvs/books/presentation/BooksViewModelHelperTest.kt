@@ -10,11 +10,13 @@ import com.ivangarzab.kluvs.data.repositories.BookRepository
 import com.ivangarzab.kluvs.data.repositories.LikeRepository
 import com.ivangarzab.kluvs.data.repositories.ShelfRepository
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchPage
 import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.model.ShelfStatus
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
+import dev.mokkery.matcher.any
 import dev.mokkery.mock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -139,9 +141,9 @@ class BooksViewModelHelperTest {
 
     @Test
     fun `search forwards query to ViewModel`() = runTest {
-        val books = listOf(Book(id = "42", title = "Project Hail Mary", author = "Andy Weir", isbn = null))
-        everySuspend { bookRepository.searchBooks("hail", 0) } returns
-            Result.success(BookSearchResult(books = books, total = 1))
+        val books = listOf(BookSearchResult(hardcoverBookId = 42, title = "Project Hail Mary"))
+        everySuspend { bookRepository.searchBooks("hail", any(), any()) } returns
+            Result.success(BookSearchPage(books, nextCursor = null))
 
         val receivedStates = mutableListOf<BooksState>()
         val closeable = helper.observeState { state -> receivedStates.add(state) }
@@ -154,12 +156,12 @@ class BooksViewModelHelperTest {
 
     @Test
     fun `loadMoreSearchResults forwards to ViewModel`() = runTest {
-        val firstPage = listOf(Book(id = "42", title = "Project Hail Mary", author = "Andy Weir", isbn = null))
-        val secondPage = listOf(Book(id = "43", title = "Dune", author = "Frank Herbert", isbn = null))
-        everySuspend { bookRepository.searchBooks("hail", 0) } returns
-            Result.success(BookSearchResult(books = firstPage, total = 2))
-        everySuspend { bookRepository.searchBooks("hail", 1) } returns
-            Result.success(BookSearchResult(books = secondPage, total = 2))
+        val firstPage = listOf(BookSearchResult(hardcoverBookId = 42, title = "Project Hail Mary"))
+        val secondPage = listOf(BookSearchResult(hardcoverBookId = 43, title = "Dune"))
+        everySuspend { bookRepository.searchBooks("hail", any(), null) } returns
+            Result.success(BookSearchPage(firstPage, nextCursor = "2"))
+        everySuspend { bookRepository.searchBooks("hail", any(), "2") } returns
+            Result.success(BookSearchPage(secondPage, nextCursor = null))
 
         val receivedStates = mutableListOf<BooksState>()
         val closeable = helper.observeState { state -> receivedStates.add(state) }
@@ -181,5 +183,12 @@ class BooksViewModelHelperTest {
 
         assertEquals("dune", receivedStates.last().query)
         closeable.close()
+    }
+
+    @Test
+    fun `onQueryChange returns a long query cut to the limit`() {
+        assertEquals("dune", helper.onQueryChange("dune"))
+        assertEquals("a".repeat(200), helper.onQueryChange("a".repeat(200)))
+        assertEquals("a".repeat(200), helper.onQueryChange("a".repeat(201)))
     }
 }

@@ -6,7 +6,7 @@ import com.ivangarzab.kluvs.data.remote.source.BookRemoteDataSource
 import com.ivangarzab.kluvs.model.AppError
 import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.BookDetail
-import com.ivangarzab.kluvs.model.BookSearchResult
+import com.ivangarzab.kluvs.model.BookSearchPage
 import dev.mokkery.answering.returns
 import dev.mokkery.answering.throws
 import dev.mokkery.everySuspend
@@ -53,88 +53,19 @@ class BookRepositoryTest {
     // ========================================
 
     @Test
-    fun `searchBooks success returns list of books`() = runTest {
-        everySuspend { remoteDataSource.searchBooks(any(), any()) } returns
-            Result.success(BookSearchResult(books = listOf(testBook), total = 1))
+    fun `searchBooks returns the page the API found`() = runTest {
+        val page = BookSearchPage(results = emptyList(), nextCursor = "3")
+        everySuspend { remoteDataSource.searchBooks("hobbit", 10, "2") } returns Result.success(page)
 
-        val result = repository.searchBooks("hobbit")
-
-        assertTrue(result.isSuccess)
-        assertEquals(1, result.getOrNull()?.books?.size)
-        assertEquals("The Hobbit", result.getOrNull()?.books?.first()?.title)
-        assertEquals(1, result.getOrNull()?.total)
-        verifySuspend { remoteDataSource.searchBooks("hobbit", 0) }
-    }
-
-    @Test
-    fun `searchBooks returns empty list when no results`() = runTest {
-        everySuspend { remoteDataSource.searchBooks(any(), any()) } returns
-            Result.success(BookSearchResult(books = emptyList(), total = 0))
-
-        val result = repository.searchBooks("xyzzy")
-
-        assertTrue(result.isSuccess)
-        assertEquals(0, result.getOrNull()?.books?.size)
-    }
-
-    @Test
-    fun `searchBooks passes offset through to the remote data source`() = runTest {
-        everySuspend { remoteDataSource.searchBooks(any(), any()) } returns
-            Result.success(BookSearchResult(books = listOf(testBook), total = 25))
-
-        repository.searchBooks("hobbit", offset = 10)
-
-        verifySuspend { remoteDataSource.searchBooks("hobbit", 10) }
+        assertEquals(page, repository.searchBooks("hobbit", 10, "2").getOrNull())
     }
 
     @Test
     fun `searchBooks failure returns Result failure`() = runTest {
         val exception = Exception("Network error")
-        everySuspend { remoteDataSource.searchBooks(any(), any()) } returns Result.failure(exception)
+        everySuspend { remoteDataSource.searchBooks(any(), any(), any()) } returns Result.failure(exception)
 
-        val result = repository.searchBooks("hobbit")
-
-        assertTrue(result.isFailure)
-        assertEquals(exception, result.exceptionOrNull())
-    }
-
-    @Test
-    fun `searchBooks does not cache results`() = runTest {
-        everySuspend { remoteDataSource.searchBooks(any(), any()) } returns
-            Result.success(BookSearchResult(books = listOf(testBook), total = 1))
-
-        repository.searchBooks("hobbit")
-
-        verifySuspend(mode = dev.mokkery.verify.VerifyMode.not) { localDataSource.insertBook(any()) }
-    }
-
-    // ========================================
-    // REGISTER BOOK
-    // ========================================
-
-    @Test
-    fun `registerBook success caches and returns book`() = runTest {
-        everySuspend { remoteDataSource.registerBook(any()) } returns Result.success(testBook)
-
-        val result = repository.registerBook(testBook)
-
-        assertTrue(result.isSuccess)
-        assertEquals("42", result.getOrNull()?.id)
-        assertEquals("The Hobbit", result.getOrNull()?.title)
-        verifySuspend { remoteDataSource.registerBook(testBook) }
-        verifySuspend { localDataSource.insertBook(testBook) }
-    }
-
-    @Test
-    fun `registerBook failure returns Result failure and does not cache`() = runTest {
-        val exception = Exception("Server error")
-        everySuspend { remoteDataSource.registerBook(any()) } returns Result.failure(exception)
-
-        val result = repository.registerBook(testBook)
-
-        assertTrue(result.isFailure)
-        assertEquals(exception, result.exceptionOrNull())
-        verifySuspend(mode = dev.mokkery.verify.VerifyMode.not) { localDataSource.insertBook(any()) }
+        assertEquals(exception, repository.searchBooks("hobbit", 10).exceptionOrNull())
     }
 
     // ========================================

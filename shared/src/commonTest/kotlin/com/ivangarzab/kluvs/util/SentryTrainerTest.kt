@@ -2,10 +2,17 @@ package com.ivangarzab.kluvs.util
 
 import com.ivangarzab.bark.Level
 import com.ivangarzab.bark.Pack
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Unit tests for [SentryTrainer].
@@ -114,6 +121,16 @@ class SentryTrainerTest {
             message = "Test critical message without exception",
             throwable = null
         )
+    }
+
+    @Test
+    fun testOnlyCancelledWorkIsLeftOut() = runTest {
+        val timeout = assertFailsWith<TimeoutCancellationException> { withTimeout(1) { awaitCancellation() } }
+
+        assertTrue(CancellationException("Cancelled").isCancellation())
+        assertFalse(timeout.isCancellation())
+        assertFalse(RuntimeException("Test exception").isCancellation())
+        assertFalse(null.isCancellation())
     }
 
     @Test

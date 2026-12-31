@@ -15,13 +15,14 @@ import DesignSystem
 /// book" row, mirroring web's `BookSearchInput`.
 struct BookSearchField: View {
     @Binding var query: String
-    let results: [Shared.Book]
+    let results: [Shared.BookSearchResult]
     let selectedBook: Shared.Book?
     let isSearching: Bool
-    let isRegistering: Bool
+    /// The result being added to Kluvs; it shows a spinner over its cover.
+    let importingBookKey: String?
     let error: String?
     let onSearch: (String) -> Void
-    let onSelect: (Shared.Book) -> Void
+    let onSelect: (Shared.BookSearchResult) -> Void
     let onClear: () -> Void
 
     @State private var isPopoverPresented = false
@@ -29,7 +30,7 @@ struct BookSearchField: View {
     private var trimmedQuery: String { query.trimmingCharacters(in: .whitespaces) }
 
     private var shouldShowDropdown: Bool {
-        !trimmedQuery.isEmpty && (!results.isEmpty || !isSearching)
+        !trimmedQuery.isEmpty && (!results.isEmpty || (!isSearching && error == nil))
     }
 
     var body: some View {
@@ -40,7 +41,7 @@ struct BookSearchField: View {
                 InputField(
                     label: String(localized: "book_eyebrow"),
                     value: $query,
-                    helperText: (isSearching || isRegistering) ? String(localized: "session_searching") : nil
+                    helperText: isSearching ? String(localized: "session_searching") : nil
                 )
                 .popover(isPresented: $isPopoverPresented, arrowEdge: .bottom) {
                     dropdownContent
@@ -68,8 +69,12 @@ struct BookSearchField: View {
         if !results.isEmpty {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    ForEach(Array(results.enumerated()), id: \.offset) { _, book in
-                        BookResultRow(book: book, onTap: { onSelect(book) })
+                    ForEach(results, id: \.key) { result in
+                        BookResultRow(
+                            result: result,
+                            isImporting: result.key == importingBookKey,
+                            onTap: { onSelect(result) }
+                        )
                     }
                 }
                 .padding(.top, 8)
@@ -90,22 +95,23 @@ struct BookSearchField: View {
 }
 
 private struct BookResultRow: View {
-    let book: Shared.Book
+    let result: Shared.BookSearchResult
+    let isImporting: Bool
     let onTap: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            BookThumbnail(imageUrl: book.imageUrl)
+            BookThumbnail(imageUrl: result.coverUrl, isImporting: isImporting)
             VStack(alignment: .leading, spacing: 2) {
-                Text(book.title)
+                Text(result.title)
                     .kluvsStyle(KluvsTheme.typography.body.medium)
                     .foregroundColor(KluvsTheme.colors.content)
                     .lineLimit(1)
-                Text(book.author)
+                Text(result.author)
                     .kluvsStyle(KluvsTheme.typography.caption)
                     .foregroundColor(KluvsTheme.colors.contentMuted)
                     .lineLimit(1)
-                if let year = book.year {
+                if let year = result.releaseYear {
                     Text(year.bookYearText)
                         .kluvsStyle(KluvsTheme.typography.caption)
                         .foregroundColor(KluvsTheme.colors.contentMuted)
@@ -151,6 +157,7 @@ private struct SelectedBookRow: View {
 
 private struct BookThumbnail: View {
     let imageUrl: String?
+    var isImporting: Bool = false
 
     var body: some View {
         Group {
@@ -168,6 +175,12 @@ private struct BookThumbnail: View {
             }
         }
         .frame(width: 40, height: 60)
+        .overlay {
+            if isImporting {
+                KluvsTheme.colors.background.opacity(0.6)
+                LoadingSpinner(size: 20)
+            }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 4))
     }
 }
@@ -177,12 +190,12 @@ private struct BookThumbnail: View {
         BookSearchField(
             query: .constant("hobbit"),
             results: [
-                Book(id: "1", title: "The Hobbit", author: "J.R.R. Tolkien", edition: nil, year: 1937, isbn: nil, pageCount: nil, imageUrl: nil, externalGoogleId: nil),
-                Book(id: "2", title: "The Hobbit: Illustrated Edition", author: "J.R.R. Tolkien", edition: nil, year: 1997, isbn: nil, pageCount: nil, imageUrl: nil, externalGoogleId: nil),
+                BookSearchResult(bookId: "1", hardcoverBookId: 1, googleVolumeId: nil, title: "The Hobbit", authors: ["J.R.R. Tolkien"], releaseYear: 1937, coverUrl: nil),
+                BookSearchResult(bookId: nil, hardcoverBookId: 2, googleVolumeId: nil, title: "The Hobbit: Illustrated Edition", authors: ["J.R.R. Tolkien"], releaseYear: 1997, coverUrl: nil),
             ],
             selectedBook: nil,
             isSearching: false,
-            isRegistering: false,
+            importingBookKey: "hardcover-2",
             error: nil,
             onSearch: { _ in },
             onSelect: { _ in },
@@ -193,7 +206,7 @@ private struct BookThumbnail: View {
             results: [],
             selectedBook: Book(id: "1", title: "The Hobbit", author: "J.R.R. Tolkien", edition: nil, year: 1937, isbn: nil, pageCount: nil, imageUrl: nil, externalGoogleId: nil),
             isSearching: false,
-            isRegistering: false,
+            importingBookKey: nil,
             error: nil,
             onSearch: { _ in },
             onSelect: { _ in },

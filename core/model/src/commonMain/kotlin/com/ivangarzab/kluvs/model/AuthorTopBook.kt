@@ -19,8 +19,5 @@ data class AuthorTopBook(
     val coverUrl: String? = null
 ) {
     /** Identifies the book in a list. Stays the same once an import gives it a [bookId]. */
-    val key: String
-        get() = hardcoverBookId?.let { "hardcover-$it" }
-            ?: googleVolumeId?.let { "google-$it" }
-            ?: "kluvs-$bookId"
+    val key: String get() = bookListKey(hardcoverBookId, googleVolumeId, bookId)
 }

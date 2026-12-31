@@ -76,7 +76,7 @@ class BookLocalDataSourceImpl(
     }
 
     override suspend fun getDetailLastFetchedAt(bookId: String): Long? {
-        return bookDetailDao.getDetail(bookId)?.lastFetchedAt
+        return bookDetailDao.getLastFetchedAt(bookId)
     }
 
     override suspend fun insertBookDetail(requestedId: String, detail: BookDetail) {

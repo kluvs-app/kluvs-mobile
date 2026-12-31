@@ -6,10 +6,12 @@ import com.ivangarzab.bark.Trainer
 import io.sentry.kotlin.multiplatform.Sentry
 import io.sentry.kotlin.multiplatform.SentryLevel
 import io.sentry.kotlin.multiplatform.protocol.Breadcrumb
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
  * Where:
  * - Milestones (INFO/WARN) become Breadcrumbs (Free).
  * - Issues (ERROR/CRITICAL) become captured Events (Quota-impacting).
+ * - Cancelled work is left out: the app stopped it on purpose, e.g. a search replaced by a newer one.
  */
 class SentryTrainer : Trainer {
 
@@ -33,6 +36,7 @@ class SentryTrainer : Trainer {
         message: String,
         throwable: Throwable?
     ) {
+        if (throwable.isCancellation()) return
         scope.launch {
             // Add as a Breadcrumb for historical context (up to 100 attached on crash report)
             val crumb = Breadcrumb().apply {
@@ -60,3 +64,7 @@ class SentryTrainer : Trainer {
         }
     }
 }
+
+/** Whether a coroutine was cancelled on purpose. A timeout is also a cancellation, but a real failure. */
+internal fun Throwable?.isCancellation(): Boolean =
+    this is CancellationException && this !is TimeoutCancellationException

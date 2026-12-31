@@ -14,6 +14,9 @@ interface BookDetailDao {
     @Query("SELECT * FROM book_details WHERE bookId = :bookId")
     suspend fun getDetail(bookId: String): BookDetailEntity?
 
+    @Query("SELECT lastFetchedAt FROM book_details WHERE bookId = :bookId")
+    suspend fun getLastFetchedAt(bookId: String): Long?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDetails(details: List<BookDetailEntity>)
 
