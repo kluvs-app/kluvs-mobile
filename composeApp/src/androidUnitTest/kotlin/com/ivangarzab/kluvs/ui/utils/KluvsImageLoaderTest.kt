@@ -26,6 +26,11 @@ class KluvsImageLoaderTest {
     }
 
     @Test
+    fun `a badly encoded cover URL has no shared cache key`() {
+        assertNull(bookCoverCacheKey("https://api.test/functions/v1/book-cover?u=https%3A%2F%2&sig=abc"))
+    }
+
+    @Test
     fun `other images have no shared cache key`() {
         assertNull(bookCoverCacheKey("https://books.google.com/books/content?id=1&img=1"))
         assertNull(bookCoverCacheKey("https://api.test/storage/v1/object/public/avatars/1.jpg"))

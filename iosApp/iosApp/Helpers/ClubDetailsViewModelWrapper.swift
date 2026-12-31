@@ -95,7 +95,7 @@ class ClubDetailsViewModelWrapper: ObservableObject {
         guard kept != newQuery else { return }
         // The field only drops the text past the limit if it sees the query change
         bookSearchQuery = newQuery
-        Task { bookSearchQuery = kept }
+        Task { if bookSearchQuery == newQuery { bookSearchQuery = kept } }
     }
     func onSearchBooks(_ query: String) { helper.onSearchBooks(query: query) }
     func onSelectBook(_ result: Shared.BookSearchResult) { helper.onSelectBook(result: result) }

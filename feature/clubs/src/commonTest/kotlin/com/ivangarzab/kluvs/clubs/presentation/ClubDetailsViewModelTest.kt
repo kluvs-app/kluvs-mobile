@@ -832,6 +832,39 @@ class ClubDetailsViewModelTest {
     }
 
     @Test
+    fun `onSearchBooks doesn't repeat a search`() = runTest {
+        searchForBooks("hobbit", hobbit)
+
+        viewModel.onSearchBooks("hobbit")
+
+        verifySuspend(VerifyMode.exactly(1)) { bookRepository.searchBooks(any(), any(), any()) }
+    }
+
+    @Test
+    fun `onSearchBooks repeats a search that failed`() = runTest {
+        everySuspend { bookRepository.searchBooks("hobbit", any(), any()) } returns
+            Result.failure(Exception("Network error"))
+        viewModel.onSearchBooks("hobbit")
+
+        searchForBooks("hobbit", hobbit)
+
+        assertEquals(listOf(hobbit), viewModel.state.value.bookSearchResults)
+        assertNull(viewModel.state.value.bookSearchError)
+    }
+
+    @Test
+    fun `the same book can be searched for again after clearing the pick`() = runTest {
+        searchForBooks("The Hobbit", hobbit.copy(bookId = "42"))
+        viewModel.onSelectBook(hobbit.copy(bookId = "42"))
+        assertFalse(viewModel.state.value.isBookSearchPending)
+
+        viewModel.onClearSelectedBook()
+        searchForBooks("The Hobbit", hobbit)
+
+        assertEquals(listOf(hobbit), viewModel.state.value.bookSearchResults)
+    }
+
+    @Test
     fun `a late answer to an older book search is ignored`() = runTest {
         val late = CompletableDeferred<Result<BookSearchPage>>()
         everySuspend { bookRepository.searchBooks("hobbit", any(), any()) } calls { late.await() }

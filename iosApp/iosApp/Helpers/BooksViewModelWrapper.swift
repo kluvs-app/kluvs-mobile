@@ -79,7 +79,7 @@ class BooksViewModelWrapper: ObservableObject {
         guard kept != newQuery else { return }
         // The field only drops the text past the limit if it sees the query change
         query = newQuery
-        Task { query = kept }
+        Task { if query == newQuery { query = kept } }
     }
     func search(_ query: String) { helper.search(query: query) }
     func loadMoreSearchResults() { helper.loadMoreSearchResults() }

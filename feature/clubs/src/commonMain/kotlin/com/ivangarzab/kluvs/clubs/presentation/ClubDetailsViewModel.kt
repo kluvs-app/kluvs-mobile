@@ -297,9 +297,11 @@ class ClubDetailsViewModel(
 
     /**
      * Searches for books matching [query]; a blank query just clears any prior results. Only the
-     * latest search may update the results.
+     * latest search may update the results. A query already searched for isn't searched again,
+     * unless it failed.
      */
     fun onSearchBooks(query: String) {
+        if (query == currentState.searchedBookQuery && currentState.bookSearchError == null) return
         bookSearchJob?.cancel()
         updateState {
             it.copy(
@@ -376,6 +378,7 @@ class ClubDetailsViewModel(
             it.copy(
                 selectedBook = book,
                 bookSearchQuery = book.title,
+                searchedBookQuery = book.title,
                 bookSearchResults = emptyList(),
                 isSearchingBooks = false,
                 bookSearchError = null

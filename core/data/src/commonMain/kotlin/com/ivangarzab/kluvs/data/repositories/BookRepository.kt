@@ -94,6 +94,8 @@ internal class BookRepositoryImpl(
         }
         Bark.d("Cache miss for $what")
 
+        // Not CachePolicy.fetchRemote: the book page already shows the cached copy while this runs,
+        // so nobody is waiting, and its short timeout would throw away a slow refresh
         val result = timedRemote(what) { bookRemoteDataSource.getBookDetail(bookIdInt) }
         result.onSuccess { detail -> cacheBookDetail(bookId, detail) }
 

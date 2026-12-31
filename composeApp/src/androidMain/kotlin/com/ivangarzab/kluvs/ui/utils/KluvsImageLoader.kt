@@ -53,10 +53,14 @@ private val signedCover = Regex("/functions/v1/book-cover\\?(?:.*&)?u=([^&]+)")
  */
 internal fun bookCoverCacheKey(url: String): String? {
     val hash = hostedCover.find(url)?.groupValues?.get(1)
-        ?: signedCover.find(url)?.let { sha256(URLDecoder.decode(it.groupValues[1], "UTF-8")) }
+        ?: signedCover.find(url)?.let { decodeOrNull(it.groupValues[1]) }?.let(::sha256)
         ?: return null
     return "book-cover-$hash"
 }
+
+/** Null for a malformed encoding, which [URLDecoder] throws on. */
+private fun decodeOrNull(text: String): String? =
+    runCatching { URLDecoder.decode(text, "UTF-8") }.getOrNull()
 
 private fun sha256(text: String): String =
     MessageDigest.getInstance("SHA-256").digest(text.toByteArray())
