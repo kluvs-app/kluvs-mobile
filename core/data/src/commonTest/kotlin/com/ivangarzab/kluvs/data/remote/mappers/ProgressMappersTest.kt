@@ -28,6 +28,8 @@ class ProgressMappersTest {
             updatedAt = "2026-07-02T11:00:00",
             sessionId = "session-1",
             currentPage = 50,
+            editionId = null,
+            edition = null,
             book = BookSummaryDto(
             imageUrl = null,
             id = 5, title = "The Hobbit", pageCount = 310)
@@ -64,6 +66,8 @@ class ProgressMappersTest {
             updatedAt = "2026-07-05T09:00:00",
             percentComplete = 100f,
             completedAt = "2026-07-05T09:00:00",
+            editionId = null,
+            edition = null,
             book = null
         )
 
