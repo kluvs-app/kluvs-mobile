@@ -18,6 +18,7 @@ package com.ivangarzab.kluvs.api.models
 import com.ivangarzab.kluvs.api.models.AuthorDetailDto
 import com.ivangarzab.kluvs.api.models.BookDetailDefaultEditionsDto
 import com.ivangarzab.kluvs.api.models.BookDto
+import com.ivangarzab.kluvs.api.models.BookEditionDto
 
 import kotlinx.serialization.*
 import kotlinx.serialization.descriptors.*
@@ -28,6 +29,8 @@ import kotlinx.serialization.encoding.*
  *
  * @param book 
  * @param authors 
+ * @param genres The book's genres, most relevant first; empty when it has none. They come from Hardcover when `hardcover_url` is set, and wherever they are shown Hardcover must then be credited with a link to it. Otherwise they come from Google Books.
+ * @param defaultEdition The edition with ID `book.default_edition_id`, whatever its format; null when the book has none. A book that is only on Google Books has its publisher, ISBN and language here, since its format is often `unknown` and `default_editions` is then empty.
  * @param defaultEditions 
  * @param editionsCount Number of editions of the book
  * @param hardcoverUrl The book's page on Hardcover
@@ -39,6 +42,12 @@ data class BookDetailDto (
     @SerialName(value = "book") @Required val book: BookDto,
 
     @SerialName(value = "authors") @Required val authors: kotlin.collections.List<AuthorDetailDto>,
+
+    /* The book's genres, most relevant first; empty when it has none. They come from Hardcover when `hardcover_url` is set, and wherever they are shown Hardcover must then be credited with a link to it. Otherwise they come from Google Books. */
+    @SerialName(value = "genres") @Required val genres: kotlin.collections.List<kotlin.String>,
+
+    /* The edition with ID `book.default_edition_id`, whatever its format; null when the book has none. A book that is only on Google Books has its publisher, ISBN and language here, since its format is often `unknown` and `default_editions` is then empty. */
+    @SerialName(value = "default_edition") @Required val defaultEdition: BookEditionDto?,
 
     @SerialName(value = "default_editions") @Required val defaultEditions: BookDetailDefaultEditionsDto,
 

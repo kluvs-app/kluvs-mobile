@@ -24,7 +24,8 @@ import kotlinx.serialization.encoding.*
  * 
  *
  * @param bookId Kluvs book ID. Null when the work is not in the Kluvs library.
- * @param hardcoverBookId Hardcover book ID
+ * @param hardcoverBookId Hardcover book ID, to send to `POST /book-import`
+ * @param googleVolumeId Google Books volume ID. Set when the book comes from Google Books, to send to `POST /book-import`.
  * @param title 
  * @param releaseYear 
  * @param coverUrl Cover image URL
@@ -36,8 +37,11 @@ data class AuthorTopBookDto (
     /* Kluvs book ID. Null when the work is not in the Kluvs library. */
     @SerialName(value = "book_id") @Required val bookId: kotlin.Int?,
 
-    /* Hardcover book ID */
+    /* Hardcover book ID, to send to `POST /book-import` */
     @SerialName(value = "hardcover_book_id") @Required val hardcoverBookId: kotlin.Int?,
+
+    /* Google Books volume ID. Set when the book comes from Google Books, to send to `POST /book-import`. */
+    @SerialName(value = "google_volume_id") @Required val googleVolumeId: kotlin.String?,
 
     @SerialName(value = "title") @Required val title: kotlin.String,
 

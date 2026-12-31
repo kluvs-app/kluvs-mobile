@@ -25,19 +25,23 @@ import kotlinx.serialization.encoding.*
  * 
  *
  * @param name 
+ * @param description Short description, e.g. \"American novelist\"
  * @param bio 
  * @param bioSource Where `bio` comes from
  * @param imageUrl 
  * @param bornYear 
  * @param deathYear 
  * @param wikipediaUrl 
- * @param topBooks The author's top books, at most 10. Empty when Hardcover is unavailable.
+ * @param topBooks The author's top books, at most 10, without the requested book. They come from Google Books when the author is not known on Hardcover or Hardcover is unavailable. Empty when neither has any.
  */
 @Serializable
 
 data class AuthorDetailDto (
 
     @SerialName(value = "name") @Required val name: kotlin.String,
+
+    /* Short description, e.g. \"American novelist\" */
+    @SerialName(value = "description") @Required val description: kotlin.String?,
 
     @SerialName(value = "bio") @Required val bio: kotlin.String?,
 
@@ -52,7 +56,7 @@ data class AuthorDetailDto (
 
     @SerialName(value = "wikipedia_url") @Required val wikipediaUrl: kotlin.String?,
 
-    /* The author's top books, at most 10. Empty when Hardcover is unavailable. */
+    /* The author's top books, at most 10, without the requested book. They come from Google Books when the author is not known on Hardcover or Hardcover is unavailable. Empty when neither has any. */
     @SerialName(value = "top_books") @Required val topBooks: kotlin.collections.List<AuthorTopBookDto>
 
 ) {
