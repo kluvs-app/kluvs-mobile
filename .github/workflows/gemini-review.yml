@@ -7,7 +7,7 @@ on:
     types: [created]
 
 jobs:
-  review:
+  code:
     if: >-
       github.event.issue.pull_request &&
       startsWith(github.event.comment.body, '/gemini-review') &&
