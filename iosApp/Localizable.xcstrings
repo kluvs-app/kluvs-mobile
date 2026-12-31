@@ -276,6 +276,66 @@
         }
       }
     },
+    "author_bio_source" : {
+      "comment" : "Accessibility label of the info icon that opens a source credit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author bio source"
+          }
+        }
+      }
+    },
+    "author_credit_hardcover" : {
+      "comment" : "Source credit behind the book page's info icon. Markdown links.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author bio from [Hardcover](https://hardcover.app)"
+          }
+        }
+      }
+    },
+    "author_credit_knowledge_graph" : {
+      "comment" : "Source credit behind the book page's info icon. Markdown links.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author bio from [Google Knowledge Graph](https://developers.google.com/knowledge-graph)"
+          }
+        }
+      }
+    },
+    "author_credit_knowledge_graph_x" : {
+      "comment" : "Source credit behind the book page's info icon. Markdown links.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author bio from [Google Knowledge Graph](https://developers.google.com/knowledge-graph) and [Wikipedia](%@), available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+          }
+        }
+      }
+    },
+    "author_credit_wikipedia_x" : {
+      "comment" : "Source credit behind the book page's info icon. Markdown links.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Author bio from [Wikipedia](%@), available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)"
+          }
+        }
+      }
+    },
     "back_to_sign_in" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -360,6 +420,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "About the Author"
+          }
+        }
+      }
+    },
+    "book_credit_google_books" : {
+      "comment" : "Source credit behind the book page's info icon. Markdown links.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book data from [Google Books](https://books.google.com)"
+          }
+        }
+      }
+    },
+    "book_credit_hardcover_x" : {
+      "comment" : "Source credit behind the book page's info icon. Markdown links.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book data from [Hardcover](%@)"
+          }
+        }
+      }
+    },
+    "book_data_source" : {
+      "comment" : "Accessibility label of the info icon that opens a source credit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Book data source"
           }
         }
       }
@@ -911,7 +1007,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Author info from [Google Knowledge Graph](https://developers.google.com/knowledge-graph) and [Wikipedia](https://www.wikipedia.org), available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
+            "value" : "Author info from [Hardcover](https://hardcover.app), [Google Knowledge Graph](https://developers.google.com/knowledge-graph) and [Wikipedia](https://www.wikipedia.org). Wikipedia text is available under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)."
           }
         }
       }
@@ -923,7 +1019,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Book data from [Google Books](https://books.google.com)."
+            "value" : "Book data from [Hardcover](https://hardcover.app) and [Google Books](https://books.google.com)."
           }
         }
       }

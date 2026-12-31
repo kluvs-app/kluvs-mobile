@@ -30,38 +30,68 @@ struct DetailRowData: Identifiable {
 // first for a plain digit string.
 extension Shared.Book {
     /// "George Orwell · 1949 · 328 pages · Secker & Warburg", without the parts the book doesn't have.
-    func metaLine(volumeInfo: Shared.BookVolumeInfo?) -> String {
+    func metaLine(publisher: String?) -> String {
         var parts: [String] = [author]
         if let year { parts.append(year.bookYearText) }
         if let pageCount { parts.append(.localized("pages_x", pageCount.intValue)) }
-        if let publisher = volumeInfo?.publisher { parts.append(publisher) }
+        if let publisher { parts.append(publisher) }
         return parts.joined(separator: " · ")
     }
+}
 
+extension Shared.BookDetail {
     /// Each detail the book has, with its label.
-    func detailRows(volumeInfo: Shared.BookVolumeInfo?) -> [DetailRowData] {
+    var detailRows: [DetailRowData] {
         var rows: [DetailRowData] = []
-        if let year {
+        if let year = book.year {
             rows.append(DetailRowData(id: "published", label: String(localized: "book_field_published"), value: year.bookYearText))
         }
-        if let pageCount {
+        if let pageCount = book.pageCount {
             rows.append(DetailRowData(id: "pages", label: String(localized: "book_field_pages"), value: "\(pageCount.intValue)"))
         }
-        if let publisher = volumeInfo?.publisher {
+        if let publisher {
             rows.append(DetailRowData(id: "publisher", label: String(localized: "book_field_publisher"), value: publisher))
         }
-        let isbn = volumeInfo?.isbn13 ?? volumeInfo?.isbn10 ?? self.isbn
         if let isbn {
             rows.append(DetailRowData(id: "isbn", label: String(localized: "book_field_isbn"), value: isbn))
         }
-        if let language = volumeInfo?.language {
+        if let language {
             rows.append(DetailRowData(id: "language", label: String(localized: "book_field_language"), value: displayLanguage(language)))
         }
-        if let edition {
+        if let edition = book.edition {
             rows.append(DetailRowData(id: "edition", label: String(localized: "book_field_edition"), value: edition))
         }
         return rows
     }
+
+    /// Where the book's data comes from, as Markdown.
+    var dataCredit: String {
+        guard let hardcoverUrl else { return String(localized: "book_credit_google_books") }
+        return .localized("book_credit_hardcover_x", markdownLink(hardcoverUrl))
+    }
+}
+
+extension Shared.Author {
+    /// Where the bio comes from, as Markdown. Nil when there's no bio to credit.
+    var bioCredit: String? {
+        guard bio != nil, let bioSource else { return nil }
+        switch bioSource {
+        case .hardcover:
+            return String(localized: "author_credit_hardcover")
+        case .wikipedia:
+            return .localized("author_credit_wikipedia_x", markdownLink(wikipediaUrl ?? "https://www.wikipedia.org"))
+        case .knowledgeGraph:
+            guard let wikipediaUrl else { return String(localized: "author_credit_knowledge_graph") }
+            return .localized("author_credit_knowledge_graph_x", markdownLink(wikipediaUrl))
+        default:
+            return nil
+        }
+    }
+}
+
+/// A URL that can go inside a Markdown link: parentheses, common in Wikipedia's, would end it early.
+private func markdownLink(_ url: String) -> String {
+    url.replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
 }
 
 /// The language's name in the device's language, or `code` itself when it has none.

@@ -19,8 +19,6 @@ data class PostAuthor(
     val isOwn: Boolean = false,
 )
 
-/** `component.post.clamp-lines`: body lines shown before "Read more". */
-internal const val POST_CLAMP_LINES = 6
 
 /** A post's sub line: handle · time · "edited", leaving out what's missing. */
 @Composable

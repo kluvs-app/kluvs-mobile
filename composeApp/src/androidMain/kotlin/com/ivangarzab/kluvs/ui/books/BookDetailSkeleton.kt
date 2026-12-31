@@ -24,15 +24,16 @@ import com.ivangarzab.kluvs.designsystem.components.loading.rememberShimmerColor
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /**
- * Full-body placeholder shown while enrichment loads — mirrors [BookDetailScreenContent]'s
+ * Full-body placeholder shown while the details load — mirrors [BookDetailScreenContent]'s
  * shape (cover + title block, chip row, action row, then About/Details/Author/More-by
  * sections) so nothing jumps around once the real content swaps in. Deliberately shown
- * for the *entire* body rather than per-section, so the screen waits for enrichment to
- * fully resolve before revealing anything, rather than piecemeal-revealing sections as
- * their data arrives.
+ * for the *entire* body rather than per-section, so the screen waits for the details
+ * before revealing anything, rather than piecemeal-revealing sections as their data arrives.
+ *
+ * @param header the real cover header, in place of its placeholder, when the book is already known
  */
 @Composable
-fun BookDetailSkeleton(modifier: Modifier = Modifier) {
+fun BookDetailSkeleton(modifier: Modifier = Modifier, header: (@Composable () -> Unit)? = null) {
     val shimmerColor = rememberShimmerColor()
 
     fun Modifier.bone(shape: Shape = RoundedCornerShape(4.dp)) = this.clip(shape).background(shimmerColor)
@@ -41,7 +42,7 @@ fun BookDetailSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        if (header != null) header() else Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(
                 modifier = Modifier
                     .width(120.dp)

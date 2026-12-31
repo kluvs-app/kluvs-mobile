@@ -58,6 +58,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
+import com.ivangarzab.kluvs.ui.components.OnScreenHidden
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.coroutines.delay
@@ -86,6 +87,8 @@ fun BooksScreen(
     LaunchedEffect(Unit) {
         viewModel.loadShelf()
     }
+
+    OnScreenHidden(viewModel::onScreenHidden)
 
     ScreenEffectHost(viewModel.screenEffects)
 
@@ -268,7 +271,10 @@ private fun ShelfSection(
             items(entries, key = { it.book.id }) { entry ->
                 BookCard(
                     modifier = Modifier.width(120.dp),
-                    book = entry.book,
+                    title = entry.book.title,
+                    author = entry.book.author,
+                    year = entry.book.year,
+                    imageUrl = entry.book.imageUrl,
                     shelfSource = entry.source,
                     onClick = { onBookClick(entry.book) }
                 )
@@ -332,7 +338,11 @@ private fun SearchContent(
                     gridItems(state.searchResults, key = { it.id }) { book ->
                         BookCard(
                             modifier = Modifier.fillMaxWidth(),
-                            book = book,
+                            title = book.title,
+                            author = book.author,
+                            year = book.year,
+                            imageUrl = book.imageUrl,
+                            isImporting = state.importingBookId == book.id,
                             onClick = { onBookClick(book) }
                         )
                     }

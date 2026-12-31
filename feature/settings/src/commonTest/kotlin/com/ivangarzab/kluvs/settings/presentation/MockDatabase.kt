@@ -2,7 +2,7 @@ package com.ivangarzab.kluvs.settings.presentation
 
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.database.dao.BookDao
-import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
+import com.ivangarzab.kluvs.database.dao.BookDetailDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
@@ -28,7 +28,7 @@ internal fun mockDatabaseForSignOut(): KluvsDatabase {
     every { database.memberDao() } returns mock<MemberDao>(MockMode.autoUnit)
     every { database.sessionDao() } returns mock<SessionDao>(MockMode.autoUnit)
     every { database.bookDao() } returns mock<BookDao>(MockMode.autoUnit)
-    every { database.bookEnrichmentDao() } returns mock<BookEnrichmentDao>(MockMode.autoUnit)
+    every { database.bookDetailDao() } returns mock<BookDetailDao>(MockMode.autoUnit)
     every { database.discussionDao() } returns mock<DiscussionDao>(MockMode.autoUnit)
     every { database.shelfDao() } returns mock<ShelfDao>(MockMode.autoUnit)
     every { database.likeDao() } returns mock<LikeDao>(MockMode.autoUnit)

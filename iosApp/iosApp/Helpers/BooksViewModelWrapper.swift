@@ -25,6 +25,7 @@ class BooksViewModelWrapper: ObservableObject {
     @Published var isLoadingMore: Bool = false
     @Published var hasMoreSearchResults: Bool = false
     @Published var isMutationInProgress: Bool = false
+    @Published var importingBookId: String? = nil
 
     private let helper: BooksViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -56,6 +57,7 @@ class BooksViewModelWrapper: ObservableObject {
                 self.isLoadingMore = state.isLoadingMore
                 self.hasMoreSearchResults = state.hasMoreSearchResults
                 self.isMutationInProgress = state.isMutationInProgress
+                self.importingBookId = state.importingBookId
             }
         }
         cancellables.append(stateCancellable)
@@ -63,6 +65,7 @@ class BooksViewModelWrapper: ObservableObject {
 
     func loadShelf(forceRefresh: Bool = false) { helper.loadShelf(forceRefresh: forceRefresh) }
     func onBookClicked(_ book: Shared.Book) { helper.onBookClicked(book: book) }
+    func onScreenHidden() { helper.onScreenHidden() }
     func onQueryChange(_ query: String) { helper.onQueryChange(query: query) }
     func search(_ query: String) { helper.search(query: query) }
     func loadMoreSearchResults() { helper.loadMoreSearchResults() }

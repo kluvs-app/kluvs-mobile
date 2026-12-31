@@ -4,6 +4,7 @@ import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookDetail
 
 /**
  * Local data source for Book entities.
@@ -17,6 +18,16 @@ interface BookLocalDataSource {
     suspend fun deleteBook(bookId: String)
     suspend fun getLastFetchedAt(bookId: String): Long?
     suspend fun deleteAll()
+
+    suspend fun getBookDetail(bookId: String): BookDetail?
+    suspend fun getDetailLastFetchedAt(bookId: String): Long?
+
+    /**
+     * Caches [detail] and its book. A merged book's details come back under another ID than the
+     * [requestedId]; they're stored under both, so opening either one finds them.
+     */
+    suspend fun insertBookDetail(requestedId: String, detail: BookDetail)
+    suspend fun deleteBookDetail(bookId: String)
 }
 
 /**
@@ -27,6 +38,7 @@ class BookLocalDataSourceImpl(
 ) : BookLocalDataSource {
 
     private val bookDao = database.bookDao()
+    private val bookDetailDao = database.bookDetailDao()
 
     override suspend fun getBook(bookId: String): Book? {
         return bookDao.getBook(bookId)?.toDomain()
@@ -57,5 +69,24 @@ class BookLocalDataSourceImpl(
 
     override suspend fun deleteAll() {
         bookDao.deleteAll()
+    }
+
+    override suspend fun getBookDetail(bookId: String): BookDetail? {
+        return bookDetailDao.getDetail(bookId)?.toDomain()
+    }
+
+    override suspend fun getDetailLastFetchedAt(bookId: String): Long? {
+        return bookDetailDao.getDetail(bookId)?.lastFetchedAt
+    }
+
+    override suspend fun insertBookDetail(requestedId: String, detail: BookDetail) {
+        database.withTransaction {
+            bookDao.insertBook(detail.book.toEntity())
+            bookDetailDao.insertDetails(setOf(requestedId, detail.book.id).map { detail.toEntity(bookId = it) })
+        }
+    }
+
+    override suspend fun deleteBookDetail(bookId: String) {
+        bookDetailDao.deleteDetail(bookId)
     }
 }

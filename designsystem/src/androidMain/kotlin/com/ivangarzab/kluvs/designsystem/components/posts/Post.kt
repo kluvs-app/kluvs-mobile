@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.designsystem.components.posts
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,14 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import com.ivangarzab.kluvs.designsystem.R
 import com.ivangarzab.kluvs.designsystem.components.avatars.Avatar
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenu
 import com.ivangarzab.kluvs.designsystem.components.menus.ActionMenuItem
+import com.ivangarzab.kluvs.designsystem.components.text.ClampedText
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 // design-system tokens.json § component.post
@@ -35,7 +33,7 @@ private val POST_PADDING_V = 16.dp
 /**
  * A member's post on a Board (design-system/docs/posts.md § 1): the author's avatar, then their
  * name, the sub line (handle · time · "edited") and the body. A body over
- * [POST_CLAMP_LINES] lines collapses with "Read more", which expands it in place for good.
+ * 6 lines collapses with "Read more", which expands it in place for good.
  *
  * A post flagged [hasSpoilers] shows the [SpoilerCover] in place of its body until
  * [isSpoilerRevealed]; the name row stays visible either way.
@@ -96,34 +94,10 @@ fun Post(
             when {
                 hasSpoilers && !isSpoilerRevealed -> SpoilerCover(onReveal = onRevealSpoiler)
                 hasSpoilers -> RevealedSpoiler(onHide = onHideSpoiler) {
-                    PostBody(body = body, isExpanded = isExpanded, onExpand = onExpand)
+                    ClampedText(text = body, isExpanded = isExpanded, onExpand = onExpand)
                 }
-                else -> PostBody(body = body, isExpanded = isExpanded, onExpand = onExpand)
+                else -> ClampedText(text = body, isExpanded = isExpanded, onExpand = onExpand)
             }
-        }
-    }
-}
-
-/** The body in Body M with its line breaks kept, clamped with "Read more" until [isExpanded]. */
-@Composable
-private fun PostBody(body: String, isExpanded: Boolean, onExpand: () -> Unit) {
-    var isClamped by remember(body) { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            text = body,
-            style = KluvsTheme.typography.body.medium,
-            color = KluvsTheme.colors.content,
-            maxLines = if (isExpanded) Int.MAX_VALUE else POST_CLAMP_LINES,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { if (!isExpanded) isClamped = it.hasVisualOverflow },
-        )
-        if (isClamped && !isExpanded) {
-            Text(
-                text = stringResource(R.string.ds_post_read_more),
-                style = KluvsTheme.typography.label,
-                color = KluvsTheme.colors.labelVariant,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onExpand),
-            )
         }
     }
 }

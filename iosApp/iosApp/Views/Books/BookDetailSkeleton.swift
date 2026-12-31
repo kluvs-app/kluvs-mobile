@@ -1,26 +1,30 @@
 import SwiftUI
 import DesignSystem
 
-/// Full-body placeholder shown while enrichment loads — mirrors BookDetailView's shape
+/// Full-body placeholder shown while the details load — mirrors BookDetailView's shape
 /// (cover + title block, chip row, action row, then About/Details/Author/More-by sections) so
 /// nothing jumps around once the real content swaps in. Deliberately shown for the *entire*
-/// body rather than per-section, so the screen waits for enrichment to fully resolve before
-/// revealing anything, rather than piecemeal-revealing sections as their data arrives.
+/// body rather than per-section, so the screen waits for the details before revealing anything,
+/// rather than piecemeal-revealing sections as their data arrives. `showsHeader` is off when the
+/// book is already known and the caller shows its real cover header above.
 /// Mirrors Android's `BookDetailSkeleton`.
 struct BookDetailSkeleton: View {
+    var showsHeader: Bool = true
+
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 16) {
-                Bone()
-                    .frame(width: 120)
-                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
+            if showsHeader {
+                HStack(alignment: .top, spacing: 16) {
+                    Bone()
+                        .frame(width: 120, height: 180)
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Bone().frame(height: 20).frame(maxWidth: .infinity)
-                    Bone().frame(width: 140, height: 14)
-                    Bone().frame(width: 100, height: 12)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Bone().frame(height: 20).frame(maxWidth: .infinity)
+                        Bone().frame(width: 140, height: 14)
+                        Bone().frame(width: 100, height: 12)
+                    }
+                    .padding(.top, 4)
                 }
-                .padding(.top, 4)
             }
 
             HStack(spacing: 8) {

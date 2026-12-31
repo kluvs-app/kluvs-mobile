@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.ivangarzab.kluvs.designsystem.components.text.ClampedText
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,18 +24,16 @@ import com.ivangarzab.kluvs.model.Author
 /**
  * "About the Author" body: photo + name/description row, then bio below full-width (mirrors
  * web's vertical stack, not a side-by-side avatar/bio layout). The description is a one-line
- * eyebrow under the name, as on web. Silently omitted entirely if [author] has no name,
- * description or bio — same graceful-degradation semantics as web's
- * `BooksPage.tsx`. The section eyebrow header and surrounding divider are owned by the
+ * eyebrow under the name, as on web, and a long bio is cut with "Read more". The section eyebrow header and surrounding divider are owned by the
  * caller, matching the Details/More-by sections. Loading is handled by the screen-level
  * skeleton, not this section — see [BookDetailScreenContent].
  */
 @Composable
 fun AuthorSection(
     modifier: Modifier = Modifier,
-    author: Author?
+    author: Author
 ) {
-    if (author == null || (author.name == null && author.description == null && author.bio == null)) return
+    var isBioExpanded by rememberSaveable(author.name) { mutableStateOf(false) }
 
     Column(
         modifier = modifier,
@@ -51,14 +54,11 @@ fun AuthorSection(
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val name = author.name
-                if (name != null) {
-                    Text(
-                        text = name,
-                        style = KluvsTheme.typography.title.medium,
-                        color = KluvsTheme.colors.content
-                    )
-                }
+                Text(
+                    text = author.name,
+                    style = KluvsTheme.typography.title.medium,
+                    color = KluvsTheme.colors.content
+                )
                 val description = author.description
                 if (description != null) {
                     Text(
@@ -71,11 +71,7 @@ fun AuthorSection(
         }
         val bio = author.bio
         if (bio != null) {
-            Text(
-                text = bio,
-                style = KluvsTheme.typography.body.medium,
-                color = KluvsTheme.colors.content
-            )
+            ClampedText(text = bio, isExpanded = isBioExpanded, onExpand = { isBioExpanded = true })
         }
     }
 }

@@ -96,7 +96,6 @@
     <!-- Board posts -->
     <string name="ds_post_composer_prompt">Share a thought about this discussion…</string>
     <string name="ds_post_options">Post options</string>
-    <string name="ds_post_read_more">Read more</string>
     <string name="ds_post_edited">edited</string>
     <string name="ds_spoiler_contains">Contains spoilers</string>
     <string name="ds_spoiler_tap_to_reveal">Tap to reveal</string>
@@ -108,4 +107,7 @@
     <string name="ds_ready_own_past">%s were ready for this discussion</string>
     <string name="ds_ready_other">%s is ready for this discussion</string>
     <string name="ds_ready_other_past">%s was ready for this discussion</string>
+
+    <!-- Clamped text -->
+    <string name="ds_read_more">Read more</string>
 </resources>

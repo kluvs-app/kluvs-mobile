@@ -1,6 +1,8 @@
 package com.ivangarzab.kluvs.data.remote.api
 
 import com.ivangarzab.bark.Bark
+import com.ivangarzab.kluvs.api.models.BookDetailDto
+import com.ivangarzab.kluvs.api.models.BookImportRequestDto
 import com.ivangarzab.kluvs.api.models.BookLookupResponseDto
 import com.ivangarzab.kluvs.api.models.BookRegistrationRequestDto
 import com.ivangarzab.kluvs.api.models.BookRegistrationResponseDto
@@ -26,6 +28,12 @@ interface BookService {
 
     /** Register a book (create if not exists, or return existing). */
     suspend fun register(request: BookRegistrationRequestDto): BookRegistrationResponseDto
+
+    /** Fetches a book in the Kluvs library with its author and default editions. */
+    suspend fun getDetail(bookId: Int): BookDetailDto
+
+    /** Adds a book from Hardcover or Google Books to the library, or returns the one already there. */
+    suspend fun importBook(request: BookImportRequestDto): BookDetailDto
 }
 
 @OptIn(InternalAPI::class)
@@ -79,6 +87,39 @@ internal class BookServiceImpl(private val supabase: SupabaseClient) : BookServi
             response
         } catch (error: Exception) {
             Bark.e("Failed to register book (${request.title}). Check network/API status.", error)
+            throw error
+        }
+    }
+
+    override suspend fun getDetail(bookId: Int): BookDetailDto {
+        Bark.d("Fetching book detail (ID: $bookId)")
+        return try {
+            val response = supabase.functions.invoke("book-detail") {
+                method = HttpMethod.Get
+                url { parameters.append("id", bookId.toString()) }
+            }.body<BookDetailDto>()
+            Bark.v("Book detail fetch succeeded (ID: $bookId)")
+            response
+        } catch (error: Exception) {
+            Bark.e("Failed to fetch book detail (ID: $bookId). Check network/API status.", error)
+            throw error
+        }
+    }
+
+    override suspend fun importBook(request: BookImportRequestDto): BookDetailDto {
+        val source = "Hardcover ID: ${request.hardcoverBookId}, Google ID: ${request.googleVolumeId}"
+        Bark.d("Importing book ($source)")
+        return try {
+            val jsonString = getJsonForSupabaseService().encodeToString(request)
+
+            val response = supabase.functions.invoke("book-import") {
+                method = HttpMethod.Post
+                body = jsonString
+            }.body<BookDetailDto>()
+            Bark.v("Book imported (ID: ${response.book.id}, $source)")
+            response
+        } catch (error: Exception) {
+            Bark.e("Failed to import book ($source). Check network/API status.", error)
             throw error
         }
     }

@@ -1,5 +1,6 @@
 package com.ivangarzab.kluvs.ui.components
 
+import android.text.TextUtils
 import androidx.annotation.StringRes
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,18 +19,21 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 
 /**
- * Third-party attribution line (Google Books / Wikipedia). The string resource is HTML, and its
+ * Third-party attribution line (Hardcover, Google Books, Wikipedia). The string resource is HTML, and its
  * `<a>` tags render as tappable links — the source and license links are a licensing
  * requirement, not decoration, so a plain `stringResource` + `Text` would flatten them.
+ *
+ * @param url the link of a credit whose resource takes one
  */
 @Composable
 fun CreditText(
     @StringRes resId: Int,
     modifier: Modifier = Modifier,
+    url: String? = null,
     style: TextStyle = KluvsTheme.typography.finePrint,
     color: Color = KluvsTheme.colors.contentMuted,
 ) {
-    val html = stringResource(resId)
+    val html = if (url == null) stringResource(resId) else stringResource(resId, TextUtils.htmlEncode(url))
     val linkColor = KluvsTheme.colors.accent
     val text = remember(html, linkColor) {
         AnnotatedString.fromHtml(

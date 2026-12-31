@@ -15,6 +15,7 @@ class BooksViewModelHelper : BaseViewModelHelper<BooksState, Nothing>() {
 
     fun loadShelf(forceRefresh: Boolean) = viewModel.loadShelf(forceRefresh)
     fun onBookClicked(book: Book) = viewModel.onBookClicked(book)
+    fun onScreenHidden() = viewModel.onScreenHidden()
     fun onQueryChange(query: String) = viewModel.onQueryChange(query)
     fun search(query: String) = viewModel.search(query)
     fun loadMoreSearchResults() = viewModel.loadMoreSearchResults()

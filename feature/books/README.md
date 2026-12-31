@@ -12,11 +12,12 @@ status, liking them, and showing an enriched book-details view.
 - **`BooksViewModel`**: `state: StateFlow<BooksState>`; shelf loading, paged search
   (`search()`, `loadMoreSearchResults()`), `onAssignShelf()`, `onRemoveFromShelf()`,
   `onToggleLike()`.
-- **`BookDetailsViewModel`**: `state: StateFlow<BookDetailsState>`; `load(book, ...)` fetches
-  enrichment and like status, plus the same shelf/like actions for a single book.
+- **`BookDetailsViewModel`**: `state: StateFlow<BookDetailsState>`; `load(bookId)` shows
+  the cached book details, refreshes them, and loads the shelf placement and like status, plus the
+  same shelf/like actions for a single book.
 - **UseCases** (`domain/`): `GetShelfUseCase`, `AssignShelfUseCase`, `RemoveFromShelfUseCase`,
-  `SearchBooksUseCase`, `RegisterBookUseCase`, `ToggleLikeUseCase`, `GetLikeStatusUseCase`,
-  `GetBookEnrichmentUseCase`.
+  `ToggleLikeUseCase`, `GetLikeStatusUseCase`, `GetBookDetailUseCase`. `SearchBooksUseCase` and
+  `ImportBookUseCase` come from `:core:data`.
 - **`BooksViewModelHelper`**, **`BookDetailsViewModelHelper`** (iosMain): iOS bridge, consumed by
   `iosApp/iosApp/Helpers/BooksViewModelWrapper.swift` and `BookDetailsViewModelWrapper.swift`.
 - `booksFeatureModule`: Koin wiring.

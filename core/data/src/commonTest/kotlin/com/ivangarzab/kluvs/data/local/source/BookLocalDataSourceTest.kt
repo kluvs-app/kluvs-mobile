@@ -4,8 +4,11 @@ import com.ivangarzab.kluvs.data.DatabaseMockFixture
 import com.ivangarzab.kluvs.database.entities.BookEntity
 import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookDetail
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
+import dev.mokkery.matcher.matching
+import dev.mokkery.verifySuspend
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -79,6 +82,30 @@ class BookLocalDataSourceTest {
         setup()
 
         dataSource.deleteAll()
+    }
+
+    @Test
+    fun `insertBookDetail stores a merged book under both IDs`() = runTest {
+        setup()
+        val detail = BookDetail(book = Book(id = "2", title = "Dune", author = "Frank Herbert", isbn = null))
+
+        dataSource.insertBookDetail(requestedId = "1", detail = detail)
+
+        verifySuspend {
+            fixture.bookDetailDao.insertDetails(
+                matching { rows -> rows.map { it.bookId } == listOf("1", "2") && rows.all { it.toDomain() == detail } }
+            )
+        }
+    }
+
+    @Test
+    fun `insertBookDetail stores a book once when its ID did not change`() = runTest {
+        setup()
+        val detail = BookDetail(book = Book(id = "2", title = "Dune", author = "Frank Herbert", isbn = null))
+
+        dataSource.insertBookDetail(requestedId = "2", detail = detail)
+
+        verifySuspend { fixture.bookDetailDao.insertDetails(matching { rows -> rows.map { it.bookId } == listOf("2") }) }
     }
 
     private fun Book.toEntity() = BookEntity(
