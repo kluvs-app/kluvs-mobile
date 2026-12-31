@@ -57,10 +57,8 @@ interface ShelfRepository {
 /**
  * Implementation of [ShelfRepository] with TTL-based caching.
  *
- * Implements a cache-aside pattern for reads. Mutations (assign/remove) can't
- * write a full [ShelfEntry] back to the cache since the backend only returns
- * the resulting [ShelfStatus] (not source/updatedAt/book), so they instead
- * invalidate the cached entry, forcing the next read to refresh from remote.
+ * Implements a cache-aside pattern for reads. Mutations (assign/remove) are
+ * written through to the cached shelf, so the next read shows them.
  */
 internal class ShelfRepositoryImpl(
     private val shelfRemoteDataSource: ShelfRemoteDataSource,
@@ -86,7 +84,7 @@ internal class ShelfRepositoryImpl(
         result.onSuccess { entries ->
             Bark.v("Persisting shelf to cache (${entries.size} entries)")
             try {
-                shelfLocalDataSource.insertShelfEntries(entries)
+                shelfLocalDataSource.replaceShelf(entries)
                 Bark.d("Shelf cached (${entries.size} entries)")
             } catch (e: Exception) {
                 Bark.e("Shelf cache failed. Will use remote data on next fetch.", e)
@@ -126,9 +124,13 @@ internal class ShelfRepositoryImpl(
             )
         )
 
-        result.onSuccess {
-            Bark.v("Invalidating shelf cache (book ID: $bookId) after assignment")
-            shelfLocalDataSource.deleteShelfEntry(bookId)
+        result.onSuccess { newShelf ->
+            Bark.v("Writing shelf assignment to cache (book ID: $bookId)")
+            try {
+                shelfLocalDataSource.assignShelf(bookId, newShelf)
+            } catch (e: Exception) {
+                Bark.e("Failed to write shelf assignment to cache (book ID: $bookId). The next refresh corrects it.", e)
+            }
         }
 
         return result

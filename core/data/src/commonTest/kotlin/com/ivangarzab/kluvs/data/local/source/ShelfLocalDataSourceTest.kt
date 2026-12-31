@@ -11,6 +11,9 @@ import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
 import dev.mokkery.answering.returns
 import dev.mokkery.everySuspend
+import dev.mokkery.matcher.any
+import dev.mokkery.verify.VerifyMode
+import dev.mokkery.verifySuspend
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -86,6 +89,56 @@ class ShelfLocalDataSourceTest {
         setup()
 
         dataSource.deleteAll()
+    }
+
+    @Test
+    fun `replaceShelf clears the old entries before writing the new ones`() = runTest {
+        setup()
+
+        dataSource.replaceShelf(listOf(ShelfEntry(shelf = ShelfStatus.READ, book = book)))
+
+        verifySuspend(VerifyMode.order) {
+            fixture.shelfDao.deleteAll()
+            fixture.shelfDao.insertShelfEntries(any())
+        }
+    }
+
+    @Test
+    fun `assignShelf adds the book as manual with the age of the cached shelf`() = runTest {
+        setup()
+        everySuspend { fixture.shelfDao.getShelf() } returns listOf(
+            ShelfEntity("other-1", "READ", "SESSION", null, 700),
+            ShelfEntity("other-2", "READ", "SESSION", null, 500)
+        )
+        everySuspend { fixture.bookDao.getBook("book-1") } returns bookEntity
+
+        dataSource.assignShelf("book-1", ShelfStatus.WANT_TO_READ)
+
+        verifySuspend {
+            fixture.shelfDao.insertShelfEntry(ShelfEntity("book-1", "WANT_TO_READ", "MANUAL", null, 500))
+        }
+    }
+
+    @Test
+    fun `assignShelf writes nothing when no shelf is cached`() = runTest {
+        setup()
+        everySuspend { fixture.bookDao.getBook("book-1") } returns bookEntity
+
+        dataSource.assignShelf("book-1", ShelfStatus.READ)
+
+        verifySuspend(VerifyMode.not) { fixture.shelfDao.insertShelfEntry(any()) }
+        verifySuspend(VerifyMode.not) { fixture.shelfDao.deleteAll() }
+    }
+
+    @Test
+    fun `assignShelf clears the cached shelf when the book is not cached`() = runTest {
+        setup()
+        everySuspend { fixture.shelfDao.getShelf() } returns listOf(ShelfEntity("other", "READ", "SESSION", null, 700))
+
+        dataSource.assignShelf("book-1", ShelfStatus.READ)
+
+        verifySuspend { fixture.shelfDao.deleteAll() }
+        verifySuspend(VerifyMode.not) { fixture.shelfDao.insertShelfEntry(any()) }
     }
 
     private fun Book.toEntity() = BookEntity(

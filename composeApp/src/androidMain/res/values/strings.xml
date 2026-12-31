@@ -148,8 +148,8 @@
     <!-- Attribution strings are HTML (CDATA keeps the tags literal) — rendered via CreditText,
          which turns the <a> tags into tappable links. Wikipedia text is CC BY-SA, which requires
          attribution and a license link. -->
-    <string name="credits_book_data"><![CDATA[Book data from <a href="https://books.google.com">Google Books</a>.]]></string>
-    <string name="credits_author_data"><![CDATA[Author info from <a href="https://developers.google.com/knowledge-graph">Google Knowledge Graph</a> and <a href="https://www.wikipedia.org">Wikipedia</a>, available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.]]></string>
+    <string name="credits_book_data"><![CDATA[Book data from <a href="https://hardcover.app">Hardcover</a> and <a href="https://books.google.com">Google Books</a>.]]></string>
+    <string name="credits_author_data"><![CDATA[Author info from <a href="https://hardcover.app">Hardcover</a>, <a href="https://developers.google.com/knowledge-graph">Google Knowledge Graph</a> and <a href="https://www.wikipedia.org">Wikipedia</a>. Wikipedia text is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.]]></string>
 
     <!-- Account Section -->
     <string name="account_title">Account</string>
@@ -201,6 +201,15 @@
     <string name="book_field_edition">Edition</string>
     <string name="book_about_the_author">About the Author</string>
     <string name="book_more_by_x">More by %s</string>
+    <!-- Source credits behind the book page's info icons. HTML, like the Settings credits. -->
+    <string name="book_data_source">Book data source</string>
+    <string name="book_credit_hardcover_x"><![CDATA[Book data from <a href="%1$s">Hardcover</a>]]></string>
+    <string name="book_credit_google_books"><![CDATA[Book data from <a href="https://books.google.com">Google Books</a>]]></string>
+    <string name="author_bio_source">Author bio source</string>
+    <string name="author_credit_hardcover"><![CDATA[Author bio from <a href="https://hardcover.app">Hardcover</a>]]></string>
+    <string name="author_credit_wikipedia_x"><![CDATA[Author bio from <a href="%1$s">Wikipedia</a>, available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>]]></string>
+    <string name="author_credit_knowledge_graph"><![CDATA[Author bio from <a href="https://developers.google.com/knowledge-graph">Google Knowledge Graph</a>]]></string>
+    <string name="author_credit_knowledge_graph_x"><![CDATA[Author bio from <a href="https://developers.google.com/knowledge-graph">Google Knowledge Graph</a> and <a href="%1$s">Wikipedia</a>, available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>]]></string>
 
     <!-- Force update screen -->
     <string name="force_update_heading">Time for an update.</string>

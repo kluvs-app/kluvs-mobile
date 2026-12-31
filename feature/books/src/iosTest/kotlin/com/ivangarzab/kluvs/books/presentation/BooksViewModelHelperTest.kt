@@ -3,6 +3,7 @@ package com.ivangarzab.kluvs.books.presentation
 import com.ivangarzab.kluvs.books.domain.AssignShelfUseCase
 import com.ivangarzab.kluvs.books.domain.GetShelfUseCase
 import com.ivangarzab.kluvs.books.domain.RemoveFromShelfUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.books.domain.ToggleLikeUseCase
 import com.ivangarzab.kluvs.data.repositories.BookRepository
@@ -61,7 +62,7 @@ class BooksViewModelHelperTest {
             removeFromShelf = RemoveFromShelfUseCase(shelfRepository),
             toggleLike = ToggleLikeUseCase(likeRepository),
             searchBooks = SearchBooksUseCase(bookRepository),
-            openedBooks = OpenedBooks()
+            importBook = ImportBookUseCase(bookRepository)
         )
 
         startKoin {

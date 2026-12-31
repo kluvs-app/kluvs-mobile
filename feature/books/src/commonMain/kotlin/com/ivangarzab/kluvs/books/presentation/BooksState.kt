@@ -18,7 +18,9 @@ data class BooksState(
     val searchResults: List<Book> = emptyList(),
     val searchTotal: Int = 0,
     val isLoadingMore: Boolean = false,
-    val isMutationInProgress: Boolean = false
+    val isMutationInProgress: Boolean = false,
+    /** ID of the search result being added to Kluvs, to open it afterwards. */
+    val importingBookId: String? = null
 ) {
     /** Whether more search results exist beyond what's currently loaded. */
     val hasMoreSearchResults: Boolean get() = searchResults.size < searchTotal

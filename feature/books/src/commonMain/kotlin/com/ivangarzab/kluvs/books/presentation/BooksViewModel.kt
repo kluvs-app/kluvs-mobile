@@ -6,6 +6,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.books.domain.AssignShelfUseCase
 import com.ivangarzab.kluvs.books.domain.GetShelfUseCase
 import com.ivangarzab.kluvs.books.domain.RemoveFromShelfUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.books.domain.ToggleLikeUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
@@ -16,6 +17,8 @@ import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -27,14 +30,47 @@ class BooksViewModel(
     private val removeFromShelf: RemoveFromShelfUseCase,
     private val toggleLike: ToggleLikeUseCase,
     private val searchBooks: SearchBooksUseCase,
-    private val openedBooks: OpenedBooks
+    private val importBook: ImportBookUseCase
 ) : BaseViewModel<BooksState, Nothing>(BooksState()) {
 
-    /** Opens [book] (from the shelf or search) with its shelf placement, if it's on a shelf. */
+    private var importJob: Job? = null
+
+    /**
+     * Opens [book] from the shelf or search. A search result that isn't in Kluvs yet is imported
+     * first; only the last book tapped opens.
+     */
     fun onBookClicked(book: Book) {
-        val shelfEntry = currentState.shelfEntries.find { it.book.id == book.id }
-        openedBooks.put(OpenedBooks.Entry(book, shelfEntry?.shelf, shelfEntry?.source))
-        navigate(Destination.BookDetails(book.id))
+        if (currentState.importingBookId == book.id) return
+        cancelImport()
+        // Kluvs IDs are numbers; a search result that isn't in Kluvs has its Google volume ID
+        if (book.id.toIntOrNull() != null) {
+            navigate(Destination.BookDetails(book.id))
+            return
+        }
+        updateState { it.copy(importingBookId = book.id) }
+        importJob = viewModelScope.launch {
+            val result = importBook(hardcoverBookId = null, googleVolumeId = book.externalGoogleId ?: book.id)
+            ensureActive()
+            updateState { it.copy(importingBookId = null) }
+            result
+                .onSuccess { imported ->
+                    // Opening it again won't import it again
+                    updateState { it.copy(searchResults = it.searchResults.withImported(book.id, imported.book.id)) }
+                    navigate(Destination.BookDetails(imported.book.id))
+                }
+                .onFailure { error ->
+                    Bark.e("Failed to import book (ID: ${book.id}). Tapping it again retries.", error)
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                }
+        }
+    }
+
+    /** The screen isn't visible anymore: a book still being imported won't open over another one. */
+    fun onScreenHidden() = cancelImport()
+
+    private fun cancelImport() {
+        importJob?.cancel()
+        updateState { it.copy(importingBookId = null) }
     }
 
     fun loadShelf(forceRefresh: Boolean = false) {
@@ -59,6 +95,7 @@ class BooksViewModel(
     }
 
     fun onQueryChange(query: String) {
+        cancelImport()
         updateState { it.copy(query = query) }
     }
 
@@ -207,3 +244,7 @@ class BooksViewModel(
         }
     }
 }
+
+/** The results with the book under [oldId] under its new Kluvs ID. */
+private fun List<Book>.withImported(oldId: String, newId: String): List<Book> =
+    map { if (it.id == oldId) it.copy(id = newId) else it }.distinctBy { it.id }

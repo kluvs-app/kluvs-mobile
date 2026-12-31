@@ -35,10 +35,11 @@ object CacheTTL {
     val BOOK: Duration = 7.days
 
     /**
-     * Book enrichment data TTL: 7 days
-     * Volume info and author info change rarely. Revisit if "More by this author" feels stale.
+     * Book detail TTL: 15 minutes
+     * The book page shows any cached detail at once and refreshes a stale one behind it, so this
+     * only spares a request when a book was just imported or opened.
      */
-    val BOOK_ENRICHMENT: Duration = 7.days
+    val BOOK_DETAIL: Duration = 15.minutes
 
     /**
      * Shelf data TTL: 15 minutes
