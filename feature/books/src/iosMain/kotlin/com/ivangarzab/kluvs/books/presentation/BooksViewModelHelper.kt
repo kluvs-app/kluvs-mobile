@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.books.presentation
 
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModelHelper
 
@@ -15,6 +16,7 @@ class BooksViewModelHelper : BaseViewModelHelper<BooksState, Nothing>() {
 
     fun loadShelf(forceRefresh: Boolean) = viewModel.loadShelf(forceRefresh)
     fun onBookClicked(book: Book) = viewModel.onBookClicked(book)
+    fun onSearchResultClicked(result: BookSearchResult) = viewModel.onSearchResultClicked(result)
     fun onScreenHidden() = viewModel.onScreenHidden()
     fun onQueryChange(query: String) = viewModel.onQueryChange(query)
     fun search(query: String) = viewModel.search(query)

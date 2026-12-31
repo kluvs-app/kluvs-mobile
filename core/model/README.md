@@ -16,7 +16,7 @@ use `kotlinx-datetime`.
 | `Member` | Member profile (name, handle, avatar, books read, clubs) |
 | `Club`, `ClubMember`, `Role` | Club with members, active/past sessions, `JoinPolicy`, invite token |
 | `Session`, `Discussion` | Reading session with book and scheduled discussions |
-| `Book`, `BookSearchResult`, `BookDetail`, `Author`, `AuthorTopBook` | Book data, search results and the book page |
+| `Book`, `BookSearchPage`, `BookSearchResult`, `BookDetail`, `Author`, `AuthorTopBook` | Book data, search results and the book page |
 | `ShelfEntry`, `ShelfStatus` | The member's personal book shelf |
 | `ReadingProgress`, `ReadingLog` | Reading progress and history |
 | `DiscussionNote`, `AttendanceRoster`, `AttendanceStatus` | Discussion notes and attendance |

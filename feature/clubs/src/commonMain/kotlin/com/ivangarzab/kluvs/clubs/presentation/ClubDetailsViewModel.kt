@@ -17,7 +17,7 @@ import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
-import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
@@ -31,6 +31,7 @@ import com.ivangarzab.kluvs.clubs.domain.UpdateJoinPolicyUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateMemberRoleUseCase
 import com.ivangarzab.kluvs.clubs.domain.UpdateSessionUseCase
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.effect.PlatformEffect
@@ -41,6 +42,7 @@ import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlin.time.TimeSource
@@ -56,7 +58,7 @@ class ClubDetailsViewModel(
     private val getCurrentMember: GetCurrentMemberUseCase,
     private val getSignedInUserId: GetSignedInUserIdUseCase,
     private val searchBooksUseCase: SearchBooksUseCase,
-    private val registerBookUseCase: RegisterBookUseCase,
+    private val importBookUseCase: ImportBookUseCase,
     private val updateClubUseCase: UpdateClubUseCase,
     private val updateJoinPolicyUseCase: UpdateJoinPolicyUseCase,
     private val rotateInviteLinkUseCase: RotateInviteLinkUseCase,
@@ -79,6 +81,8 @@ class ClubDetailsViewModel(
 
     private var currentClubId: String? = null
     private var loadClubDataJob: Job? = null
+    private var bookSearchJob: Job? = null
+    private var bookImportJob: Job? = null
 
     /**
      * Opens [clubId]. The screen calls this every time it appears. Coming back to the club already
@@ -284,20 +288,34 @@ class ClubDetailsViewModel(
     // -------------------------------------------------------------------------
 
     fun onBookSearchQueryChange(query: String) {
-        updateState { it.copy(bookSearchQuery = query) }
+        val newQuery = query.take(SearchBooksUseCase.MAX_QUERY_LENGTH)
+        if (newQuery == currentState.bookSearchQuery) return
+        cancelBookImport()
+        updateState { it.copy(bookSearchQuery = newQuery) }
+        if (newQuery.isBlank()) onSearchBooks(newQuery)
     }
 
-    /** Searches for books matching [query]; a blank query just clears any prior results. */
+    /**
+     * Searches for books matching [query]; a blank query just clears any prior results. Only the
+     * latest search may update the results.
+     */
     fun onSearchBooks(query: String) {
-        if (query.isBlank()) {
-            updateState { it.copy(bookSearchResults = emptyList(), bookSearchError = null, isSearchingBooks = false) }
-            return
+        bookSearchJob?.cancel()
+        updateState {
+            it.copy(
+                searchedBookQuery = query,
+                isSearchingBooks = query.isNotBlank(),
+                bookSearchError = null,
+                bookSearchResults = if (query.isBlank()) emptyList() else it.bookSearchResults
+            )
         }
-        viewModelScope.launch {
-            updateState { it.copy(isSearchingBooks = true, bookSearchError = null) }
-            searchBooksUseCase(query)
-                .onSuccess { result ->
-                    updateState { it.copy(isSearchingBooks = false, bookSearchResults = result.books) }
+        if (query.isBlank()) return
+        bookSearchJob = viewModelScope.launch {
+            val result = searchBooksUseCase(query, BOOK_SEARCH_LIMIT)
+            ensureActive()
+            result
+                .onSuccess { page ->
+                    updateState { it.copy(isSearchingBooks = false, bookSearchResults = page.results) }
                 }
                 .onFailure { error ->
                     Bark.e("Book search failed. Please retry.", error)
@@ -313,48 +331,78 @@ class ClubDetailsViewModel(
     }
 
     /**
-     * Selects a book from search results and registers it with the backend to obtain a
-     * real, server-assigned ID — registration is unconditional (idempotent upsert) on every
-     * selection, matching web's `BookSearchInput`, not just for not-yet-registered books.
+     * Selects a search result for the session. One that isn't in Kluvs yet is imported first;
+     * only the last book tapped is selected.
      */
-    fun onSelectBook(book: Book) {
-        viewModelScope.launch {
-            updateState { it.copy(isRegisteringBook = true) }
-            registerBookUseCase(book)
-                .onSuccess { registered ->
-                    updateState {
-                        it.copy(
-                            isRegisteringBook = false,
-                            selectedBook = registered,
-                            bookSearchResults = emptyList(),
-                            bookSearchQuery = registered.title
-                        )
-                    }
+    fun onSelectBook(result: BookSearchResult) {
+        if (currentState.importingBookKey == result.key) return
+        cancelBookImport()
+        // Until this book is ready, saving mustn't use the one before it
+        updateState { it.copy(selectedBook = null, bookSearchError = null) }
+        val bookId = result.bookId
+        if (bookId != null) {
+            selectBook(
+                Book(
+                    id = bookId,
+                    title = result.title,
+                    author = result.author,
+                    year = result.releaseYear,
+                    isbn = null,
+                    imageUrl = result.coverUrl
+                )
+            )
+            return
+        }
+        updateState { it.copy(importingBookKey = result.key) }
+        bookImportJob = viewModelScope.launch {
+            val import = importBookUseCase(result.hardcoverBookId, result.googleVolumeId)
+            ensureActive()
+            updateState { it.copy(importingBookKey = null) }
+            import
+                .onSuccess { imported ->
+                    // Keep the cover that's already on screen: the import returns it under another URL
+                    selectBook(imported.book.copy(imageUrl = result.coverUrl ?: imported.book.imageUrl))
                 }
                 .onFailure { error ->
-                    Bark.e("Book registration failed. Please retry.", error)
-                    updateState {
-                        it.copy(isRegisteringBook = false, bookSearchError = error.toDisplayMessage())
-                    }
+                    Bark.e("Failed to import book (title: \"${result.title}\"). Tapping it again retries.", error)
+                    updateState { it.copy(bookSearchError = error.toDisplayMessage()) }
                 }
         }
     }
 
-    /** Clears the selected book, returning the Create Session sheet's book field to search mode. */
-    fun onClearSelectedBook() {
-        updateState { it.copy(selectedBook = null, bookSearchQuery = "", bookSearchResults = emptyList()) }
+    private fun selectBook(book: Book) {
+        bookSearchJob?.cancel()
+        updateState {
+            it.copy(
+                selectedBook = book,
+                bookSearchQuery = book.title,
+                bookSearchResults = emptyList(),
+                isSearchingBooks = false,
+                bookSearchError = null
+            )
+        }
     }
+
+    private fun cancelBookImport() {
+        bookImportJob?.cancel()
+        updateState { it.copy(importingBookKey = null) }
+    }
+
+    /** Clears the selected book, returning the Create Session sheet's book field to search mode. */
+    fun onClearSelectedBook() = onResetBookSearch()
 
     /** Resets book-search state; call when the Create Session sheet opens and when it closes. */
     fun onResetBookSearch() {
+        bookSearchJob?.cancel()
+        cancelBookImport()
         updateState {
             it.copy(
                 bookSearchQuery = "",
+                searchedBookQuery = "",
                 bookSearchResults = emptyList(),
                 isSearchingBooks = false,
                 bookSearchError = null,
-                selectedBook = null,
-                isRegisteringBook = false
+                selectedBook = null
             )
         }
     }
@@ -661,3 +709,5 @@ class ClubDetailsViewModel(
         }
     }
 }
+
+private const val BOOK_SEARCH_LIMIT = 10

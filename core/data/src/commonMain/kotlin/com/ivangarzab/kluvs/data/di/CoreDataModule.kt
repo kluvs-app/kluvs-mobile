@@ -8,7 +8,6 @@ import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
 import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
-import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
@@ -273,7 +272,6 @@ val coreDataModule = module {
     // Use Cases shared across features
     factory<SearchBooksUseCase> { SearchBooksUseCase(get<BookRepository>()) }
     factory<ImportBookUseCase> { ImportBookUseCase(get<BookRepository>()) }
-    factory<RegisterBookUseCase> { RegisterBookUseCase(get<BookRepository>()) }
     factory<ObserveThemePreferenceUseCase> { ObserveThemePreferenceUseCase(get<ThemeRepository>()) }
     factory<GetSessionProgressUseCase> { GetSessionProgressUseCase(get<ProgressRepository>()) }
     factory<SaveProgressUseCase> { SaveProgressUseCase(get<ProgressRepository>()) }

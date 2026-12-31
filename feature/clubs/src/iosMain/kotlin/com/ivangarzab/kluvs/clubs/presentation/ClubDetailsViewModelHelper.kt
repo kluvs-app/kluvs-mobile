@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
@@ -38,7 +39,7 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
     // Session tab — book search
     fun onBookSearchQueryChange(query: String) = viewModel.onBookSearchQueryChange(query)
     fun onSearchBooks(query: String) = viewModel.onSearchBooks(query)
-    fun onSelectBook(book: Book) = viewModel.onSelectBook(book)
+    fun onSelectBook(result: BookSearchResult) = viewModel.onSelectBook(result)
     fun onClearSelectedBook() = viewModel.onClearSelectedBook()
     fun onResetBookSearch() = viewModel.onResetBookSearch()
 

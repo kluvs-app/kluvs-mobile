@@ -21,7 +21,7 @@ import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
 import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
-import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
@@ -43,6 +43,8 @@ import com.ivangarzab.kluvs.data.repositories.MemberRepository
 import com.ivangarzab.kluvs.data.repositories.ProgressRepository
 import com.ivangarzab.kluvs.data.repositories.SessionRepository
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookDetail
+import com.ivangarzab.kluvs.model.BookSearchPage
 import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.Club
 import com.ivangarzab.kluvs.model.ClubMember
@@ -110,7 +112,7 @@ class ClubDetailsViewModelTest {
     private lateinit var getSignedInUserId: GetSignedInUserIdUseCase
     private lateinit var bookRepository: BookRepository
     private lateinit var searchBooksUseCase: SearchBooksUseCase
-    private lateinit var registerBookUseCase: RegisterBookUseCase
+    private lateinit var importBookUseCase: ImportBookUseCase
     private lateinit var updateClubUseCase: UpdateClubUseCase
     private lateinit var updateJoinPolicyUseCase: UpdateJoinPolicyUseCase
     private lateinit var rotateInviteLinkUseCase: RotateInviteLinkUseCase
@@ -163,7 +165,7 @@ class ClubDetailsViewModelTest {
         getCurrentMember = GetCurrentMemberUseCase(memberRepository)
         getSignedInUserId = GetSignedInUserIdUseCase(authRepository)
         searchBooksUseCase = SearchBooksUseCase(bookRepository)
-        registerBookUseCase = RegisterBookUseCase(bookRepository)
+        importBookUseCase = ImportBookUseCase(bookRepository)
         updateClubUseCase = UpdateClubUseCase(clubRepository)
         updateJoinPolicyUseCase = UpdateJoinPolicyUseCase(clubRepository)
         rotateInviteLinkUseCase = RotateInviteLinkUseCase(clubRepository)
@@ -185,7 +187,7 @@ class ClubDetailsViewModelTest {
 
         viewModel = ClubDetailsViewModel(
             getClubDetails, GetAvatarUrlUseCase(avatarRepository), BuildInviteLinkUseCase(WEB_APP_URL),
-            getCurrentMember, getSignedInUserId, searchBooksUseCase, registerBookUseCase,
+            getCurrentMember, getSignedInUserId, searchBooksUseCase, importBookUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
             updateSessionUseCase, deleteSessionUseCase, createDiscussionUseCase,
@@ -778,76 +780,152 @@ class ClubDetailsViewModelTest {
         assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }
 
-    @Test
-    fun `onBookSearchQueryChange updates query only`() = runTest {
-        viewModel.onBookSearchQueryChange("hobbit")
+    private val hobbit = BookSearchResult(hardcoverBookId = 1, title = "The Hobbit", authors = listOf("J.R.R. Tolkien"))
+    private val dune = BookSearchResult(hardcoverBookId = 2, title = "Dune", authors = listOf("Frank Herbert"))
+    private val importedHobbit = Book(id = "42", title = "The Hobbit", author = "J.R.R. Tolkien", isbn = null)
 
-        assertEquals("hobbit", viewModel.state.value.bookSearchQuery)
-        assertTrue(viewModel.state.value.bookSearchResults.isEmpty())
+    private fun searchForBooks(query: String, vararg results: BookSearchResult) {
+        everySuspend { bookRepository.searchBooks(query, any(), any()) } returns
+            Result.success(BookSearchPage(results.toList(), nextCursor = null))
+        viewModel.onBookSearchQueryChange(query)
+        viewModel.onSearchBooks(query)
     }
 
     @Test
-    fun `onSearchBooks with blank query clears results without calling repository`() = runTest {
-        viewModel.onSearchBooks("   ")
+    fun `onBookSearchQueryChange updates the query only and cuts a long one`() = runTest {
+        viewModel.onBookSearchQueryChange("a".repeat(250))
+
+        assertEquals("a".repeat(200), viewModel.state.value.bookSearchQuery)
+        verifySuspend(VerifyMode.not) { bookRepository.searchBooks(any(), any(), any()) }
+    }
+
+    @Test
+    fun `clearing the query clears the results without a request`() = runTest {
+        searchForBooks("hobbit", hobbit)
+
+        viewModel.onBookSearchQueryChange("")
 
         assertTrue(viewModel.state.value.bookSearchResults.isEmpty())
         assertFalse(viewModel.state.value.isSearchingBooks)
-        verifySuspend(VerifyMode.not) { bookRepository.searchBooks(any(), any()) }
+        verifySuspend(VerifyMode.exactly(1)) { bookRepository.searchBooks(any(), any(), any()) }
     }
 
     @Test
     fun `onSearchBooks success populates results`() = runTest {
-        val book = Book(id = "1", title = "The Hobbit", author = "J.R.R. Tolkien", isbn = null)
-        everySuspend { bookRepository.searchBooks("hobbit", any()) } returns
-            Result.success(BookSearchResult(books = listOf(book), total = 1))
+        searchForBooks("hobbit", hobbit)
 
-        viewModel.onSearchBooks("hobbit")
-
-        assertEquals(listOf(book), viewModel.state.value.bookSearchResults)
+        assertEquals(listOf(hobbit), viewModel.state.value.bookSearchResults)
         assertFalse(viewModel.state.value.isSearchingBooks)
         assertNull(viewModel.state.value.bookSearchError)
     }
 
     @Test
     fun `onSearchBooks failure sets error and clears results`() = runTest {
-        everySuspend { bookRepository.searchBooks("hobbit", any()) } returns
+        searchForBooks("hobbit", hobbit)
+        everySuspend { bookRepository.searchBooks("dune", any(), any()) } returns
             Result.failure(Exception("Network error"))
 
-        viewModel.onSearchBooks("hobbit")
+        viewModel.onSearchBooks("dune")
 
         assertTrue(viewModel.state.value.bookSearchResults.isEmpty())
         assertNotNull(viewModel.state.value.bookSearchError)
     }
 
     @Test
-    fun `onSelectBook registers book and stores the registered result`() = runTest {
-        val searchResult = Book(id = "", title = "The Hobbit", author = "J.R.R. Tolkien", isbn = null)
-        val registered = searchResult.copy(id = "42")
-        everySuspend { bookRepository.registerBook(searchResult) } returns Result.success(registered)
+    fun `a late answer to an older book search is ignored`() = runTest {
+        val late = CompletableDeferred<Result<BookSearchPage>>()
+        everySuspend { bookRepository.searchBooks("hobbit", any(), any()) } calls { late.await() }
 
-        viewModel.onSelectBook(searchResult)
+        viewModel.onSearchBooks("hobbit")
+        searchForBooks("dune", dune)
+        late.complete(Result.success(BookSearchPage(listOf(hobbit), nextCursor = null)))
 
-        assertEquals(registered, viewModel.state.value.selectedBook)
-        assertTrue(viewModel.state.value.bookSearchResults.isEmpty())
-        assertFalse(viewModel.state.value.isRegisteringBook)
+        assertEquals(listOf(dune), viewModel.state.value.bookSearchResults)
     }
 
     @Test
-    fun `onSelectBook failure sets error without setting selectedBook`() = runTest {
-        val searchResult = Book(id = "", title = "The Hobbit", author = "J.R.R. Tolkien", isbn = null)
-        everySuspend { bookRepository.registerBook(searchResult) } returns Result.failure(Exception("Network error"))
+    fun `onSelectBook selects a book already in Kluvs without an import`() = runTest {
+        searchForBooks("hobbit", hobbit.copy(bookId = "42"))
 
-        viewModel.onSelectBook(searchResult)
+        viewModel.onSelectBook(hobbit.copy(bookId = "42"))
+
+        assertEquals(importedHobbit, viewModel.state.value.selectedBook)
+        assertTrue(viewModel.state.value.bookSearchResults.isEmpty())
+        verifySuspend(VerifyMode.not) { bookRepository.importBook(any(), any()) }
+    }
+
+    @Test
+    fun `onSelectBook imports a new book and selects it`() = runTest {
+        everySuspend { bookRepository.importBook(1, null) } returns Result.success(BookDetail(book = importedHobbit))
+
+        viewModel.onSelectBook(hobbit)
+
+        assertEquals(importedHobbit, viewModel.state.value.selectedBook)
+        assertNull(viewModel.state.value.importingBookKey)
+    }
+
+    @Test
+    fun `onSelectBook keeps the cover of the tapped result after an import`() = runTest {
+        everySuspend { bookRepository.importBook(1, null) } returns
+            Result.success(BookDetail(book = importedHobbit.copy(imageUrl = "hosted")))
+
+        viewModel.onSelectBook(hobbit.copy(coverUrl = "signed"))
+        assertEquals("signed", viewModel.state.value.selectedBook?.imageUrl)
+
+        viewModel.onClearSelectedBook()
+        viewModel.onSelectBook(hobbit)
+        assertEquals("hosted", viewModel.state.value.selectedBook?.imageUrl)
+    }
+
+    @Test
+    fun `a pick that fails clears the book selected before it and can be retried`() = runTest {
+        viewModel.onSelectBook(hobbit.copy(bookId = "42"))
+        searchForBooks("dune", dune)
+        everySuspend { bookRepository.importBook(2, null) } returns Result.failure(Exception("Network error"))
+
+        viewModel.onSelectBook(dune)
+
+        val state = viewModel.state.value
+        assertNull(state.selectedBook)
+        assertNull(state.importingBookKey)
+        assertNotNull(state.bookSearchError)
+        assertEquals(listOf(dune), state.bookSearchResults)
+    }
+
+    @Test
+    fun `only the last book tapped is selected`() = runTest {
+        val slow = CompletableDeferred<Result<BookDetail>>()
+        everySuspend { bookRepository.importBook(any(), any()) } calls { slow.await() }
+
+        viewModel.onSelectBook(dune)
+        assertEquals(dune.key, viewModel.state.value.importingBookKey)
+        viewModel.onSelectBook(hobbit.copy(bookId = "42"))
+        slow.complete(Result.success(BookDetail(book = importedHobbit.copy(id = "7", title = "Dune"))))
+
+        assertEquals(importedHobbit, viewModel.state.value.selectedBook)
+        assertNull(viewModel.state.value.importingBookKey)
+    }
+
+    @Test
+    fun `changing the query or closing the sheet selects nothing`() = runTest {
+        val slow = CompletableDeferred<Result<BookDetail>>()
+        everySuspend { bookRepository.importBook(any(), any()) } calls { slow.await() }
+
+        viewModel.onSelectBook(hobbit)
+        viewModel.onBookSearchQueryChange("dune")
+        assertNull(viewModel.state.value.importingBookKey)
+
+        viewModel.onSelectBook(hobbit)
+        viewModel.onResetBookSearch()
+        slow.complete(Result.success(BookDetail(book = importedHobbit)))
 
         assertNull(viewModel.state.value.selectedBook)
-        assertNotNull(viewModel.state.value.bookSearchError)
+        assertNull(viewModel.state.value.importingBookKey)
     }
 
     @Test
     fun `onClearSelectedBook resets selection and query`() = runTest {
-        val registered = Book(id = "42", title = "The Hobbit", author = "J.R.R. Tolkien", isbn = null)
-        everySuspend { bookRepository.registerBook(any()) } returns Result.success(registered)
-        viewModel.onSelectBook(registered.copy(id = ""))
+        viewModel.onSelectBook(hobbit.copy(bookId = "42"))
 
         viewModel.onClearSelectedBook()
 
@@ -858,21 +936,16 @@ class ClubDetailsViewModelTest {
 
     @Test
     fun `onResetBookSearch clears all book search state`() = runTest {
-        val book = Book(id = "1", title = "The Hobbit", author = "J.R.R. Tolkien", isbn = null)
-        everySuspend { bookRepository.searchBooks("hobbit", any()) } returns
-            Result.success(BookSearchResult(books = listOf(book), total = 1))
-        viewModel.onBookSearchQueryChange("hobbit")
-        viewModel.onSearchBooks("hobbit")
+        searchForBooks("hobbit", hobbit)
 
         viewModel.onResetBookSearch()
 
         val state = viewModel.state.value
         assertEquals("", state.bookSearchQuery)
         assertTrue(state.bookSearchResults.isEmpty())
-        assertFalse(state.isSearchingBooks)
+        assertFalse(state.isBookSearchPending)
         assertNull(state.bookSearchError)
         assertNull(state.selectedBook)
-        assertFalse(state.isRegisteringBook)
     }
 
     @Test

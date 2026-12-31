@@ -41,8 +41,10 @@ import com.ivangarzab.kluvs.designsystem.components.bookcover.BookCoverPlacehold
 import com.ivangarzab.kluvs.designsystem.components.fields.InputField
 import com.ivangarzab.kluvs.designsystem.components.icons.Icon
 import com.ivangarzab.kluvs.designsystem.components.icons.IconType
+import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.ui.books.toBookYearText
 import kotlinx.coroutines.delay
 
@@ -59,18 +61,20 @@ private const val BOOK_SEARCH_DEBOUNCE_MS = 400L
  * [com.ivangarzab.kluvs.designsystem.components.fields.SearchField] so it matches the height of
  * neighboring form fields (e.g. the due-date [PickerField]) instead of SearchField's compact
  * top-app-bar sizing.
+ *
+ * @param importingBookKey the result being added to Kluvs; it shows a spinner over its cover
  */
 @Composable
 fun BookSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
-    results: List<Book>,
+    results: List<BookSearchResult>,
     selectedBook: Book?,
     isSearching: Boolean,
-    isRegistering: Boolean,
+    importingBookKey: String?,
     error: String?,
-    onSelect: (Book) -> Unit,
+    onSelect: (BookSearchResult) -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -88,7 +92,7 @@ fun BookSearchField(
             val density = LocalDensity.current
             var fieldWidthPx by remember { mutableIntStateOf(0) }
             var dropdownHeightPx by remember { mutableIntStateOf(0) }
-            val showDropdown = query.isNotBlank() && (results.isNotEmpty() || !isSearching)
+            val showDropdown = query.isNotBlank() && (results.isNotEmpty() || (!isSearching && error == null))
 
             Box(
                 modifier = Modifier.onGloballyPositioned {
@@ -99,7 +103,7 @@ fun BookSearchField(
                     label = stringResource(R.string.book_eyebrow),
                     value = query,
                     onValueChange = onQueryChange,
-                    helperText = if (isSearching || isRegistering) stringResource(R.string.session_searching) else null,
+                    helperText = if (isSearching) stringResource(R.string.session_searching) else null,
                 )
 
                 // Floats above the field, in its own window layer — this is deliberately a
@@ -124,8 +128,12 @@ fun BookSearchField(
                                             .heightIn(max = 240.dp)
                                             .background(KluvsTheme.colors.card, RoundedCornerShape(8.dp)),
                                     ) {
-                                        items(results, key = { it.id.ifEmpty { it.externalGoogleId ?: it.title } }) { book ->
-                                            BookResultRow(book = book, onClick = { onSelect(book) })
+                                        items(results, key = { it.key }) { result ->
+                                            BookResultRow(
+                                                result = result,
+                                                isImporting = result.key == importingBookKey,
+                                                onClick = { onSelect(result) },
+                                            )
                                         }
                                     }
                                 }
@@ -158,7 +166,7 @@ fun BookSearchField(
 }
 
 @Composable
-private fun BookResultRow(book: Book, onClick: () -> Unit) {
+private fun BookResultRow(result: BookSearchResult, isImporting: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -167,23 +175,23 @@ private fun BookResultRow(book: Book, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookThumbnail(imageUrl = book.imageUrl, contentDescription = book.title)
+        BookThumbnail(imageUrl = result.coverUrl, contentDescription = result.title, isImporting = isImporting)
         Column {
             Text(
-                text = book.title,
+                text = result.title,
                 style = KluvsTheme.typography.body.medium,
                 color = KluvsTheme.colors.content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = book.author,
+                text = result.author,
                 style = KluvsTheme.typography.caption,
                 color = KluvsTheme.colors.contentMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            book.year?.let { year ->
+            result.releaseYear?.let { year ->
                 Text(
                     text = year.toBookYearText(),
                     style = KluvsTheme.typography.caption,
@@ -233,18 +241,27 @@ private fun SelectedBookRow(book: Book, onClear: () -> Unit) {
 }
 
 @Composable
-private fun BookThumbnail(imageUrl: String?, contentDescription: String) {
-    SubcomposeAsyncImage(
-        model = imageUrl,
-        contentDescription = contentDescription,
+private fun BookThumbnail(imageUrl: String?, contentDescription: String, isImporting: Boolean = false) {
+    Box(
         modifier = Modifier
             .width(40.dp)
             .aspectRatio(2f / 3f)
             .clip(RoundedCornerShape(4.dp)),
-        contentScale = ContentScale.Crop,
-        loading = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
-        error = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        SubcomposeAsyncImage(
+            model = imageUrl,
+            contentDescription = contentDescription,
+            modifier = Modifier.matchParentSize(),
+            contentScale = ContentScale.Crop,
+            loading = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
+            error = { BookCoverPlaceholder(modifier = Modifier.fillMaxWidth()) },
+        )
+        if (isImporting) {
+            Box(modifier = Modifier.matchParentSize().background(KluvsTheme.colors.background.copy(alpha = 0.6f)))
+            LoadingSpinner(size = 20.dp)
+        }
+    }
 }
 
 @PreviewLightDark
@@ -256,12 +273,12 @@ private fun Preview_BookSearchField_Results() = KluvsTheme {
             onQueryChange = {},
             onSearch = {},
             results = listOf(
-                Book(id = "1", title = "The Hobbit", author = "J.R.R. Tolkien", year = 1937, isbn = null),
-                Book(id = "2", title = "The Hobbit: Illustrated Edition", author = "J.R.R. Tolkien", year = 1997, isbn = null),
+                BookSearchResult(hardcoverBookId = 1, title = "The Hobbit", authors = listOf("J.R.R. Tolkien"), releaseYear = 1937),
+                BookSearchResult(hardcoverBookId = 2, title = "The Hobbit: Illustrated Edition", authors = listOf("J.R.R. Tolkien"), releaseYear = 1997),
             ),
             selectedBook = null,
             isSearching = false,
-            isRegistering = false,
+            importingBookKey = "hardcover-2",
             error = null,
             onSelect = {},
             onClear = {},
@@ -280,7 +297,7 @@ private fun Preview_BookSearchField_Selected() = KluvsTheme {
             results = emptyList(),
             selectedBook = Book(id = "1", title = "The Hobbit", author = "J.R.R. Tolkien", year = 1937, isbn = null),
             isSearching = false,
-            isRegistering = false,
+            importingBookKey = null,
             error = null,
             onSelect = {},
             onClear = {},
@@ -299,7 +316,7 @@ private fun Preview_BookSearchField_Empty() = KluvsTheme {
             results = emptyList(),
             selectedBook = null,
             isSearching = false,
-            isRegistering = false,
+            importingBookKey = null,
             error = null,
             onSelect = {},
             onClear = {},

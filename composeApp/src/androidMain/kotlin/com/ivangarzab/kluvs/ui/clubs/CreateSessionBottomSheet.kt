@@ -18,6 +18,7 @@ import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsDatePicker
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.ui.components.toDateText
 import kotlinx.datetime.LocalDateTime
 
@@ -26,7 +27,7 @@ import kotlinx.datetime.LocalDateTime
  *
  * Book selection is a real search-and-select field ([BookSearchField]) backed by
  * [com.ivangarzab.kluvs.clubs.presentation.ClubDetailsViewModel]'s book-search state —
- * selecting a result registers it server-side to obtain a real `bookId`, matching web's
+ * selecting a result that isn't in Kluvs yet imports it to get its `bookId`, matching web's
  * `NewSessionModal`/`BookSearchInput`.
  *
  * Due date is day-only — no time-of-day picker. A picked date is modeled as a deadline of
@@ -38,14 +39,14 @@ import kotlinx.datetime.LocalDateTime
 @Composable
 fun CreateSessionBottomSheet(
     bookSearchQuery: String,
-    bookSearchResults: List<Book>,
+    bookSearchResults: List<BookSearchResult>,
     selectedBook: Book?,
     isSearchingBooks: Boolean,
-    isRegisteringBook: Boolean,
+    importingBookKey: String?,
     bookSearchError: String?,
     onBookSearchQueryChange: (String) -> Unit,
     onSearchBooks: (String) -> Unit,
-    onSelectBook: (Book) -> Unit,
+    onSelectBook: (BookSearchResult) -> Unit,
     onClearBook: () -> Unit,
     onSave: (book: Book, dueDate: LocalDateTime?) -> Unit,
     onDismiss: () -> Unit,
@@ -78,7 +79,7 @@ fun CreateSessionBottomSheet(
                 results = bookSearchResults,
                 selectedBook = selectedBook,
                 isSearching = isSearchingBooks,
-                isRegistering = isRegisteringBook,
+                importingBookKey = importingBookKey,
                 error = bookSearchError,
                 onSelect = onSelectBook,
                 onClear = onClearBook,
@@ -107,7 +108,7 @@ fun Preview_CreateSessionBottomSheet() = KluvsTheme {
         bookSearchResults = emptyList(),
         selectedBook = null,
         isSearchingBooks = false,
-        isRegisteringBook = false,
+        importingBookKey = null,
         bookSearchError = null,
         onBookSearchQueryChange = {},
         onSearchBooks = {},

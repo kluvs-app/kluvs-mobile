@@ -1,6 +1,6 @@
 package com.ivangarzab.kluvs.books.presentation
 
-import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 
@@ -13,15 +13,20 @@ data class BooksState(
     val shelfEntries: List<ShelfEntry> = emptyList(),
     val likedBookIds: Set<String> = emptySet(),
     val query: String = "",
+    /** The last query searched for, which [searchResults] and [nextSearchCursor] belong to. */
+    val searchedQuery: String = "",
     val isSearching: Boolean = false,
     val searchError: DisplayError? = null,
-    val searchResults: List<Book> = emptyList(),
-    val searchTotal: Int = 0,
+    val searchResults: List<BookSearchResult> = emptyList(),
+    /** Gets the next page of [searchResults]; null when there are no more. */
+    val nextSearchCursor: String? = null,
     val isLoadingMore: Boolean = false,
     val isMutationInProgress: Boolean = false,
-    /** ID of the search result being added to Kluvs, to open it afterwards. */
-    val importingBookId: String? = null
+    /** Key of the search result being added to Kluvs, to open it afterwards. */
+    val importingBookKey: String? = null
 ) {
-    /** Whether more search results exist beyond what's currently loaded. */
-    val hasMoreSearchResults: Boolean get() = searchResults.size < searchTotal
+        val hasMoreSearchResults: Boolean get() = nextSearchCursor != null
+
+    /** Whether [query] has no answer yet: it's being searched for, or about to be. */
+    val isSearchPending: Boolean get() = isSearching || query != searchedQuery
 }
