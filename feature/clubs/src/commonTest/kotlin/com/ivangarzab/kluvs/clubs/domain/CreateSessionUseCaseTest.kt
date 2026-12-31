@@ -46,11 +46,12 @@ class CreateSessionUseCaseTest {
     }
 
     @Test
-    fun `invoke fails with Forbidden when user is ADMIN`() = runTest {
+    fun `invoke succeeds when user is ADMIN`() = runTest {
+        everySuspend { sessionRepository.createSession(clubId = "club-1", book = book, dueDate = dueDate) } returns Result.success(stubSession)
+
         val result = useCase(params, Role.ADMIN)
 
-        assertTrue(result.isFailure)
-        assertIs<AppError.Forbidden>(result.exceptionOrNull())
+        assertTrue(result.isSuccess)
     }
 
     @Test

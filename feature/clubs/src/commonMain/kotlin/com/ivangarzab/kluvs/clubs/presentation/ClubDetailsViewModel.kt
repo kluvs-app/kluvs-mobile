@@ -19,6 +19,7 @@ import com.ivangarzab.kluvs.data.domain.BuildInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.GetAvatarUrlUseCase
 import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.ReplaceSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
@@ -46,6 +47,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlin.time.TimeSource
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /**
  * The purpose of this ViewModel is to serve the club detail screen. It loads everything from the
@@ -64,6 +67,7 @@ class ClubDetailsViewModel(
     private val rotateInviteLinkUseCase: RotateInviteLinkUseCase,
     private val deleteClubUseCase: DeleteClubUseCase,
     private val createSessionUseCase: CreateSessionUseCase,
+    private val replaceSessionUseCase: ReplaceSessionUseCase,
     private val updateSessionUseCase: UpdateSessionUseCase,
     private val deleteSessionUseCase: DeleteSessionUseCase,
     private val createDiscussionUseCase: CreateDiscussionUseCase,
@@ -83,6 +87,7 @@ class ClubDetailsViewModel(
     private var loadClubDataJob: Job? = null
     private var bookSearchJob: Job? = null
     private var bookImportJob: Job? = null
+    private var bookChange: BookChange? = null
 
     /**
      * Opens [clubId]. The screen calls this every time it appears. Coming back to the club already
@@ -391,10 +396,10 @@ class ClubDetailsViewModel(
         updateState { it.copy(importingBookKey = null) }
     }
 
-    /** Clears the selected book, returning the Create Session sheet's book field to search mode. */
+    /** Clears the selected book, returning the sheet's book field to search mode. */
     fun onClearSelectedBook() = onResetBookSearch()
 
-    /** Resets book-search state; call when the Create Session sheet opens and when it closes. */
+    /** Resets book-search state; call when a sheet with a book field opens and when it closes. */
     fun onResetBookSearch() {
         bookSearchJob?.cancel()
         cancelBookImport()
@@ -418,11 +423,24 @@ class ClubDetailsViewModel(
         }
     }
 
-    fun onUpdateSession(book: Book?, dueDate: LocalDateTime?) {
+    /** Replaces the active session with a new one for [book]. A retry sends the same session IDs. */
+    fun onChangeBook(book: Book, dueDate: LocalDateTime?) {
+        val role = currentState.userRole ?: return
+        val clubId = currentClubId ?: return
+        val change = bookChange ?: return
+        launchMutation(TextKey.SessionUpdated, closingSheet = ClubDetailsSheet.ChangeBook) {
+            replaceSessionUseCase(
+                ReplaceSessionUseCase.Params(change.sessionId, change.newSessionId, clubId, book, dueDate),
+                role
+            )
+        }
+    }
+
+    fun onUpdateSession(dueDate: LocalDateTime?) {
         val role = currentState.userRole ?: return
         val sessionId = currentState.activeSession?.sessionId ?: return
         launchMutation(TextKey.SessionUpdated, closingSheet = ClubDetailsSheet.EditSession) {
-            updateSessionUseCase(UpdateSessionUseCase.Params(sessionId, book, dueDate), role)
+            updateSessionUseCase(UpdateSessionUseCase.Params(sessionId, dueDate), role)
         }
     }
 
@@ -647,19 +665,25 @@ class ClubDetailsViewModel(
     // -------------------------------------------------------------------------
 
     /**
-     * Create Session always opens with a fresh book search. Share Club fetches the join policy
-     * and invite link when the club came from the cache, which doesn't have them.
+     * Create Session and Change Book always open with a fresh book search. Change Book also picks
+     * its session IDs here, so every retry from the open sheet sends the same ones. Share Club
+     * fetches the join policy and invite link when the club came from the cache, which doesn't
+     * have them.
      */
+    @OptIn(ExperimentalUuidApi::class)
     override fun onModalOpened(modal: ClubDetailsModal) {
-        if (modal == ClubDetailsSheet.CreateSession) onResetBookSearch()
+        if (modal == ClubDetailsSheet.CreateSession || modal == ClubDetailsSheet.ChangeBook) onResetBookSearch()
+        if (modal == ClubDetailsSheet.ChangeBook) {
+            bookChange = currentState.activeSession?.let { BookChange(it.sessionId, Uuid.random().toString()) }
+        }
         if (modal == ClubDetailsSheet.ShareClub && currentState.currentClubDetails?.joinPolicy == null) {
             refresh(forceRefresh = true)
         }
     }
 
-    /** Create Session leaves no book search behind, however it closed. */
+    /** Create Session and Change Book leave no book search behind, however they closed. */
     override fun onModalClosed(modal: ClubDetailsModal) {
-        if (modal == ClubDetailsSheet.CreateSession) onResetBookSearch()
+        if (modal == ClubDetailsSheet.CreateSession || modal == ClubDetailsSheet.ChangeBook) onResetBookSearch()
     }
 
     // -------------------------------------------------------------------------
@@ -711,6 +735,9 @@ class ClubDetailsViewModel(
                 }
         }
     }
+
+    /** The session the open Change Book sheet replaces, and the ID its replacement will have. */
+    private data class BookChange(val sessionId: String, val newSessionId: String)
 }
 
 private const val BOOK_SEARCH_LIMIT = 10

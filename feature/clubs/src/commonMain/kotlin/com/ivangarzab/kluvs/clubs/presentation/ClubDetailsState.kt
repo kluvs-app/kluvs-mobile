@@ -23,14 +23,14 @@ data class ClubDetailsState(
     val currentMemberId: String? = null,
     val userRole: Role? = null,
     val isOperationInProgress: Boolean = false,
-    /** Book search state for the Create Session sheet's book-selection field. */
+    /** Book search state for the Create Session and Change Book sheets' book-selection field. */
     val bookSearchQuery: String = "",
     val bookSearchResults: List<BookSearchResult> = emptyList(),
     /** The last query searched for, which [bookSearchResults] belong to. */
     val searchedBookQuery: String = "",
     val isSearchingBooks: Boolean = false,
     val bookSearchError: UiText? = null,
-    /** The book chosen for the session being created. It's in the Kluvs library. */
+    /** The book chosen for the new session. It's in the Kluvs library. */
     val selectedBook: Book? = null,
     /** Key of the search result being added to Kluvs, to select it afterwards. */
     val importingBookKey: String? = null
@@ -48,6 +48,7 @@ sealed class ClubDetailsSheet : ClubDetailsModal() {
     data object ShareClub : ClubDetailsSheet()
     data object CreateSession : ClubDetailsSheet()
     data object EditSession : ClubDetailsSheet()
+    data object ChangeBook : ClubDetailsSheet()
     data object UpdateProgress : ClubDetailsSheet()
     data object CreateDiscussion : ClubDetailsSheet()
     data class EditDiscussion(val discussionId: String) : ClubDetailsSheet()

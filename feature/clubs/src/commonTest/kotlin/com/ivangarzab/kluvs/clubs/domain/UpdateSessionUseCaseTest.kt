@@ -21,12 +21,12 @@ class UpdateSessionUseCaseTest {
 
     private val book = Book("book-1", "The Hobbit", "Tolkien", null, 1937, null)
     private val dueDate = LocalDateTime(2026, 6, 1, 0, 0)
-    private val params = UpdateSessionUseCase.Params(sessionId = "session-1", book = book, dueDate = dueDate)
+    private val params = UpdateSessionUseCase.Params(sessionId = "session-1", dueDate = dueDate)
     private val stubSession = Session(id = "session-1", clubId = "club-1", book = book, dueDate = dueDate, discussions = emptyList())
 
     @Test
     fun `invoke succeeds when user is OWNER`() = runTest {
-        everySuspend { sessionRepository.updateSession(sessionId = "session-1", book = book, dueDate = dueDate) } returns
+        everySuspend { sessionRepository.updateSession(sessionId = "session-1", dueDate = dueDate) } returns
             Result.success(stubSession)
 
         val result = useCase(params, Role.OWNER)
@@ -35,11 +35,12 @@ class UpdateSessionUseCaseTest {
     }
 
     @Test
-    fun `invoke fails with Forbidden when user is ADMIN`() = runTest {
+    fun `invoke succeeds when user is ADMIN`() = runTest {
+        everySuspend { sessionRepository.updateSession(sessionId = "session-1", dueDate = dueDate) } returns Result.success(stubSession)
+
         val result = useCase(params, Role.ADMIN)
 
-        assertTrue(result.isFailure)
-        assertIs<AppError.Forbidden>(result.exceptionOrNull())
+        assertTrue(result.isSuccess)
     }
 
     @Test
@@ -52,7 +53,7 @@ class UpdateSessionUseCaseTest {
 
     @Test
     fun `invoke propagates repository failure`() = runTest {
-        everySuspend { sessionRepository.updateSession(sessionId = "session-1", book = book, dueDate = dueDate) } returns
+        everySuspend { sessionRepository.updateSession(sessionId = "session-1", dueDate = dueDate) } returns
             Result.failure(RuntimeException("Network error"))
 
         val result = useCase(params, Role.OWNER)

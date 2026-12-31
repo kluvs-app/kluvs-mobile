@@ -21,6 +21,7 @@ import com.ivangarzab.kluvs.clubs.domain.GetMemberClubsUseCase
 import com.ivangarzab.kluvs.clubs.domain.GetSignedInUserIdUseCase
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.ReplaceSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.clubs.domain.SaveDiscussionNoteUseCase
 import com.ivangarzab.kluvs.clubs.domain.SetAttendanceUseCase
@@ -69,6 +70,7 @@ val clubsFeatureModule = module {
     factoryOf(::RotateInviteLinkUseCase)
     factoryOf(::DeleteClubUseCase)
     factoryOf(::CreateSessionUseCase)
+    factoryOf(::ReplaceSessionUseCase)
     factoryOf(::UpdateSessionUseCase)
     factoryOf(::DeleteSessionUseCase)
     factoryOf(::CreateDiscussionUseCase)
@@ -98,6 +100,7 @@ val clubsFeatureModule = module {
             rotateInviteLinkUseCase = get(),
             deleteClubUseCase = get(),
             createSessionUseCase = get(),
+            replaceSessionUseCase = get(),
             updateSessionUseCase = get(),
             deleteSessionUseCase = get(),
             createDiscussionUseCase = get(),

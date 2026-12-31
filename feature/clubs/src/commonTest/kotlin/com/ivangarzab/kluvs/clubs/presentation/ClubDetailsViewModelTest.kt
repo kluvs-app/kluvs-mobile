@@ -23,6 +23,7 @@ import com.ivangarzab.kluvs.presentation.effect.SnackbarTone
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.ReplaceSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
@@ -118,6 +119,7 @@ class ClubDetailsViewModelTest {
     private lateinit var rotateInviteLinkUseCase: RotateInviteLinkUseCase
     private lateinit var deleteClubUseCase: DeleteClubUseCase
     private lateinit var createSessionUseCase: CreateSessionUseCase
+    private lateinit var replaceSessionUseCase: ReplaceSessionUseCase
     private lateinit var updateSessionUseCase: UpdateSessionUseCase
     private lateinit var deleteSessionUseCase: DeleteSessionUseCase
     private lateinit var createDiscussionUseCase: CreateDiscussionUseCase
@@ -171,6 +173,7 @@ class ClubDetailsViewModelTest {
         rotateInviteLinkUseCase = RotateInviteLinkUseCase(clubRepository)
         deleteClubUseCase = DeleteClubUseCase(clubRepository)
         createSessionUseCase = CreateSessionUseCase(sessionRepository)
+        replaceSessionUseCase = ReplaceSessionUseCase(sessionRepository)
         updateSessionUseCase = UpdateSessionUseCase(sessionRepository)
         deleteSessionUseCase = DeleteSessionUseCase(sessionRepository)
         createDiscussionUseCase = CreateDiscussionUseCase(discussionRepository)
@@ -190,7 +193,7 @@ class ClubDetailsViewModelTest {
             getCurrentMember, getSignedInUserId, searchBooksUseCase, importBookUseCase,
             updateClubUseCase, updateJoinPolicyUseCase, rotateInviteLinkUseCase,
             deleteClubUseCase, createSessionUseCase,
-            updateSessionUseCase, deleteSessionUseCase, createDiscussionUseCase,
+            replaceSessionUseCase, updateSessionUseCase, deleteSessionUseCase, createDiscussionUseCase,
             updateDiscussionUseCase, deleteDiscussionUseCase,
             updateMemberRoleUseCase, removeMemberUseCase,
             leaveClubUseCase, transferOwnershipUseCase,
@@ -1303,6 +1306,84 @@ class ClubDetailsViewModelTest {
             Result.failure(RuntimeException("Session already finished"))
 
         viewModel.onEndSession()
+
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
+    }
+
+    private val newBook = Book("42", "Dune", "Frank Herbert", null, 1965, null)
+
+    /** Records the new session ID of every replaceSession call, answering each with [results] in turn. */
+    private fun stubReplaceSession(results: List<Result<Session>>): List<String> {
+        val newSessionIds = mutableListOf<String>()
+        everySuspend { sessionRepository.replaceSession(any(), any(), any(), any(), any()) } calls { (_: String, newId: String) ->
+            newSessionIds += newId
+            results[newSessionIds.lastIndex]
+        }
+        return newSessionIds
+    }
+
+    private val replacedSession = Session(id = "session-2", clubId = "club-1", book = newBook, dueDate = null)
+
+    @Test
+    fun `onChangeBook replaces the active session and closes the sheet`() = runTest {
+        val effects = collectScreenEffects()
+        loadClubWithActiveSession(role = Role.ADMIN)
+        stubReplaceSession(listOf(Result.success(replacedSession)))
+        viewModel.onOpenModal(ClubDetailsSheet.ChangeBook)
+
+        viewModel.onChangeBook(newBook, null)
+
+        verifySuspend { sessionRepository.replaceSession("session-1", any(), "club-1", newBook, null) }
+        assertNull(viewModel.activeModal.value)
+        assertEquals(ScreenEffect.ShowSnackbar.success(TextKey.SessionUpdated), effects.last())
+    }
+
+    @Test
+    fun `retrying a failed book change keeps the sheet open and reuses the session ID`() = runTest {
+        val effects = collectScreenEffects()
+        loadClubWithActiveSession()
+        val newSessionIds = stubReplaceSession(
+            listOf(Result.failure(RuntimeException("Network error")), Result.success(replacedSession))
+        )
+        viewModel.onOpenModal(ClubDetailsSheet.ChangeBook)
+
+        viewModel.onChangeBook(newBook, null)
+
+        assertEquals(ClubDetailsSheet.ChangeBook, viewModel.activeModal.value)
+        assertEquals("session-1", viewModel.state.value.activeSession?.sessionId)
+        assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
+
+        viewModel.onChangeBook(newBook, null)
+
+        assertNull(viewModel.activeModal.value)
+        assertEquals(2, newSessionIds.size)
+        assertEquals(1, newSessionIds.distinct().size)
+    }
+
+    @Test
+    fun `reopening Change Book picks a new session ID and a fresh book search`() = runTest {
+        loadClubWithActiveSession()
+        val failure = Result.failure<Session>(RuntimeException("Network error"))
+        val newSessionIds = stubReplaceSession(listOf(failure, failure))
+
+        repeat(2) {
+            viewModel.onOpenModal(ClubDetailsSheet.ChangeBook)
+            assertEquals("", viewModel.state.value.bookSearchQuery)
+            viewModel.onBookSearchQueryChange("dune")
+            viewModel.onChangeBook(newBook, null)
+            viewModel.onDismissModal()
+        }
+
+        assertEquals(2, newSessionIds.distinct().size)
+    }
+
+    @Test
+    fun `onChangeBook as MEMBER is rejected`() = runTest {
+        val effects = collectScreenEffects()
+        loadClubWithActiveSession(role = Role.MEMBER)
+        viewModel.onOpenModal(ClubDetailsSheet.ChangeBook)
+
+        viewModel.onChangeBook(newBook, null)
 
         assertEquals(SnackbarTone.DANGER, effects.lastSnackbar().tone)
     }

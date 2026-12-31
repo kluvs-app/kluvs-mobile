@@ -10,13 +10,13 @@ import kotlinx.datetime.LocalDateTime
 /**
  * UseCase for creating a new reading session for a club.
  *
- * Requires [Role.OWNER] authorization.
+ * Requires [Role.ADMIN] or [Role.OWNER] authorization.
  */
 class CreateSessionUseCase(
     private val sessionRepository: SessionRepository
 ) : BaseAdminUseCase<CreateSessionUseCase.Params, Session>() {
 
-    override val requiredRoles = OWNER_ONLY
+    override val requiredRoles = ADMIN_AND_ABOVE
 
     data class Params(
         val clubId: String,

@@ -7,13 +7,13 @@ import com.ivangarzab.kluvs.model.Role
 /**
  * UseCase for deleting an active reading session.
  *
- * Requires [Role.OWNER] authorization.
+ * Requires [Role.ADMIN] or [Role.OWNER] authorization.
  */
 class DeleteSessionUseCase(
     private val sessionRepository: SessionRepository
 ) : BaseAdminUseCase<DeleteSessionUseCase.Params, String>() {
 
-    override val requiredRoles = OWNER_ONLY
+    override val requiredRoles = ADMIN_AND_ABOVE
 
     data class Params(val sessionId: String)
 
