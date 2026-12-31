@@ -21,7 +21,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * Fields to update on the associated book. The book is shared by every club, so only the bot may send this.
+ * Deprecated: use `POST /book-import` to add the right book, and `book_id` on `POST /session` to use it. Fields to update on the associated book. Only the bot may send this. When the book is shared, or linked to Hardcover or Google Books, the session gets its own new book with the patched fields: other clubs' sessions are unaffected, and progress already logged stays on the original book.
  *
  * @param title 
  * @param author 
@@ -30,6 +30,7 @@ import kotlinx.serialization.encoding.*
  * @param isbn 
  */
 @Serializable
+@Deprecated(message = "This schema is deprecated.")
 
 data class SessionBookPatchInputDto (
 

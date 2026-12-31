@@ -34,6 +34,7 @@ import kotlinx.serialization.encoding.*
 
 data class BookEnrichmentResponseDto (
 
+    @Deprecated(message = "This property is deprecated.")
     @SerialName(value = "volumeInfo") @Required val volumeInfo: BookVolumeInfoDto?,
 
     @SerialName(value = "authorInfo") @Required val authorInfo: AuthorInfoDto?,
