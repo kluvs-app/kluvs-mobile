@@ -18,7 +18,13 @@ class BooksViewModelHelper : BaseViewModelHelper<BooksState, Nothing>() {
     fun onBookClicked(book: Book) = viewModel.onBookClicked(book)
     fun onSearchResultClicked(result: BookSearchResult) = viewModel.onSearchResultClicked(result)
     fun onScreenHidden() = viewModel.onScreenHidden()
-    fun onQueryChange(query: String) = viewModel.onQueryChange(query)
+
+    /** Returns the query as kept, which is cut if it's too long. */
+    fun onQueryChange(query: String): String {
+        viewModel.onQueryChange(query)
+        return viewModel.state.value.query
+    }
+
     fun search(query: String) = viewModel.search(query)
     fun loadMoreSearchResults() = viewModel.loadMoreSearchResults()
     fun onAssignShelf(bookId: String, shelf: ShelfStatus) = viewModel.onAssignShelf(bookId, shelf)

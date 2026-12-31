@@ -325,4 +325,11 @@ class ClubDetailsViewModelHelperTest {
 
         closeable2.close()
     }
+
+    @Test
+    fun `onBookSearchQueryChange returns a long query cut to the limit`() {
+        assertEquals("dune", helper.onBookSearchQueryChange("dune"))
+        assertEquals("a".repeat(200), helper.onBookSearchQueryChange("a".repeat(200)))
+        assertEquals("a".repeat(200), helper.onBookSearchQueryChange("a".repeat(201)))
+    }
 }

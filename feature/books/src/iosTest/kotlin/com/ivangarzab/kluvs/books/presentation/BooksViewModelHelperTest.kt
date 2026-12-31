@@ -184,4 +184,11 @@ class BooksViewModelHelperTest {
         assertEquals("dune", receivedStates.last().query)
         closeable.close()
     }
+
+    @Test
+    fun `onQueryChange returns a long query cut to the limit`() {
+        assertEquals("dune", helper.onQueryChange("dune"))
+        assertEquals("a".repeat(200), helper.onQueryChange("a".repeat(200)))
+        assertEquals("a".repeat(200), helper.onQueryChange("a".repeat(201)))
+    }
 }

@@ -40,9 +40,7 @@ struct BooksView: View {
             }
 
             if isSearchActive {
-                SearchContent(viewModel: viewModel, onBookTap: { book in
-                    viewModel.onBookClicked(book)
-                })
+                SearchContent(viewModel: viewModel)
             } else {
                 ShelfContent(
                     viewModel: viewModel,
@@ -64,7 +62,8 @@ struct BooksView: View {
         .onDisappear { viewModel.onScreenHidden() }
         .onChange(of: viewModel.query) { _, query in
             searchTask?.cancel()
-            guard isSearchActive else { return }
+            // Results already on screen aren't searched again
+            guard isSearchActive, query != viewModel.searchedQuery else { return }
             searchTask = Task {
                 try? await Task.sleep(nanoseconds: searchDebounceNanoseconds)
                 guard !Task.isCancelled else { return }
@@ -160,7 +159,6 @@ private struct ShelfSectionView: View {
 
 private struct SearchContent: View {
     @ObservedObject var viewModel: BooksViewModelWrapper
-    let onBookTap: (Shared.Book) -> Void
 
     private let gridColumns = [GridItem(.adaptive(minimum: 120), spacing: 12)]
 
@@ -172,7 +170,7 @@ private struct SearchContent: View {
                     bodyText: String(localized: "start_typing_hint"),
                     illustration: .bookSearch
                 )
-            } else if viewModel.isSearching && viewModel.searchResults.isEmpty {
+            } else if viewModel.isSearchPending && viewModel.searchResults.isEmpty {
                 LoadingView()
             } else if let error = viewModel.searchError {
                 ErrorView(error: error, onRetry: { viewModel.search(viewModel.query) })
@@ -185,17 +183,17 @@ private struct SearchContent: View {
             } else {
                 ScrollView {
                     LazyVGrid(columns: gridColumns, spacing: 12) {
-                        ForEach(viewModel.searchResults, id: \.id) { book in
+                        ForEach(viewModel.searchResults, id: \.key) { result in
                             BookCard(
-                                title: book.title,
-                                author: book.author,
-                                year: book.year,
-                                imageUrl: book.imageUrl,
-                                isImporting: viewModel.importingBookId == book.id,
-                                onTap: { onBookTap(book) }
+                                title: result.title,
+                                author: result.author,
+                                year: result.releaseYear,
+                                imageUrl: result.coverUrl,
+                                isImporting: viewModel.importingBookKey == result.key,
+                                onTap: { viewModel.onSearchResultClicked(result) }
                             )
                             .onAppear {
-                                if book.id == viewModel.searchResults.last?.id {
+                                if result.key == viewModel.searchResults.last?.key {
                                     viewModel.loadMoreSearchResults()
                                 }
                             }
@@ -211,6 +209,8 @@ private struct SearchContent: View {
                 // The only other way to dismiss the keyboard is the search bar's back arrow,
                 // which also exits search — this lets scrolling the results dismiss it instead.
                 .scrollDismissesKeyboard(.immediately)
+                // A new search starts from the top
+                .id(viewModel.searchedQuery)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

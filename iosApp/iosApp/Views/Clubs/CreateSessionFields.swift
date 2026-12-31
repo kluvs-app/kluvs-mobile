@@ -6,21 +6,21 @@ import DesignSystem
 /// not as its own `View` wrapping a `.sheet`.
 ///
 /// Book selection is a real search-and-select field (`BookSearchField`) backed by
-/// `ClubDetailsViewModelWrapper`'s book-search state — selecting a result registers it
-/// server-side to obtain a real `bookId`, matching web's `NewSessionModal`/`BookSearchInput`.
+/// `ClubDetailsViewModelWrapper`'s book-search state — selecting a result that isn't in
+/// Kluvs yet imports it to get a real `bookId`, matching web's `NewSessionModal`/`BookSearchInput`.
 ///
 /// Due date is day-only — no time-of-day picker. Web's "all members reading" participation
 /// toggle isn't wired up here either: no `allReading` param exists on the shared
 /// `onCreateSession` call today.
 struct CreateSessionFields: View {
     @Binding var bookSearchQuery: String
-    let bookSearchResults: [Shared.Book]
+    let bookSearchResults: [Shared.BookSearchResult]
     let selectedBook: Shared.Book?
-    let isSearchingBooks: Bool
-    let isRegisteringBook: Bool
+    let isBookSearchPending: Bool
+    let importingBookKey: String?
     let bookSearchError: String?
     let onSearchBooks: (String) -> Void
-    let onSelectBook: (Shared.Book) -> Void
+    let onSelectBook: (Shared.BookSearchResult) -> Void
     let onClearBook: () -> Void
     @Binding var hasDueDate: Bool
     @Binding var dueDate: Date
@@ -31,8 +31,8 @@ struct CreateSessionFields: View {
                 query: $bookSearchQuery,
                 results: bookSearchResults,
                 selectedBook: selectedBook,
-                isSearching: isSearchingBooks,
-                isRegistering: isRegisteringBook,
+                isSearching: isBookSearchPending,
+                importingBookKey: importingBookKey,
                 error: bookSearchError,
                 onSearch: onSearchBooks,
                 onSelect: onSelectBook,

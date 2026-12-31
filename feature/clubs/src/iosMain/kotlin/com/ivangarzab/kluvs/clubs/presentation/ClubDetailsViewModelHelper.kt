@@ -37,7 +37,13 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
     fun onShareInviteLink(inviteUrl: String) = viewModel.onShareInviteLink(inviteUrl)
 
     // Session tab — book search
-    fun onBookSearchQueryChange(query: String) = viewModel.onBookSearchQueryChange(query)
+
+    /** Returns the query as kept, which is cut if it's too long. */
+    fun onBookSearchQueryChange(query: String): String {
+        viewModel.onBookSearchQueryChange(query)
+        return viewModel.state.value.bookSearchQuery
+    }
+
     fun onSearchBooks(query: String) = viewModel.onSearchBooks(query)
     fun onSelectBook(result: BookSearchResult) = viewModel.onSelectBook(result)
     fun onClearSelectedBook() = viewModel.onClearSelectedBook()

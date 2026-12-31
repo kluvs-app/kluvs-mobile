@@ -24,11 +24,13 @@ class ClubDetailsViewModelWrapper: ObservableObject {
 
     // Book search — Create Session's book-selection field
     @Published var bookSearchQuery: String = ""
-    @Published var bookSearchResults: [Shared.Book] = []
-    @Published var isSearchingBooks: Bool = false
+    @Published var bookSearchResults: [Shared.BookSearchResult] = []
+    /// Whether the query has no answer yet: it's being searched for, or about to be.
+    @Published var isBookSearchPending: Bool = false
     @Published var bookSearchError: String? = nil
     @Published var selectedBook: Shared.Book? = nil
-    @Published var isRegisteringBook: Bool = false
+    /// Key of the search result being added to Kluvs, to select it afterwards.
+    @Published var importingBookKey: String? = nil
 
     // The open sheet or dialog — owned by the shared ViewModel, see BaseViewModel.activeModal
     @Published var activeModal: Shared.ClubDetailsModal? = nil
@@ -59,10 +61,10 @@ class ClubDetailsViewModelWrapper: ObservableObject {
                 self.sessionDueDateIso = self.helper.localDateTimeToIso(dateTime: state.activeSession?.dueDate)
                 self.bookSearchQuery = state.bookSearchQuery
                 self.bookSearchResults = state.bookSearchResults
-                self.isSearchingBooks = state.isSearchingBooks
+                self.isBookSearchPending = state.isBookSearchPending
                 self.bookSearchError = state.bookSearchError?.resolve()
                 self.selectedBook = state.selectedBook
-                self.isRegisteringBook = state.isRegisteringBook
+                self.importingBookKey = state.importingBookKey
             }
         }
         cancellables.append(stateCancellable)
@@ -88,9 +90,15 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     func onShareInviteLink(_ inviteUrl: String) { helper.onShareInviteLink(inviteUrl: inviteUrl) }
 
     // Session tab — book search
-    func onBookSearchQueryChange(_ query: String) { helper.onBookSearchQueryChange(query: query) }
+    func onBookSearchQueryChange(_ newQuery: String) {
+        let kept = helper.onBookSearchQueryChange(query: newQuery)
+        guard kept != newQuery else { return }
+        // The field only drops the text past the limit if it sees the query change
+        bookSearchQuery = newQuery
+        Task { bookSearchQuery = kept }
+    }
     func onSearchBooks(_ query: String) { helper.onSearchBooks(query: query) }
-    func onSelectBook(_ book: Shared.Book) { helper.onSelectBook(book: book) }
+    func onSelectBook(_ result: Shared.BookSearchResult) { helper.onSelectBook(result: result) }
     func onClearSelectedBook() { helper.onClearSelectedBook() }
     func onResetBookSearch() { helper.onResetBookSearch() }
 
