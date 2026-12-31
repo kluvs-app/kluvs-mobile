@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.12.0",
+    "version": "1.13.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -1123,7 +1123,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Filter to editions in a specific language"
+            "description": "Only editions in this language, as a code in the same format as `BookEdition.language`, e.g. `en`"
           },
           {
             "name": "limit",
@@ -3279,6 +3279,10 @@
           "title": {
             "type": "string"
           },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
           "author": {
             "type": "string"
           },
@@ -3317,7 +3321,8 @@
           },
           "description": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Plain text, without HTML or Markdown"
           },
           "default_edition_id": {
             "type": "integer",
@@ -3634,7 +3639,8 @@
           },
           "language": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Language code, e.g. `en`: ISO 639-1, or ISO 639-2 when the language has no two-letter code"
           },
           "cover_url": {
             "type": "string",
@@ -3756,6 +3762,7 @@
         "required": [
           "book_id",
           "hardcover_book_id",
+          "google_volume_id",
           "title",
           "release_year",
           "cover_url"
@@ -3769,7 +3776,12 @@
           "hardcover_book_id": {
             "type": "integer",
             "nullable": true,
-            "description": "Hardcover book ID"
+            "description": "Hardcover book ID, to send to `POST /book-import`"
+          },
+          "google_volume_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Google Books volume ID. Set when the book comes from Google Books, to send to `POST /book-import`."
           },
           "title": {
             "type": "string"
@@ -3789,6 +3801,7 @@
         "type": "object",
         "required": [
           "name",
+          "description",
           "bio",
           "bio_source",
           "image_url",
@@ -3800,6 +3813,11 @@
         "properties": {
           "name": {
             "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Short description, e.g. \"American novelist\""
           },
           "bio": {
             "type": "string",
@@ -3834,7 +3852,7 @@
           "top_books": {
             "type": "array",
             "maxItems": 10,
-            "description": "The author's top books, at most 10. Empty when Hardcover is unavailable.",
+            "description": "The author's top books, at most 10, without the requested book. They come from Google Books when the author is not known on Hardcover or Hardcover is unavailable. Empty when neither has any.",
             "items": {
               "$ref": "#/components/schemas/AuthorTopBook"
             }
@@ -3847,6 +3865,8 @@
         "required": [
           "book",
           "authors",
+          "genres",
+          "default_edition",
           "default_editions",
           "editions_count",
           "hardcover_url"
@@ -3860,6 +3880,23 @@
             "items": {
               "$ref": "#/components/schemas/AuthorDetail"
             }
+          },
+          "genres": {
+            "type": "array",
+            "description": "The book's genres, most relevant first; empty when it has none. They come from Hardcover when `hardcover_url` is set, and wherever they are shown Hardcover must then be credited with a link to it. Otherwise they come from Google Books.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_edition": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookEdition"
+              }
+            ],
+            "nullable": true,
+            "description": "The edition with ID `book.default_edition_id`, whatever its format; null when the book has none. A book that is only on Google Books has its publisher, ISBN and language here, since its format is often `unknown` and `default_editions` is then empty."
           },
           "default_editions": {
             "type": "object",

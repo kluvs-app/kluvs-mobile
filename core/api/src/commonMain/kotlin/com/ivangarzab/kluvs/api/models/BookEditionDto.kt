@@ -37,7 +37,7 @@ import kotlinx.serialization.encoding.*
  * @param asin Amazon product ID
  * @param publisher 
  * @param releaseDate 
- * @param language 
+ * @param language Language code, e.g. `en`: ISO 639-1, or ISO 639-2 when the language has no two-letter code
  * @param coverUrl Cover image URL
  */
 @Serializable
@@ -79,6 +79,7 @@ data class BookEditionDto (
 
     @SerialName(value = "release_date") @Required val releaseDate: kotlin.String?,
 
+    /* Language code, e.g. `en`: ISO 639-1, or ISO 639-2 when the language has no two-letter code */
     @SerialName(value = "language") @Required val language: kotlin.String?,
 
     /* Cover image URL */
