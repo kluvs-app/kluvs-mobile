@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.13.0",
+    "version": "1.15.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -107,6 +107,17 @@
           },
           "404": {
             "description": "Server not found (if server_id provided), or owner member not found (bot caller)"
+          },
+          "429": {
+            "description": "Too many Discord lookups from this user; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "operationId": "createClub"
@@ -146,6 +157,17 @@
           },
           "404": {
             "description": "Club not found"
+          },
+          "429": {
+            "description": "Too many Discord lookups from this user; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "operationId": "updateClub"
@@ -857,6 +879,17 @@
           "404": {
             "description": "Book not found (local ID lookup)"
           },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal error or missing API key"
           }
@@ -893,6 +926,17 @@
           },
           "400": {
             "description": "Missing required fields, or Google Books has no volume with `external_google_id`"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "500": {
             "description": "Database error, or Google Books could not be reached"
@@ -969,6 +1013,17 @@
           "401": {
             "description": "No valid auth token"
           },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error"
           }
@@ -1022,6 +1077,17 @@
           },
           "404": {
             "description": "The source has no book with that ID"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "500": {
             "description": "Internal server error"
@@ -1165,6 +1231,17 @@
           "404": {
             "description": "Book not found"
           },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal server error"
           },
@@ -1227,6 +1304,17 @@
           },
           "404": {
             "description": "Book not found, or the edition does not belong to that book on Hardcover"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           },
           "500": {
             "description": "Internal server error"
@@ -2705,6 +2793,17 @@
           "403": {
             "description": "Bot callers not permitted, or the authenticated user does not own the requested member_id."
           },
+          "429": {
+            "description": "Too many Discord lookups from this user; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Missing DISCORD_BOT_TOKEN env var, or Discord API error."
           }
@@ -2762,6 +2861,17 @@
           },
           "405": {
             "description": "Method not allowed."
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "operationId": "getBookEnrichment"
