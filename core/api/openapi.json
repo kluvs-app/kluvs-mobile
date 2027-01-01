@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.15.0",
+    "version": "1.16.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -1381,6 +1381,9 @@
           },
           "403": {
             "description": "Bad signature"
+          },
+          "404": {
+            "description": "The image is no longer available. Clients show their placeholder, as for any image that doesn't load"
           },
           "502": {
             "description": "The source image could not be fetched"
