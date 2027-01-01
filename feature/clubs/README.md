@@ -18,7 +18,7 @@ owner/admin operations (create/edit/delete club, sessions, discussions, invite l
   - `GetClubDetailsUseCase`: one club fetch for the whole club screen (club, members sorted by role, active session timeline)
   - `GetMemberClubsUseCase`
   - `GetClubMembersUseCase`: members sorted by role (owners, then admins, then members), for the discussion screen
-  - `CreateClubUseCase`, `CreateSessionUseCase`, `FinishSessionUseCase`, `UpdateJoinPolicyUseCase`
+  - `CreateClubUseCase`, `CreateSessionUseCase`, `ReplaceSessionUseCase` (Change Book), `FinishSessionUseCase`, `UpdateJoinPolicyUseCase`
   - `SetAttendanceUseCase`, `SaveDiscussionNoteUseCase`, `UpdateMemberRoleUseCase`
 - **`BaseAdminUseCase`**: role-gated base class; fails with `AppError.Forbidden` when the
   caller's `Role` isn't allowed.

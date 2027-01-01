@@ -3,7 +3,8 @@ import Shared
 import DesignSystem
 
 /// Create Session sheet body — presented via `.kluvsBottomSheet` at the call site (`ClubsView`),
-/// not as its own `View` wrapping a `.sheet`.
+/// not as its own `View` wrapping a `.sheet`. The Change Book sheet shows the same fields under
+/// its warning.
 ///
 /// Book selection is a real search-and-select field (`BookSearchField`) backed by
 /// `ClubDetailsViewModelWrapper`'s book-search state — selecting a result that isn't in

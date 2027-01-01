@@ -151,6 +151,8 @@ struct ClubDetailView: View {
     @State private var createSessionDueDate = Date()
     @State private var editSessionHasDueDate = false
     @State private var editSessionDueDate = Date()
+    @State private var changeBookHasDueDate = false
+    @State private var changeBookDueDate = Date()
     @State private var progressType: Shared.ProgressType = .page
     @State private var progressCurrentPageText = ""
     @State private var progressPercentText = ""
@@ -174,6 +176,12 @@ struct ClubDetailView: View {
         createSessionHasDueDate = false
         createSessionDueDate = Date()
         viewModel.onOpenModal(ClubDetailsSheet.CreateSession.shared)
+    }
+
+    private func openChangeBook() {
+        changeBookHasDueDate = false
+        changeBookDueDate = Date()
+        viewModel.onOpenModal(ClubDetailsSheet.ChangeBook.shared)
     }
 
     private func openProgressSheet() {
@@ -415,7 +423,8 @@ struct ClubDetailView: View {
         .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.EditSession.shared), header: String(localized: "session_edit")) {
             EditSessionFields(
                 hasDueDate: $editSessionHasDueDate,
-                dueDate: $editSessionDueDate
+                dueDate: $editSessionDueDate,
+                onChangeBook: { openChangeBook() }
             )
         } footer: {
             let hasChanges = editSessionHasDueDate != (viewModel.sessionDueDateIso != nil) ||
@@ -424,10 +433,46 @@ struct ClubDetailView: View {
                 actionLabel: String(localized: "button_save"),
                 onAction: {
                     let resolvedDueDateIso = editSessionHasDueDate ? editSessionDueDate.toIsoString() : nil
-                    viewModel.onUpdateSession(book: nil, dueDateIso: resolvedDueDateIso)
+                    viewModel.onUpdateSession(dueDateIso: resolvedDueDateIso)
                 },
                 onCancel: { viewModel.onDismissModal() },
                 actionEnabled: hasChanges
+            )
+        }
+        // Change book: replaces the session, so the sheet says what's lost first
+        .kluvsBottomSheet(isPresented: viewModel.isShowing(ClubDetailsSheet.ChangeBook.shared), header: String(localized: "session_change_book")) {
+            VStack(alignment: .leading, spacing: 20) {
+                Text(String.localized("change_book_message_x", viewModel.activeSession?.book.title ?? ""))
+                    .kluvsStyle(KluvsTheme.typography.body.medium)
+                    .foregroundColor(KluvsTheme.colors.content)
+                    .fixedSize(horizontal: false, vertical: true)
+                CreateSessionFields(
+                    bookSearchQuery: Binding(
+                        get: { viewModel.bookSearchQuery },
+                        set: { viewModel.onBookSearchQueryChange($0) }
+                    ),
+                    bookSearchResults: viewModel.bookSearchResults,
+                    selectedBook: viewModel.selectedBook,
+                    isBookSearchPending: viewModel.isBookSearchPending,
+                    importingBookKey: viewModel.importingBookKey,
+                    bookSearchError: viewModel.bookSearchError,
+                    onSearchBooks: { viewModel.onSearchBooks($0) },
+                    onSelectBook: { viewModel.onSelectBook($0) },
+                    onClearBook: { viewModel.onClearSelectedBook() },
+                    hasDueDate: $changeBookHasDueDate,
+                    dueDate: $changeBookDueDate
+                )
+            }
+        } footer: {
+            BottomSheetFooter(
+                actionLabel: String(localized: "change_book_confirm"),
+                onAction: {
+                    guard let book = viewModel.selectedBook else { return }
+                    let resolvedDueDateIso = changeBookHasDueDate ? changeBookDueDate.toIsoString() : nil
+                    viewModel.onChangeBook(book: book, dueDateIso: resolvedDueDateIso)
+                },
+                onCancel: { viewModel.onDismissModal() },
+                actionEnabled: viewModel.selectedBook != nil
             )
         }
         // Update reading progress

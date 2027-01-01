@@ -769,6 +769,28 @@
         }
       }
     },
+    "change_book_confirm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart with New Book"
+          }
+        }
+      }
+    },
+    "change_book_message_x" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This permanently removes the current session for \"%@\" and its discussions. Members who are reading will carry over to the new session."
+          }
+        }
+      }
+    },
     "change_password" : {
       "extractionState" : "manual",
       "localizations" : {

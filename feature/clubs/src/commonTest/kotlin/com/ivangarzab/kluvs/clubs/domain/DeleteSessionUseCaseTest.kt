@@ -28,11 +28,12 @@ class DeleteSessionUseCaseTest {
     }
 
     @Test
-    fun `invoke fails with Forbidden when user is ADMIN`() = runTest {
+    fun `invoke succeeds when user is ADMIN`() = runTest {
+        everySuspend { sessionRepository.deleteSession(sessionId = "session-1") } returns Result.success("deleted")
+
         val result = useCase(params, Role.ADMIN)
 
-        assertTrue(result.isFailure)
-        assertIs<AppError.Forbidden>(result.exceptionOrNull())
+        assertTrue(result.isSuccess)
     }
 
     @Test

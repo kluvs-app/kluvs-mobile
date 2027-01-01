@@ -16,6 +16,7 @@ import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.ReplaceSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
@@ -111,6 +112,7 @@ class ClubDetailsViewModelHelperTest {
             rotateInviteLinkUseCase = RotateInviteLinkUseCase(clubRepository),
             deleteClubUseCase = DeleteClubUseCase(clubRepository),
             createSessionUseCase = CreateSessionUseCase(sessionRepository),
+            replaceSessionUseCase = ReplaceSessionUseCase(sessionRepository),
             updateSessionUseCase = UpdateSessionUseCase(sessionRepository),
             deleteSessionUseCase = DeleteSessionUseCase(sessionRepository),
             getSessionProgressUseCase = GetSessionProgressUseCase(progressRepository),

@@ -52,8 +52,10 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
     // Session tab — dates passed as ISO strings to avoid LocalDateTime in Swift
     fun onCreateSession(book: Book, dueDateIso: String?) =
         viewModel.onCreateSession(book, dueDateIso?.toLocalDateTime())
-    fun onUpdateSession(book: Book?, dueDateIso: String?) =
-        viewModel.onUpdateSession(book, dueDateIso?.toLocalDateTime())
+    fun onChangeBook(book: Book, dueDateIso: String?) =
+        viewModel.onChangeBook(book, dueDateIso?.toLocalDateTime())
+    fun onUpdateSession(dueDateIso: String?) =
+        viewModel.onUpdateSession(dueDateIso?.toLocalDateTime())
     fun onDeleteSession() = viewModel.onDeleteSession()
     fun onEndSession() = viewModel.onEndSession()
     fun onToggleParticipation(memberId: String, isReading: Boolean) =

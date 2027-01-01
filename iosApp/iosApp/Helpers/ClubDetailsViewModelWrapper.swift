@@ -106,8 +106,11 @@ class ClubDetailsViewModelWrapper: ObservableObject {
     func onCreateSession(book: Shared.Book, dueDateIso: String?) {
         helper.onCreateSession(book: book, dueDateIso: dueDateIso)
     }
-    func onUpdateSession(book: Shared.Book?, dueDateIso: String?) {
-        helper.onUpdateSession(book: book, dueDateIso: dueDateIso)
+    func onChangeBook(book: Shared.Book, dueDateIso: String?) {
+        helper.onChangeBook(book: book, dueDateIso: dueDateIso)
+    }
+    func onUpdateSession(dueDateIso: String?) {
+        helper.onUpdateSession(dueDateIso: dueDateIso)
     }
     func onDeleteSession() { helper.onDeleteSession() }
     func onEndSession() { helper.onEndSession() }

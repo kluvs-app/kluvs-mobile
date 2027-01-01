@@ -15,6 +15,7 @@ import com.ivangarzab.kluvs.R
 import com.ivangarzab.kluvs.designsystem.components.fields.PickerField
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheet
 import com.ivangarzab.kluvs.designsystem.components.modals.BottomSheetFooter
+import com.ivangarzab.kluvs.designsystem.components.modals.DangerZoneBox
 import com.ivangarzab.kluvs.designsystem.components.pickers.KluvsDatePicker
 import com.ivangarzab.kluvs.designsystem.theme.KluvsTheme
 import com.ivangarzab.kluvs.ui.components.toDateText
@@ -23,10 +24,8 @@ import kotlinx.datetime.LocalDateTime
 /**
  * Bottom sheet for editing an existing reading session.
  *
- * Only the due date is editable here — the session's book is intentionally not, matching
- * web's `EditSessionModal`: changing a book is treated as ending the current session and
- * starting a new one (a separate "Change Book" flow), not an edit. That flow is out of scope
- * here; this sheet simply doesn't offer a book field.
+ * Only the due date is editable here. Changing the book ends the current session and starts a
+ * new one, so it's a danger-zone action that opens [ChangeBookBottomSheet], as on web.
  *
  * Due date is day-only — no time-of-day picker. A picked date is modeled as a deadline of
  * end-of-that-day (23:59) when built into a [LocalDateTime] for the shared session model.
@@ -38,6 +37,7 @@ import kotlinx.datetime.LocalDateTime
 fun EditSessionBottomSheet(
     initialDueDate: LocalDateTime? = null,
     onSave: (dueDate: LocalDateTime?) -> Unit,
+    onChangeBook: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val initialDueDateMillis = remember { initialDueDate?.let { localDateTimeToDateMillis(it) } }
@@ -63,8 +63,9 @@ fun EditSessionBottomSheet(
             )
         },
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             PickerField(label = stringResource(R.string.session_due_date_optional), value = dateDisplayText, onClick = { showDatePicker = true })
+            DangerZoneBox(actionLabel = stringResource(R.string.session_change_book), onActionClick = onChangeBook)
         }
     }
 
@@ -85,6 +86,7 @@ fun EditSessionBottomSheet(
 fun Preview_EditSessionBottomSheet() = KluvsTheme {
     EditSessionBottomSheet(
         onSave = { _ -> },
+        onChangeBook = {},
         onDismiss = {}
     )
 }

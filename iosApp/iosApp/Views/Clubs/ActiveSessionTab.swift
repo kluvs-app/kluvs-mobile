@@ -11,7 +11,6 @@ struct ActiveSessionTab: View {
     var onDeleteDiscussion: (String) -> Void = { _ in }
     var onOpenDiscussion: (String) -> Void = { _ in }
 
-    private var isOwner: Bool { userRole == .owner }
     private var isAdminOrAbove: Bool { userRole == .owner || userRole == .admin }
 
     var body: some View {
@@ -63,7 +62,7 @@ struct ActiveSessionTab: View {
             } else {
                 EmptyState(
                     heading: String(localized: "discussions_no_session_heading"),
-                    body: String(localized: isOwner ? "discussions_no_session_body_owner" : "discussions_no_session_body"),
+                    body: String(localized: isAdminOrAbove ? "discussions_no_session_body_owner" : "discussions_no_session_body"),
                     illustration: .emptyDiscussions
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
