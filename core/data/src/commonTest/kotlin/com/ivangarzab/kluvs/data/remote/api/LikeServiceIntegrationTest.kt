@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * The like endpoint is member-scoped (user JWT only), so all calls run as the
  * seeded auth user Ivan Garza (member 1).
  *
- * Ivan's seeded likes (/kluvs-backend/supabase/seed.sql): books 1, 4, 7.
+ * Ivan's seeded likes (/kluvs-backend/supabase/seed.sql): books 4, 7, 8.
  *
  * Mutating tests restore Ivan's seeded like state before finishing.
  */
@@ -23,8 +23,8 @@ class LikeServiceIntegrationTest {
 
     @Test
     fun testGetLikeStatusForLikedBook() = runTest {
-        // Given: book 1 (The Republic) is seeded as liked
-        val response = likeService().getStatus(1)
+        // Given: book 8 (Diarios de Motocicleta) is seeded as liked
+        val response = likeService().getStatus(8)
 
         // Then: status is liked
         assertTrue(response.success == true)

@@ -17,9 +17,9 @@ import kotlin.test.assertTrue
  * seeded auth user Ivan Garza (member 1).
  *
  * Ivan's seeded shelves (/kluvs-backend/supabase/seed.sql):
- * - currently_reading (session): books 1 (The Republic), 4 (1984)
+ * - currently_reading (session): books 4 (1984), 8 (Diarios de Motocicleta)
  * - read: book 3 (Capital, session), book 9 (Meditations, manual)
- * - want_to_read (manual): books 5, 7, 8
+ * - want_to_read (manual): books 5, 7
  * - not_finished (manual): books 2, 6
  *
  * Mutating tests restore Ivan's seeded shelf state before finishing.
@@ -34,16 +34,16 @@ class ShelfServiceIntegrationTest {
         // When: fetching all shelf entries for Ivan
         val response = shelfService().getAll()
 
-        // Then: all 9 seeded books are shelved
+        // Then: all 8 seeded books are shelved
         assertTrue(response.success == true)
         val shelves = response.shelves ?: emptyList()
-        assertTrue(shelves.size >= 9, "Ivan should have at least 9 shelved books")
+        assertTrue(shelves.size >= 8, "Ivan should have at least 8 shelved books")
 
-        // Session-sourced currently_reading entry (The Republic, active session)
-        val republic = shelves.find { it.book?.id == 1 }
-        assertNotNull(republic, "The Republic should be shelved")
-        assertEquals(ShelfStatusDto.currently_reading, republic.shelf)
-        assertEquals(ShelfEntryDto.Source.session, republic.source)
+        // Session-sourced currently_reading entry (Diarios de Motocicleta, active session)
+        val diarios = shelves.find { it.book?.id == 8 }
+        assertNotNull(diarios, "Diarios de Motocicleta should be shelved")
+        assertEquals(ShelfStatusDto.currently_reading, diarios.shelf)
+        assertEquals(ShelfEntryDto.Source.session, diarios.source)
 
         // Manually-shelved read entry (Meditations)
         val meditations = shelves.find { it.book?.id == 9 }
