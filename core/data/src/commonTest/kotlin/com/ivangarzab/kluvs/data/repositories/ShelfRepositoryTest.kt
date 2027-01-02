@@ -8,6 +8,7 @@ import com.ivangarzab.kluvs.model.Book
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.model.ShelfStatus
 import dev.mokkery.answering.returns
+import dev.mokkery.answering.throws
 import dev.mokkery.everySuspend
 import dev.mokkery.matcher.any
 import dev.mokkery.mock
@@ -43,8 +44,9 @@ class ShelfRepositoryTest {
         everySuspend { localDataSource.getShelf() } returns emptyList()
         everySuspend { localDataSource.getShelfEntry(any()) } returns null
         everySuspend { localDataSource.getLastFetchedAt(any()) } returns null
-        everySuspend { localDataSource.insertShelfEntries(any()) } returns Unit
+        everySuspend { localDataSource.replaceShelf(any()) } returns Unit
         everySuspend { localDataSource.deleteShelfEntry(any()) } returns Unit
+        everySuspend { localDataSource.assignShelf(any(), any()) } returns Unit
     }
 
     @Test
@@ -57,7 +59,7 @@ class ShelfRepositoryTest {
         assertTrue(result.isSuccess)
         assertEquals(expected, result.getOrNull())
         verifySuspend { remoteDataSource.getShelf() }
-        verifySuspend { localDataSource.insertShelfEntries(expected) }
+        verifySuspend { localDataSource.replaceShelf(expected) }
     }
 
     @Test
@@ -106,7 +108,7 @@ class ShelfRepositoryTest {
     }
 
     @Test
-    fun `assignShelf success delegates to remote and invalidates cache`() = runTest {
+    fun `assignShelf success delegates to remote and writes the new shelf to the cache`() = runTest {
         val expected = ShelfStatus.CURRENTLY_READING
         everySuspend { remoteDataSource.assignShelf(any()) } returns Result.success(expected)
 
@@ -122,7 +124,7 @@ class ShelfRepositoryTest {
                 )
             )
         }
-        verifySuspend { localDataSource.deleteShelfEntry("5") }
+        verifySuspend { localDataSource.assignShelf("5", ShelfStatus.CURRENTLY_READING) }
     }
 
     @Test
@@ -177,5 +179,13 @@ class ShelfRepositoryTest {
         everySuspend { localDataSource.getShelfEntry("5") } returns testShelfEntry
 
         assertEquals(testShelfEntry.shelf, repository.getShelfStatus("5").getOrNull())
+    }
+
+    @Test
+    fun `assignShelf succeeds even when the cache write fails`() = runTest {
+        everySuspend { remoteDataSource.assignShelf(any()) } returns Result.success(ShelfStatus.READ)
+        everySuspend { localDataSource.assignShelf(any(), any()) } throws RuntimeException("disk full")
+
+        assertEquals(ShelfStatus.READ, repository.assignShelf("5", ShelfStatus.READ).getOrNull())
     }
 }

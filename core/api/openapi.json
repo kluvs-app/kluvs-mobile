@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Kluvs API",
-    "version": "1.10.0",
+    "version": "1.16.0",
     "description": "Supabase Edge Functions API for managing book clubs."
   },
   "servers": [
@@ -107,6 +107,17 @@
           },
           "404": {
             "description": "Server not found (if server_id provided), or owner member not found (bot caller)"
+          },
+          "429": {
+            "description": "Too many Discord lookups from this user; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "operationId": "createClub"
@@ -146,6 +157,17 @@
           },
           "404": {
             "description": "Club not found"
+          },
+          "429": {
+            "description": "Too many Discord lookups from this user; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "operationId": "updateClub"
@@ -596,7 +618,7 @@
     "/session": {
       "post": {
         "summary": "Create Session",
-        "description": "Create a new reading session for a club. Prefer `book_id` (a registered book's local DB ID). The inline `book` object is supported as a deprecated fallback.",
+        "description": "Create a new reading session for a club. Prefer `book_id` (a registered book's local DB ID). The inline `book` object is supported as a deprecated fallback. A user caller must be an owner or admin of the club.\n\nWith `replaces_session_id`, the new session takes the place of the club's active one (changing the book): the old session and its discussions are deleted, and the members who were reading it are marked as reading the new one. Either all of it happens or nothing changes.",
         "tags": [
           "Session"
         ],
@@ -622,10 +644,16 @@
             }
           },
           "400": {
-            "description": "Missing required fields (club_id, or neither book_id nor book)"
+            "description": "Missing required fields (club_id, or neither book_id nor book). With `replaces_session_id`: `id` or `book_id` is missing, `book` or `discussions` was sent, or the session to replace is finished or belongs to another club"
+          },
+          "403": {
+            "description": "A user caller is not an owner or admin of the club"
           },
           "404": {
-            "description": "Club not found, or book_id not found"
+            "description": "Club not found, book_id not found, or the session to replace not found"
+          },
+          "409": {
+            "description": "With `replaces_session_id`: `id` is already used by a different session"
           }
         },
         "operationId": "createSession"
@@ -692,7 +720,7 @@
       },
       "put": {
         "summary": "Update Session",
-        "description": "Update session details. A user caller must be an owner or admin of the club; a plain member may only send `session_members` for themselves. Editing the book is bot only, because books are shared by every club.",
+        "description": "Update session details. A user caller must be an owner or admin of the club; a plain member may only send `session_members` for themselves. Editing the book (`book`, deprecated) is bot only. When the book is shared, or linked to Hardcover or Google Books, the session gets its own new book with the patched fields: other clubs' sessions are unaffected, and progress already logged stays on the original book.",
         "tags": [
           "Session"
         ],
@@ -741,7 +769,7 @@
       },
       "delete": {
         "summary": "Delete Session",
-        "description": "Delete a session and its discussions. The associated book is kept in the library.",
+        "description": "Delete a session and its discussions. The associated book is kept in the library. If the session was active, the \"currently_reading\" shelf entry it added for each reading member is removed, unless they are reading the same book in another active session.",
         "tags": [
           "Session"
         ],
@@ -776,7 +804,7 @@
     "/book": {
       "get": {
         "summary": "Search or retrieve books",
-        "description": "Three modes:\n- `?q=...` — Search Google Books API by query string\n- `?isbn=...` — Look up a book by ISBN via Google Books API\n- `?id=...` — Get a locally registered book by its DB ID\n",
+        "description": "Three modes:\n- `?q=...` — Deprecated: use `GET /book-search`. Search Google Books API by query string\n- `?isbn=...` — Deprecated: use `GET /book-search`. Look up a book by ISBN via Google Books API\n- `?id=...` — Get a locally registered book by its DB ID\n",
         "tags": [
           "Book"
         ],
@@ -787,7 +815,8 @@
             "schema": {
               "type": "string"
             },
-            "description": "Search query (min 2 chars)"
+            "deprecated": true,
+            "description": "Deprecated: use `GET /book-search`. Search query (min 2 chars)"
           },
           {
             "name": "isbn",
@@ -795,7 +824,8 @@
             "schema": {
               "type": "string"
             },
-            "description": "ISBN to look up"
+            "deprecated": true,
+            "description": "Deprecated: use `GET /book-search`. ISBN to look up"
           },
           {
             "name": "id",
@@ -849,6 +879,17 @@
           "404": {
             "description": "Book not found (local ID lookup)"
           },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Internal error or missing API key"
           }
@@ -857,7 +898,8 @@
       },
       "post": {
         "summary": "Register a book",
-        "description": "Register a book in the local database (typically after the client selects it from\na Google Books search). If `external_google_id` is provided and already exists,\nreturns the existing record with `created: false` (idempotent).\nFor a new `external_google_id`, the server fetches the book's details from Google Books\nand ignores the other fields in the request.\n",
+        "deprecated": true,
+        "description": "Deprecated: use `POST /book-import`.\n\nRegister a book in the local database (typically after the client selects it from\na Google Books search). If `external_google_id` is provided and already exists,\nreturns the existing record with `created: false` (idempotent).\nFor a new `external_google_id`, the server fetches the book's details from Google Books\nand ignores the other fields in the request.\n",
         "tags": [
           "Book"
         ],
@@ -885,11 +927,584 @@
           "400": {
             "description": "Missing required fields, or Google Books has no volume with `external_google_id`"
           },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Database error, or Google Books could not be reached"
           }
         },
         "operationId": "registerBook"
+      }
+    },
+    "/book-search": {
+      "get": {
+        "summary": "Search for books",
+        "description": "Searches for works on Hardcover (default) or Google Books. When Hardcover is unavailable, results come from Google Books in the same shape, with `source: google`. Nothing is saved; add a result to the library with `POST /book-import`. Any authenticated caller (bot or user).",
+        "tags": [
+          "Book"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Search query, 1–200 characters after trimming"
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hardcover",
+                "google"
+              ],
+              "default": "hardcover"
+            },
+            "description": "Where to search (default hardcover)"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "minimum": 1,
+              "maximum": 25
+            },
+            "description": "Max results per page (default 10, max 25)"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque cursor from a previous response's `next_cursor`. Omit for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookSearchPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid q (empty, or longer than 200 characters after trimming), source, limit or cursor"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "operationId": "searchBooks"
+      }
+    },
+    "/book-import": {
+      "post": {
+        "summary": "Add a book to the library",
+        "description": "Saves a work from Hardcover or Google Books, with its default editions only (default cover, physical, audio and ebook). Idempotent: a work that is already in the library is returned as is. All or nothing: a 503 means nothing changed. Any authenticated caller (bot or user).",
+        "tags": [
+          "Book"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookImportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The work was already in the library",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDetail"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Work created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Both or neither of hardcover_book_id and google_volume_id were sent, or the ID is invalid"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "404": {
+            "description": "The source has no book with that ID"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "The source is unavailable; nothing changed",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "importBook"
+      }
+    },
+    "/book-detail": {
+      "get": {
+        "summary": "Get a book with its authors and default editions",
+        "description": "Returns a book (work) from the Kluvs library with its authors and default editions. The ID of a book that was merged into another is accepted and returns the surviving book. List all of its editions with `GET /book-edition`. Any authenticated caller (bot or user).",
+        "tags": [
+          "Book"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Kluvs book ID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The book's details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid id"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "404": {
+            "description": "Book not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "operationId": "getBookDetail"
+      }
+    },
+    "/book-edition": {
+      "get": {
+        "summary": "List a book's editions",
+        "description": "Returns a page of the book's editions, most-read first. They are listed live from Hardcover and nothing is saved, so `id` is null for an edition that is not saved in Kluvs. A book that is not linked to Hardcover lists its saved editions. Any authenticated caller (bot or user).",
+        "tags": [
+          "Book"
+        ],
+        "parameters": [
+          {
+            "name": "book_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Kluvs book ID"
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "physical",
+                "audio",
+                "ebook",
+                "unknown"
+              ]
+            },
+            "description": "Filter to editions in a specific format"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only editions in this language, as a code in the same format as `BookEdition.language`, e.g. `en`"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 25,
+              "minimum": 1,
+              "maximum": 100
+            },
+            "description": "Max editions per page (default 25, max 100)"
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Opaque cursor from a previous response's `next_cursor`. Omit for the first page."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of the book's editions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookEditionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid book_id, or invalid format, language, limit or cursor"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "404": {
+            "description": "Book not found"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Hardcover is unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "listBookEditions"
+      },
+      "post": {
+        "summary": "Save an edition",
+        "description": "Saves the edition a member picked, so it can be used as the `edition_id` of a reading progress entry. Idempotent: an edition that is already saved is returned as is. `id` is always set in the response. Any authenticated caller (bot or user).",
+        "tags": [
+          "Book"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookEditionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The edition was already saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookEdition"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Edition saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookEdition"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid book_id or hardcover_edition_id"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "404": {
+            "description": "Book not found, or the edition does not belong to that book on Hardcover"
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Hardcover is unavailable; nothing was saved",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "createBookEdition"
+      }
+    },
+    "/book-cover": {
+      "get": {
+        "summary": "Get a hosted book cover",
+        "description": "Redirects to the hosted copy of a cover image. Public: no authentication required, so the URL can be used directly as an image source. Clients use the cover URLs returned by other operations as they are and don't build `u` and `sig` themselves.",
+        "tags": [
+          "Book"
+        ],
+        "security": [],
+        "parameters": [
+          {
+            "name": "u",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "URL of the source image"
+          },
+          {
+            "name": "sig",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Signature of `u`, issued by the server"
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the hosted image",
+            "headers": {
+              "Location": {
+                "description": "URL of the hosted image",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing u or sig, or the image's host is not allowed"
+          },
+          "403": {
+            "description": "Bad signature"
+          },
+          "404": {
+            "description": "The image is no longer available. Clients show their placeholder, as for any image that doesn't load"
+          },
+          "502": {
+            "description": "The source image could not be fetched"
+          }
+        },
+        "operationId": "getBookCover"
+      }
+    },
+    "/book-link": {
+      "post": {
+        "summary": "Link a book to Hardcover",
+        "description": "Links a book in the library to a Hardcover book. Linking it again to the same Hardcover book returns it as is. An existing link is never silently replaced: a conflicting one returns 409. All or nothing: on any error, nothing changed. Bot (service role) callers only.",
+        "tags": [
+          "Book"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Book linked, or already linked to that Hardcover book",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid book_id or hardcover_book_id"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "User callers not permitted"
+          },
+          "404": {
+            "description": "The book does not exist in Kluvs, or the Hardcover book does not exist"
+          },
+          "409": {
+            "description": "That Hardcover book is linked to another work (`linked_book_id` is that work), or this work is linked to a different Hardcover book (`linked_book_id` is null)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookLinkConflict"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Hardcover is unavailable; nothing changed",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "linkBook"
+      }
+    },
+    "/book-merge": {
+      "post": {
+        "summary": "Merge two books",
+        "description": "Merges a duplicate book into another and returns the surviving book. The merged-away ID keeps resolving to the survivor. Bot (service role) callers only.",
+        "tags": [
+          "Book"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookMergeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Books merged; returns the surviving book",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid from_book_id or into_book_id, or both are the same"
+          },
+          "401": {
+            "description": "No valid auth token"
+          },
+          "403": {
+            "description": "User callers not permitted"
+          },
+          "404": {
+            "description": "One of the books was not found"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        },
+        "operationId": "mergeBooks"
       }
     },
     "/join": {
@@ -2025,7 +2640,7 @@
             }
           },
           "400": {
-            "description": "Missing or invalid fields, or progress_type/value mismatch"
+            "description": "Missing or invalid fields, progress_type/value mismatch, or edition_id is not a saved edition of the book"
           },
           "401": {
             "description": "No valid auth token"
@@ -2044,7 +2659,7 @@
       },
       "put": {
         "summary": "Update a reading progress entry",
-        "description": "Updates progress for an existing entry owned by the authenticated member.\nSets `updated_at` on every update. If `status` is set to `completed`,\nalso sets `completed_at` to the current time.\n\n`progress_type` is required on every update. An entry can switch\nbetween page- and percent-based tracking by passing a different\n`progress_type` than the entry currently has — the field for the\nprevious type is cleared (set to `null`). When switching, the entry\nmust already have (or this request must provide) a value for the new\ntype's field.\n\nWhen `progress_type` is `page`, `percent_complete` is computed\nautomatically from `current_page` and the book's `page_count` (and\ncannot be set directly). When `progress_type` is `percent`,\n`current_page` cannot be set.\n",
+        "description": "Updates progress for an existing entry owned by the authenticated member.\nSets `updated_at` on every update. If `status` is set to `completed`,\nalso sets `completed_at` to the current time.\n\n`progress_type` is required on every update. An entry can switch\nbetween page- and percent-based tracking by passing a different\n`progress_type` than the entry currently has — the field for the\nprevious type is cleared (set to `null`). When switching, the entry\nmust already have (or this request must provide) a value for the new\ntype's field.\n\nWhen `progress_type` is `page`, `percent_complete` is computed\nautomatically from `current_page` and the edition's `pages`, falling back to the\nbook's `page_count` (and cannot be set directly). If both are missing,\nit is null. When `progress_type` is `percent`,\n`current_page` cannot be set.\n",
         "tags": [
           "Progress"
         ],
@@ -2070,7 +2685,7 @@
             }
           },
           "400": {
-            "description": "Missing or invalid fields"
+            "description": "Missing or invalid fields, or edition_id is not a saved edition of the entry's book"
           },
           "401": {
             "description": "No valid auth token"
@@ -2181,6 +2796,17 @@
           "403": {
             "description": "Bot callers not permitted, or the authenticated user does not own the requested member_id."
           },
+          "429": {
+            "description": "Too many Discord lookups from this user; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "500": {
             "description": "Missing DISCORD_BOT_TOKEN env var, or Discord API error."
           }
@@ -2191,7 +2817,8 @@
     "/book-enrichment": {
       "get": {
         "summary": "Book & Author Enrichment Proxy",
-        "description": "Proxies Google Books volume lookup, Google Knowledge Graph author search, and Wikipedia author summary through a single endpoint. Always returns 200 — each top-level field independently degrades to null/[] on upstream failure, mirroring the silent-degradation UX of the web client this replaces. At least one of external_google_id or author is required.\n",
+        "deprecated": true,
+        "description": "Deprecated: use `GET /book-detail`.\n\nProxies Google Books volume lookup, Google Knowledge Graph author search, and Wikipedia author summary through a single endpoint. Always returns 200 — each top-level field independently degrades to null/[] on upstream failure, mirroring the silent-degradation UX of the web client this replaces. At least one of external_google_id or author is required.\n",
         "tags": [
           "Book"
         ],
@@ -2237,6 +2864,17 @@
           },
           "405": {
             "description": "Method not allowed."
+          },
+          "429": {
+            "description": "Too many book requests from this user. Only requests that reach Hardcover or Google Books count; the bot has no limit",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         },
         "operationId": "getBookEnrichment"
@@ -2754,6 +3392,10 @@
           "title": {
             "type": "string"
           },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
           "author": {
             "type": "string"
           },
@@ -2771,17 +3413,34 @@
           },
           "page_count": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "Number of pages. When the book is linked to Hardcover, the pages of its default physical edition."
           },
           "image_url": {
             "type": "string",
             "nullable": true,
-            "description": "Cover image URL (HTTPS)"
+            "description": "URL (HTTPS) of the hosted cover image"
           },
           "external_google_id": {
             "type": "string",
             "nullable": true,
-            "description": "Google Books volume ID for deduplication"
+            "deprecated": true,
+            "description": "Deprecated: use `hardcover_book_id`, or `google_volume_id` on BookEdition. Google Books volume ID for deduplication"
+          },
+          "hardcover_book_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Hardcover book ID. Null when the book is not linked to Hardcover."
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Plain text, without HTML or Markdown"
+          },
+          "default_edition_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Kluvs ID of the book's default edition"
           }
         }
       },
@@ -2808,6 +3467,8 @@
       },
       "BookVolumeInfo": {
         "type": "object",
+        "deprecated": true,
+        "description": "Deprecated: use BookDetail (from `GET /book-detail`).",
         "required": [
           "title",
           "subtitle",
@@ -2932,6 +3593,8 @@
       },
       "AuthorBook": {
         "type": "object",
+        "deprecated": true,
+        "description": "Deprecated: use AuthorTopBook (`top_books` in `GET /book-detail`).",
         "required": [
           "externalGoogleId",
           "title",
@@ -2993,6 +3656,407 @@
             "items": {
               "$ref": "#/components/schemas/AuthorBook"
             }
+          }
+        }
+      },
+      "BookEdition": {
+        "type": "object",
+        "description": "One edition of a book (work): a specific paperback, audiobook, ebook, etc.",
+        "required": [
+          "id",
+          "book_id",
+          "hardcover_edition_id",
+          "google_volume_id",
+          "title",
+          "format",
+          "format_detail",
+          "pages",
+          "audio_seconds",
+          "isbn_13",
+          "isbn_10",
+          "asin",
+          "publisher",
+          "release_date",
+          "language",
+          "cover_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Kluvs edition ID. Null when the edition is listed live from Hardcover and not saved in Kluvs; save it with `POST /book-edition` to get an ID."
+          },
+          "book_id": {
+            "type": "integer",
+            "description": "Kluvs ID of the book (work) this is an edition of"
+          },
+          "hardcover_edition_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Hardcover edition ID"
+          },
+          "google_volume_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Google Books volume ID"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "physical",
+              "audio",
+              "ebook",
+              "unknown"
+            ]
+          },
+          "format_detail": {
+            "type": "string",
+            "example": "Mass Market Paperback",
+            "nullable": true,
+            "description": "More specific format, as given by the source"
+          },
+          "pages": {
+            "type": "integer",
+            "nullable": true
+          },
+          "audio_seconds": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Audiobook length in seconds"
+          },
+          "isbn_13": {
+            "type": "string",
+            "nullable": true
+          },
+          "isbn_10": {
+            "type": "string",
+            "nullable": true
+          },
+          "asin": {
+            "type": "string",
+            "nullable": true,
+            "description": "Amazon product ID"
+          },
+          "publisher": {
+            "type": "string",
+            "nullable": true
+          },
+          "release_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true,
+            "description": "Language code, e.g. `en`: ISO 639-1, or ISO 639-2 when the language has no two-letter code"
+          },
+          "cover_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cover image URL"
+          }
+        }
+      },
+      "BookEditionPage": {
+        "type": "object",
+        "required": [
+          "editions",
+          "next_cursor"
+        ],
+        "properties": {
+          "editions": {
+            "type": "array",
+            "description": "This page's editions, most-read first",
+            "items": {
+              "$ref": "#/components/schemas/BookEdition"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page; null when this is the last page"
+          }
+        }
+      },
+      "BookSearchResult": {
+        "type": "object",
+        "description": "A work found by GET /book-search. It may not be in the Kluvs library yet.",
+        "required": [
+          "source",
+          "book_id",
+          "hardcover_book_id",
+          "google_volume_id",
+          "title",
+          "subtitle",
+          "authors",
+          "release_year",
+          "pages",
+          "cover_url"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "hardcover",
+              "google"
+            ],
+            "description": "Where this result comes from"
+          },
+          "book_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Kluvs book ID. Set when the work is already in the Kluvs library, null otherwise."
+          },
+          "hardcover_book_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Hardcover book ID, to send to `POST /book-import`"
+          },
+          "google_volume_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Google Books volume ID, to send to `POST /book-import`"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "release_year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pages": {
+            "type": "integer",
+            "nullable": true
+          },
+          "cover_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cover image URL"
+          }
+        }
+      },
+      "BookSearchPage": {
+        "type": "object",
+        "required": [
+          "results",
+          "next_cursor"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookSearchResult"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as `cursor` to get the next page; null when this is the last page"
+          }
+        }
+      },
+      "AuthorTopBook": {
+        "type": "object",
+        "required": [
+          "book_id",
+          "hardcover_book_id",
+          "google_volume_id",
+          "title",
+          "release_year",
+          "cover_url"
+        ],
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Kluvs book ID. Null when the work is not in the Kluvs library."
+          },
+          "hardcover_book_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Hardcover book ID, to send to `POST /book-import`"
+          },
+          "google_volume_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Google Books volume ID. Set when the book comes from Google Books, to send to `POST /book-import`."
+          },
+          "title": {
+            "type": "string"
+          },
+          "release_year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "cover_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cover image URL"
+          }
+        }
+      },
+      "AuthorDetail": {
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "bio",
+          "bio_source",
+          "image_url",
+          "born_year",
+          "death_year",
+          "wikipedia_url",
+          "top_books"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "description": "Short description, e.g. \"American novelist\""
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "bio_source": {
+            "type": "string",
+            "enum": [
+              "hardcover",
+              "wikipedia",
+              "knowledge_graph"
+            ],
+            "nullable": true,
+            "description": "Where `bio` comes from"
+          },
+          "image_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "born_year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "death_year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "wikipedia_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "top_books": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "The author's top books, at most 10, without the requested book. They come from Google Books when the author is not known on Hardcover or Hardcover is unavailable. Empty when neither has any.",
+            "items": {
+              "$ref": "#/components/schemas/AuthorTopBook"
+            }
+          }
+        }
+      },
+      "BookDetail": {
+        "type": "object",
+        "description": "A book (work) with its authors and default editions.",
+        "required": [
+          "book",
+          "authors",
+          "genres",
+          "default_edition",
+          "default_editions",
+          "editions_count",
+          "hardcover_url"
+        ],
+        "properties": {
+          "book": {
+            "$ref": "#/components/schemas/Book"
+          },
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthorDetail"
+            }
+          },
+          "genres": {
+            "type": "array",
+            "description": "The book's genres, most relevant first; empty when it has none. They come from Hardcover when `hardcover_url` is set, and wherever they are shown Hardcover must then be credited with a link to it. Otherwise they come from Google Books.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_edition": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookEdition"
+              }
+            ],
+            "nullable": true,
+            "description": "The edition with ID `book.default_edition_id`, whatever its format; null when the book has none. A book that is only on Google Books has its publisher, ISBN and language here, since its format is often `unknown` and `default_editions` is then empty."
+          },
+          "default_editions": {
+            "type": "object",
+            "description": "The book's default edition in each format; null when it has none in that format",
+            "required": [
+              "physical",
+              "audio",
+              "ebook"
+            ],
+            "properties": {
+              "physical": {
+                "type": "object",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/BookEdition"
+                  }
+                ],
+                "nullable": true
+              },
+              "audio": {
+                "type": "object",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/BookEdition"
+                  }
+                ],
+                "nullable": true
+              },
+              "ebook": {
+                "type": "object",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/BookEdition"
+                  }
+                ],
+                "nullable": true
+              }
+            }
+          },
+          "editions_count": {
+            "type": "integer",
+            "description": "Number of editions of the book"
+          },
+          "hardcover_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "The book's page on Hardcover"
           }
         }
       },
@@ -3099,7 +4163,9 @@
           "started_at",
           "updated_at",
           "completed_at",
-          "book"
+          "book",
+          "edition_id",
+          "edition"
         ],
         "properties": {
           "id": {
@@ -3130,7 +4196,8 @@
           "percent_complete": {
             "type": "number",
             "format": "float",
-            "nullable": true
+            "nullable": true,
+            "description": "For page-based entries, computed from `current_page` and the edition's `pages`, falling back to the book's `page_count`; null when both are missing."
           },
           "status": {
             "type": "string",
@@ -3160,6 +4227,21 @@
               }
             ],
             "nullable": true
+          },
+          "edition_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The edition the member is reading. Null when they haven't picked one."
+          },
+          "edition": {
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BookEdition"
+              }
+            ],
+            "nullable": true,
+            "description": "The edition the member is reading. Null when they haven't picked one."
           }
         }
       },
@@ -4157,7 +5239,8 @@
       },
       "SessionInlineBookInput": {
         "type": "object",
-        "description": "Deprecated. Inline book object. Use book_id instead.",
+        "deprecated": true,
+        "description": "Deprecated: use `book_id`, with a book added through `POST /book-import`. Inline book object.",
         "required": [
           "title",
           "author"
@@ -4211,7 +5294,11 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Optional session ID. Generated (UUID) when omitted."
+            "description": "Optional session ID. Generated (UUID) when omitted. Required with `replaces_session_id`."
+          },
+          "replaces_session_id": {
+            "type": "string",
+            "description": "The club's active session to replace with this one. Requires `id` and `book_id`; `book` and `discussions` are not accepted, and `all_reading` is ignored because reading members carry over from the old session. To retry, send the same request with the same `id`: if the replacement already happened, the new session is returned."
           },
           "club_id": {
             "type": "string",
@@ -4219,7 +5306,7 @@
           },
           "book_id": {
             "type": "integer",
-            "description": "Preferred. The local DB ID of a pre-registered book (from POST /book)."
+            "description": "Preferred. The local DB ID of a pre-registered book (from POST /book-import)."
           },
           "due_date": {
             "type": "string",
@@ -4264,7 +5351,8 @@
       },
       "SessionBookPatchInput": {
         "type": "object",
-        "description": "Fields to update on the associated book. The book is shared by every club, so only the bot may send this.",
+        "deprecated": true,
+        "description": "Deprecated: use `POST /book-import` to add the right book, and `book_id` on `POST /session` to use it. Fields to update on the associated book. Only the bot may send this. When the book is shared, or linked to Hardcover or Google Books, the session gets its own new book with the patched fields: other clubs' sessions are unaffected, and progress already logged stays on the original book.",
         "properties": {
           "title": {
             "type": "string"
@@ -4654,6 +5742,94 @@
           },
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "BookImportRequest": {
+        "type": "object",
+        "description": "Exactly one of `hardcover_book_id` and `google_volume_id` must be sent; sending both or neither returns 400.",
+        "properties": {
+          "hardcover_book_id": {
+            "type": "integer",
+            "description": "Hardcover book ID. Send this or `google_volume_id`, not both."
+          },
+          "google_volume_id": {
+            "type": "string",
+            "description": "Google Books volume ID. Send this or `hardcover_book_id`, not both."
+          }
+        }
+      },
+      "BookEditionCreateRequest": {
+        "type": "object",
+        "required": [
+          "book_id",
+          "hardcover_edition_id"
+        ],
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "description": "Kluvs book ID"
+          },
+          "hardcover_edition_id": {
+            "type": "integer",
+            "description": "Hardcover edition ID. Must be an edition of that book on Hardcover."
+          }
+        }
+      },
+      "BookLinkRequest": {
+        "type": "object",
+        "required": [
+          "book_id",
+          "hardcover_book_id"
+        ],
+        "properties": {
+          "book_id": {
+            "type": "integer",
+            "description": "Kluvs book ID"
+          },
+          "hardcover_book_id": {
+            "type": "integer",
+            "description": "Hardcover book ID to link it to"
+          }
+        }
+      },
+      "BookLinkConflict": {
+        "type": "object",
+        "description": "Custom error shape (not the standard Error schema)",
+        "required": [
+          "success",
+          "error",
+          "linked_book_id"
+        ],
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": false
+          },
+          "error": {
+            "type": "string"
+          },
+          "linked_book_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Kluvs ID of the other work that Hardcover book is already linked to. Null when the conflict is that this work is linked to a different Hardcover book."
+          }
+        }
+      },
+      "BookMergeRequest": {
+        "type": "object",
+        "required": [
+          "from_book_id",
+          "into_book_id"
+        ],
+        "properties": {
+          "from_book_id": {
+            "type": "integer",
+            "description": "Kluvs ID of the book to merge away"
+          },
+          "into_book_id": {
+            "type": "integer",
+            "description": "Kluvs ID of the book that survives"
           }
         }
       },
@@ -5308,6 +6484,11 @@
             "type": "number",
             "format": "float",
             "description": "Required if progress_type is 'percent', 0-100"
+          },
+          "edition_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Optional edition the member is reading. Must be a saved edition of the entry's book, otherwise 400. Page-based percent uses the edition's `pages`, falling back to the book's `page_count`; if both are missing it is null."
           }
         }
       },
@@ -5344,6 +6525,11 @@
               "in_progress",
               "completed"
             ]
+          },
+          "edition_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The edition the member is reading. Omit it to keep the current edition; null clears it. Must be a saved edition of the entry's book, otherwise 400. Page-based percent uses the edition's `pages`, falling back to the book's `page_count`; if both are missing it is null."
           }
         }
       },

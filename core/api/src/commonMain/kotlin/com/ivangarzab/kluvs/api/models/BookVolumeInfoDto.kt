@@ -23,7 +23,7 @@ import kotlinx.serialization.descriptors.*
 import kotlinx.serialization.encoding.*
 
 /**
- * 
+ * Deprecated: use BookDetail (from `GET /book-detail`).
  *
  * @param title 
  * @param subtitle 
@@ -38,6 +38,7 @@ import kotlinx.serialization.encoding.*
  * @param imageLinks 
  */
 @Serializable
+@Deprecated(message = "This schema is deprecated.")
 
 data class BookVolumeInfoDto (
 

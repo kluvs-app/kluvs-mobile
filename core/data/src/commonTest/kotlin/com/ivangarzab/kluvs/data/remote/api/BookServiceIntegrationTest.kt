@@ -1,6 +1,6 @@
 package com.ivangarzab.kluvs.data.remote.api
 
-import com.ivangarzab.kluvs.api.models.BookRegistrationRequestDto
+import com.ivangarzab.kluvs.api.models.BookImportRequestDto
 import com.ivangarzab.kluvs.network.BuildKonfig
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.functions.Functions
@@ -10,11 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import kotlin.test.assertFails
 
 /**
  * Integration tests for [BookService] using local Supabase instance with seed data.
@@ -36,13 +32,9 @@ import kotlin.time.ExperimentalTime
  * - 8: "Diarios de Motocicleta" by Ernesto "Che" Guevara (ISBN: 978-8408068523, year: 1993, pages: 163)
  * - 9: "Meditations" by Marcus Aurelius (ISBN: 978-0140449334, year: 180, pages: 304)
  *
- * testRegisterNewBook() creates its own book; the existing-book test reads a seeded row.
- *
- * NOTE: search(), lookupByIsbn() and register() with a new external_google_id call the Google
- * Books API and require GOOGLE_BOOKS_API_KEY to be configured in the backend. These are NOT
- * tested here because the CI Supabase instance does not have that key configured.
+ * NOTE: search() and importing a new book call Hardcover or Google Books, whose keys the CI
+ * Supabase instance does not have configured, so they are NOT tested here.
  */
-@OptIn(ExperimentalTime::class)
 class BookServiceIntegrationTest {
 
     private lateinit var bookService: BookService
@@ -71,53 +63,24 @@ class BookServiceIntegrationTest {
         bookService = BookServiceImpl(supabase)
     }
 
-    // =========================================================================
-    // register() tests
-    // =========================================================================
-
     @Test
-    fun testRegisterNewBook() = runTest {
-        // Given: a book that does not exist in the DB
-        val request = BookRegistrationRequestDto(
-            title = "Integration Test Book ${Clock.System.now().toEpochMilliseconds()}",
-            author = "Test Author",
-            year = 2024,
-            isbn = null,
-            pageCount = 200,
-            imageUrl = null,
-            externalGoogleId = null
-        )
+    fun testGetDetailOfSeededBook() = runTest {
+        val detail = bookService.getDetail(1)
 
-        // When
-        val response = bookService.register(request)
-
-        // Then: should be created successfully
-        assertTrue(response.success == true)
-        assertTrue(response.created == true, "Expected created=true for a brand new book")
-        val book = assertNotNull(response.book)
-        assertEquals(request.title, book.title)
-        assertEquals(request.author, book.author)
-        assertEquals(request.year, book.year)
-        assertEquals(request.pageCount, book.pageCount)
+        assertEquals(1, detail.book.id)
+        assertEquals("The Republic", detail.book.title)
     }
 
     @Test
-    fun testRegisterReturnsExistingBookForKnownExternalGoogleId() = runTest {
-        // Given: the external_google_id of a seeded book ("The Republic")
-        val request = BookRegistrationRequestDto(
-            title = "The Republic",
-            author = "Plato",
-            externalGoogleId = "aPwPjVIxbGQC"
-        )
+    fun testGetDetailOfUnknownBookFails() = runTest {
+        assertFails { bookService.getDetail(999_999) }
+    }
 
-        // When
-        val response = bookService.register(request)
+    @Test
+    fun testImportReturnsExistingBookForKnownGoogleVolume() = runTest {
+        // The volume ID of a seeded book ("The Republic")
+        val detail = bookService.importBook(BookImportRequestDto(googleVolumeId = "aPwPjVIxbGQC"))
 
-        // Then: should return the existing book without creating a new one
-        assertTrue(response.success == true)
-        assertFalse(response.created == true, "Expected created=false when book already exists")
-        val book = assertNotNull(response.book)
-        assertEquals(1, book.id)
-        assertEquals(request.externalGoogleId, book.externalGoogleId)
+        assertEquals(1, detail.book.id)
     }
 }

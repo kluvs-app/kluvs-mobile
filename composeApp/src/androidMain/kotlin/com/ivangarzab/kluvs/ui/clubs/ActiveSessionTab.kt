@@ -59,7 +59,6 @@ fun ActiveSessionTab(
     onDeleteDiscussion: (discussionId: String) -> Unit = {},
     onOpenDiscussion: (discussionId: String) -> Unit = {},
 ) {
-    val isOwner = userRole == Role.OWNER
     val isAdminOrAbove = userRole == Role.OWNER || userRole == Role.ADMIN
 
     if (sessionDetails == null) {
@@ -67,7 +66,7 @@ fun ActiveSessionTab(
             modifier = modifier.fillMaxSize(),
             heading = stringResource(R.string.discussions_no_session_heading),
             illustration = IllustrationType.EMPTY_DISCUSSIONS,
-            body = if (isOwner) {
+            body = if (isAdminOrAbove) {
                 stringResource(R.string.discussions_no_session_body_owner)
             } else {
                 stringResource(R.string.discussions_no_session_body)

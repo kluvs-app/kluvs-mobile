@@ -2,6 +2,7 @@ package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.JoinPolicy
 import com.ivangarzab.kluvs.model.ProgressType
 import com.ivangarzab.kluvs.model.Role
@@ -36,17 +37,25 @@ class ClubDetailsViewModelHelper : BaseViewModelHelper<ClubDetailsState, ClubDet
     fun onShareInviteLink(inviteUrl: String) = viewModel.onShareInviteLink(inviteUrl)
 
     // Session tab — book search
-    fun onBookSearchQueryChange(query: String) = viewModel.onBookSearchQueryChange(query)
+
+    /** Returns the query as kept, which is cut if it's too long. */
+    fun onBookSearchQueryChange(query: String): String {
+        viewModel.onBookSearchQueryChange(query)
+        return viewModel.state.value.bookSearchQuery
+    }
+
     fun onSearchBooks(query: String) = viewModel.onSearchBooks(query)
-    fun onSelectBook(book: Book) = viewModel.onSelectBook(book)
+    fun onSelectBook(result: BookSearchResult) = viewModel.onSelectBook(result)
     fun onClearSelectedBook() = viewModel.onClearSelectedBook()
     fun onResetBookSearch() = viewModel.onResetBookSearch()
 
     // Session tab — dates passed as ISO strings to avoid LocalDateTime in Swift
     fun onCreateSession(book: Book, dueDateIso: String?) =
         viewModel.onCreateSession(book, dueDateIso?.toLocalDateTime())
-    fun onUpdateSession(book: Book?, dueDateIso: String?) =
-        viewModel.onUpdateSession(book, dueDateIso?.toLocalDateTime())
+    fun onChangeBook(book: Book, dueDateIso: String?) =
+        viewModel.onChangeBook(book, dueDateIso?.toLocalDateTime())
+    fun onUpdateSession(dueDateIso: String?) =
+        viewModel.onUpdateSession(dueDateIso?.toLocalDateTime())
     fun onDeleteSession() = viewModel.onDeleteSession()
     fun onEndSession() = viewModel.onEndSession()
     fun onToggleParticipation(memberId: String, isReading: Boolean) =

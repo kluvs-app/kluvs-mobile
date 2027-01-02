@@ -14,8 +14,9 @@ import dev.mokkery.every
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.ivangarzab.kluvs.clubs.domain.LeaveClubUseCase
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
-import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.clubs.domain.RemoveMemberUseCase
+import com.ivangarzab.kluvs.clubs.domain.ReplaceSessionUseCase
 import com.ivangarzab.kluvs.clubs.domain.RotateInviteLinkUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
@@ -105,12 +106,13 @@ class ClubDetailsViewModelHelperTest {
             buildInviteLink = BuildInviteLinkUseCase("https://app.kluvs.xyz"),
             getCurrentMember = getCurrentMember, getSignedInUserId = getSignedInUserId,
             searchBooksUseCase = SearchBooksUseCase(bookRepository),
-            registerBookUseCase = RegisterBookUseCase(bookRepository),
+            importBookUseCase = ImportBookUseCase(bookRepository),
             updateClubUseCase = UpdateClubUseCase(clubRepository),
             updateJoinPolicyUseCase = UpdateJoinPolicyUseCase(clubRepository),
             rotateInviteLinkUseCase = RotateInviteLinkUseCase(clubRepository),
             deleteClubUseCase = DeleteClubUseCase(clubRepository),
             createSessionUseCase = CreateSessionUseCase(sessionRepository),
+            replaceSessionUseCase = ReplaceSessionUseCase(sessionRepository),
             updateSessionUseCase = UpdateSessionUseCase(sessionRepository),
             deleteSessionUseCase = DeleteSessionUseCase(sessionRepository),
             getSessionProgressUseCase = GetSessionProgressUseCase(progressRepository),
@@ -324,5 +326,12 @@ class ClubDetailsViewModelHelperTest {
         assertTrue(observer2States.size > 1, "Observer 2 should continue receiving states")
 
         closeable2.close()
+    }
+
+    @Test
+    fun `onBookSearchQueryChange returns a long query cut to the limit`() {
+        assertEquals("dune", helper.onBookSearchQueryChange("dune"))
+        assertEquals("a".repeat(200), helper.onBookSearchQueryChange("a".repeat(200)))
+        assertEquals("a".repeat(200), helper.onBookSearchQueryChange("a".repeat(201)))
     }
 }

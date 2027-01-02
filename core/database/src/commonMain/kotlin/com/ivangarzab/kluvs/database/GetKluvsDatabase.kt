@@ -9,6 +9,7 @@ import com.ivangarzab.kluvs.database.migrations.MIGRATION_5_6
 import com.ivangarzab.kluvs.database.migrations.MIGRATION_6_7
 import com.ivangarzab.kluvs.database.migrations.MIGRATION_7_8
 import com.ivangarzab.kluvs.database.migrations.MIGRATION_8_9
+import com.ivangarzab.kluvs.database.migrations.MIGRATION_9_10
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
@@ -22,7 +23,7 @@ fun getKluvsDatabase(
     builder: RoomDatabase.Builder<KluvsDatabaseImpl>
 ): KluvsDatabase {
     return builder
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
 }

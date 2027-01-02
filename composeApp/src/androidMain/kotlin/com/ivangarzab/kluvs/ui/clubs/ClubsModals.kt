@@ -66,8 +66,8 @@ private fun ClubDetailsSheetHost(
             bookSearchQuery = state.bookSearchQuery,
             bookSearchResults = state.bookSearchResults,
             selectedBook = state.selectedBook,
-            isSearchingBooks = state.isSearchingBooks,
-            isRegisteringBook = state.isRegisteringBook,
+            isSearchingBooks = state.isBookSearchPending,
+            importingBookKey = state.importingBookKey,
             bookSearchError = state.bookSearchError?.resolve(),
             onBookSearchQueryChange = viewModel::onBookSearchQueryChange,
             onSearchBooks = viewModel::onSearchBooks,
@@ -79,7 +79,24 @@ private fun ClubDetailsSheetHost(
 
         ClubDetailsSheet.EditSession -> EditSessionBottomSheet(
             initialDueDate = state.activeSession?.dueDate,
-            onSave = { dueDate -> viewModel.onUpdateSession(null, dueDate) },
+            onSave = viewModel::onUpdateSession,
+            onChangeBook = { viewModel.onOpenModal(ClubDetailsSheet.ChangeBook) },
+            onDismiss = viewModel::onDismissModal
+        )
+
+        ClubDetailsSheet.ChangeBook -> ChangeBookBottomSheet(
+            currentBookTitle = state.activeSession?.book?.title.orEmpty(),
+            bookSearchQuery = state.bookSearchQuery,
+            bookSearchResults = state.bookSearchResults,
+            selectedBook = state.selectedBook,
+            isSearchingBooks = state.isBookSearchPending,
+            importingBookKey = state.importingBookKey,
+            bookSearchError = state.bookSearchError?.resolve(),
+            onBookSearchQueryChange = viewModel::onBookSearchQueryChange,
+            onSearchBooks = viewModel::onSearchBooks,
+            onSelectBook = viewModel::onSelectBook,
+            onClearBook = viewModel::onClearSelectedBook,
+            onSave = viewModel::onChangeBook,
             onDismiss = viewModel::onDismissModal
         )
 

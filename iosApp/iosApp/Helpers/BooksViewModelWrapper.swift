@@ -19,12 +19,18 @@ class BooksViewModelWrapper: ObservableObject {
     @Published var shelfEntries: [Shared.ShelfEntry] = []
     @Published var likedBookIds: Set<String> = []
     @Published var query: String = ""
+    /// The query the results belong to.
+    @Published var searchedQuery: String = ""
     @Published var isSearching: Bool = false
+    /// Whether the query has no answer yet: it's being searched for, or about to be.
+    @Published var isSearchPending: Bool = false
     @Published var searchError: Shared.DisplayError? = nil
-    @Published var searchResults: [Shared.Book] = []
+    @Published var searchResults: [Shared.BookSearchResult] = []
     @Published var isLoadingMore: Bool = false
     @Published var hasMoreSearchResults: Bool = false
     @Published var isMutationInProgress: Bool = false
+    /// Key of the search result being added to Kluvs, to open it afterwards.
+    @Published var importingBookKey: String? = nil
 
     private let helper: BooksViewModelHelper
     /// What `.screenEffects(_:)` listens to: this screen's snackbars.
@@ -50,12 +56,15 @@ class BooksViewModelWrapper: ObservableObject {
                 self.shelfEntries = state.shelfEntries
                 self.likedBookIds = Set(state.likedBookIds)
                 self.query = state.query
+                self.searchedQuery = state.searchedQuery
                 self.isSearching = state.isSearching
+                self.isSearchPending = state.isSearchPending
                 self.searchError = state.searchError
                 self.searchResults = state.searchResults
                 self.isLoadingMore = state.isLoadingMore
                 self.hasMoreSearchResults = state.hasMoreSearchResults
                 self.isMutationInProgress = state.isMutationInProgress
+                self.importingBookKey = state.importingBookKey
             }
         }
         cancellables.append(stateCancellable)
@@ -63,7 +72,15 @@ class BooksViewModelWrapper: ObservableObject {
 
     func loadShelf(forceRefresh: Bool = false) { helper.loadShelf(forceRefresh: forceRefresh) }
     func onBookClicked(_ book: Shared.Book) { helper.onBookClicked(book: book) }
-    func onQueryChange(_ query: String) { helper.onQueryChange(query: query) }
+    func onSearchResultClicked(_ result: Shared.BookSearchResult) { helper.onSearchResultClicked(result: result) }
+    func onScreenHidden() { helper.onScreenHidden() }
+    func onQueryChange(_ newQuery: String) {
+        let kept = helper.onQueryChange(query: newQuery)
+        guard kept != newQuery else { return }
+        // The field only drops the text past the limit if it sees the query change
+        query = newQuery
+        Task { if query == newQuery { query = kept } }
+    }
     func search(_ query: String) { helper.search(query: query) }
     func loadMoreSearchResults() { helper.loadMoreSearchResults() }
     func onAssignShelf(bookId: String, shelf: Shared.ShelfStatus) {

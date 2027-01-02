@@ -18,8 +18,8 @@ import kotlin.test.assertTrue
  * as the seeded auth user Ivan Garza (member 1).
  *
  * Ivan's seeded notes (/kluvs-backend/supabase/seed.sql):
- * - note-owner-past-1-ivan on disc-owner-past-1 (The Allegory of the Cave)
- * - note-owner-past-2-ivan on disc-owner-past-2 (The Ideal State)
+ * - note-owner-past-1-ivan on disc-owner-past-1 ("He sets out for the adventure...")
+ * - note-owner-past-2-ivan on disc-owner-past-2 ("The miners at Chuquicamata...")
  * disc-owner-upcoming and disc-owner-future have no notes.
  */
 class DiscussionNoteServiceIntegrationTest {
@@ -41,7 +41,7 @@ class DiscussionNoteServiceIntegrationTest {
         assertEquals("disc-owner-past-1", note.discussionId)
         assertEquals(TEST_USER_MEMBER_ID, note.memberId)
         assertEquals(DiscussionNoteDto.Visibility.`private`, note.visibility)
-        assertTrue(note.content.contains("Allegory of the Cave"),
+        assertTrue(note.content.contains("He sets out for the adventure"),
             "Note content should match the seeded text")
     }
 

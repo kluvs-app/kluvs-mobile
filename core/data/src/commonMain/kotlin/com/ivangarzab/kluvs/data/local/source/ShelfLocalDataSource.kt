@@ -5,6 +5,8 @@ import com.ivangarzab.kluvs.data.local.mappers.toDomain
 import com.ivangarzab.kluvs.data.local.mappers.toEntity
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.model.ShelfEntry
+import com.ivangarzab.kluvs.model.ShelfSource
+import com.ivangarzab.kluvs.model.ShelfStatus
 
 /**
  * Local data source for Shelf entries.
@@ -14,7 +16,16 @@ interface ShelfLocalDataSource {
     suspend fun getShelf(): List<ShelfEntry>
     suspend fun getShelfEntry(bookId: String): ShelfEntry?
     suspend fun insertShelfEntry(entry: ShelfEntry)
-    suspend fun insertShelfEntries(entries: List<ShelfEntry>)
+
+    /** Replaces the whole cached shelf with [entries], so books removed elsewhere don't linger. */
+    suspend fun replaceShelf(entries: List<ShelfEntry>)
+
+    /**
+     * Writes a book the member just put on [shelf] into the cached shelf. The entry takes the age
+     * of the cached shelf: a newer one would make the whole shelf count as just fetched. With no
+     * shelf cached it writes nothing, since one entry would pass for the whole shelf.
+     */
+    suspend fun assignShelf(bookId: String, shelf: ShelfStatus)
     suspend fun deleteShelfEntry(bookId: String)
     suspend fun getLastFetchedAt(bookId: String): Long?
     suspend fun deleteAll()
@@ -55,15 +66,39 @@ class ShelfLocalDataSourceImpl(
         }
     }
 
-    override suspend fun insertShelfEntries(entries: List<ShelfEntry>) {
-        Bark.v("Inserting ${entries.size} shelf entries into database")
+    override suspend fun replaceShelf(entries: List<ShelfEntry>) {
+        Bark.v("Replacing the shelf in database (${entries.size} entries)")
         try {
-            bookDao.insertBooks(entries.map { it.book.toEntity() })
-            shelfDao.insertShelfEntries(entries.map { it.toEntity() })
-            Bark.d("Successfully inserted ${entries.size} shelf entries into database")
+            database.withTransaction {
+                shelfDao.deleteAll()
+                bookDao.insertBooks(entries.map { it.book.toEntity() })
+                shelfDao.insertShelfEntries(entries.map { it.toEntity() })
+            }
+            Bark.d("Successfully replaced the shelf in database (${entries.size} entries)")
         } catch (e: Exception) {
-            Bark.e("Failed to insert ${entries.size} shelf entries into database. Retry on next sync.", e)
+            Bark.e("Failed to replace the shelf in database (${entries.size} entries). Retry on next sync.", e)
             throw e
+        }
+    }
+
+    override suspend fun assignShelf(bookId: String, shelf: ShelfStatus) {
+        database.withTransaction {
+            val shelfAge = shelfDao.getShelf().minOfOrNull { it.lastFetchedAt }
+            val book = bookDao.getBook(bookId)
+            when {
+                shelfAge == null -> Bark.d("No cached shelf to add book (ID: $bookId) to")
+                book == null -> {
+                    // An entry can't show without its book: drop the shelf so the next read fetches it
+                    Bark.w("Book (ID: $bookId) isn't cached. Clearing the cached shelf.")
+                    shelfDao.deleteAll()
+                }
+                else -> shelfDao.insertShelfEntry(
+                    // The backend marks a shelf the member picks as manual
+                    ShelfEntry(shelf = shelf, source = ShelfSource.MANUAL, book = book.toDomain())
+                        .toEntity()
+                        .copy(lastFetchedAt = shelfAge)
+                )
+            }
         }
     }
 

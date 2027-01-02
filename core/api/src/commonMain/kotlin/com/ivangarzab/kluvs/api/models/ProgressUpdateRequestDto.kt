@@ -28,6 +28,7 @@ import kotlinx.serialization.encoding.*
  * @param currentPage Required when progress_type is page, unless the entry already has one
  * @param percentComplete Required when progress_type is percent, unless the entry already has one
  * @param status 
+ * @param editionId The edition the member is reading. Omit it to keep the current edition; null clears it. Must be a saved edition of the entry's book, otherwise 400. Page-based percent uses the edition's `pages`, falling back to the book's `page_count`; if both are missing it is null.
  */
 @Serializable
 
@@ -43,7 +44,10 @@ data class ProgressUpdateRequestDto (
     /* Required when progress_type is percent, unless the entry already has one */
     @SerialName(value = "percent_complete") val percentComplete: kotlin.Float? = null,
 
-    @SerialName(value = "status") val status: ProgressUpdateRequestDto.Status? = null
+    @SerialName(value = "status") val status: ProgressUpdateRequestDto.Status? = null,
+
+    /* The edition the member is reading. Omit it to keep the current edition; null clears it. Must be a saved edition of the entry's book, otherwise 400. Page-based percent uses the edition's `pages`, falling back to the book's `page_count`; if both are missing it is null. */
+    @SerialName(value = "edition_id") val editionId: kotlin.Int? = null
 
 ) {
 

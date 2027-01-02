@@ -2,7 +2,7 @@ package com.ivangarzab.kluvs.data
 
 import com.ivangarzab.kluvs.database.KluvsDatabase
 import com.ivangarzab.kluvs.database.dao.BookDao
-import com.ivangarzab.kluvs.database.dao.BookEnrichmentDao
+import com.ivangarzab.kluvs.database.dao.BookDetailDao
 import com.ivangarzab.kluvs.database.dao.ClubDao
 import com.ivangarzab.kluvs.database.dao.DiscussionAttendanceDao
 import com.ivangarzab.kluvs.database.dao.DiscussionDao
@@ -44,7 +44,7 @@ class DatabaseMockFixture {
     val memberDao: MemberDao = mock<MemberDao>()
     val sessionDao: SessionDao = mock<SessionDao>()
     val bookDao: BookDao = mock<BookDao>()
-    val bookEnrichmentDao: BookEnrichmentDao = mock<BookEnrichmentDao>()
+    val bookDetailDao: BookDetailDao = mock<BookDetailDao>()
     val discussionDao: DiscussionDao = mock<DiscussionDao>()
     val shelfDao: ShelfDao = mock<ShelfDao>()
     val likeDao: LikeDao = mock<LikeDao>()
@@ -58,7 +58,7 @@ class DatabaseMockFixture {
         every { db.memberDao() } returns memberDao
         every { db.sessionDao() } returns sessionDao
         every { db.bookDao() } returns bookDao
-        every { db.bookEnrichmentDao() } returns bookEnrichmentDao
+        every { db.bookDetailDao() } returns bookDetailDao
         every { db.discussionDao() } returns discussionDao
         every { db.shelfDao() } returns shelfDao
         every { db.likeDao() } returns likeDao
@@ -103,6 +103,11 @@ class DatabaseMockFixture {
         everySuspend { bookDao.insertBooks(any()) } returns Unit
         everySuspend { bookDao.deleteBook(any()) } returns Unit
         everySuspend { bookDao.deleteAll() } returns Unit
+
+        everySuspend { bookDetailDao.getDetail(any()) } returns null
+        everySuspend { bookDetailDao.insertDetails(any()) } returns Unit
+        everySuspend { bookDetailDao.deleteDetail(any()) } returns Unit
+        everySuspend { bookDetailDao.deleteAll() } returns Unit
 
         everySuspend { discussionDao.insertDiscussion(any()) } returns Unit
         everySuspend { discussionDao.deleteAll() } returns Unit

@@ -6,6 +6,7 @@ import com.ivangarzab.bark.Bark
 import com.ivangarzab.kluvs.books.domain.AssignShelfUseCase
 import com.ivangarzab.kluvs.books.domain.GetShelfUseCase
 import com.ivangarzab.kluvs.books.domain.RemoveFromShelfUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.books.domain.ToggleLikeUseCase
 import com.ivangarzab.kluvs.presentation.effect.ScreenEffect
@@ -13,9 +14,12 @@ import com.ivangarzab.kluvs.presentation.error.toDisplayError
 import com.ivangarzab.kluvs.presentation.error.toDisplayMessage
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.ShelfStatus
 import com.ivangarzab.kluvs.navigation.Destination
 import com.ivangarzab.kluvs.presentation.viewmodel.BaseViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 
 /**
@@ -27,14 +31,55 @@ class BooksViewModel(
     private val removeFromShelf: RemoveFromShelfUseCase,
     private val toggleLike: ToggleLikeUseCase,
     private val searchBooks: SearchBooksUseCase,
-    private val openedBooks: OpenedBooks
+    private val importBook: ImportBookUseCase
 ) : BaseViewModel<BooksState, Nothing>(BooksState()) {
 
-    /** Opens [book] (from the shelf or search) with its shelf placement, if it's on a shelf. */
+    /** The first page of a search or the next one. Only the latest may update the results. */
+    private var searchJob: Job? = null
+    private var importJob: Job? = null
+
+    /** Opens a book from the shelf. */
     fun onBookClicked(book: Book) {
-        val shelfEntry = currentState.shelfEntries.find { it.book.id == book.id }
-        openedBooks.put(OpenedBooks.Entry(book, shelfEntry?.shelf, shelfEntry?.source))
+        cancelImport()
         navigate(Destination.BookDetails(book.id))
+    }
+
+    /**
+     * Opens a search result. One that isn't in Kluvs yet is imported first; only the last book
+     * tapped opens.
+     */
+    fun onSearchResultClicked(result: BookSearchResult) {
+        if (currentState.importingBookKey == result.key) return
+        cancelImport()
+        val bookId = result.bookId
+        if (bookId != null) {
+            navigate(Destination.BookDetails(bookId))
+            return
+        }
+        updateState { it.copy(importingBookKey = result.key) }
+        importJob = viewModelScope.launch {
+            val import = importBook(result.hardcoverBookId, result.googleVolumeId)
+            ensureActive()
+            updateState { it.copy(importingBookKey = null) }
+            import
+                .onSuccess { imported ->
+                    // Opening it again won't import it again
+                    updateState { it.copy(searchResults = it.searchResults.withImported(result.key, imported.book.id)) }
+                    navigate(Destination.BookDetails(imported.book.id))
+                }
+                .onFailure { error ->
+                    Bark.e("Failed to import book (title: \"${result.title}\"). Tapping it again retries.", error)
+                    send(ScreenEffect.ShowSnackbar.error(error.toDisplayMessage()))
+                }
+        }
+    }
+
+    /** The screen isn't visible anymore: a book still being imported won't open over another one. */
+    fun onScreenHidden() = cancelImport()
+
+    private fun cancelImport() {
+        importJob?.cancel()
+        updateState { it.copy(importingBookKey = null) }
     }
 
     fun loadShelf(forceRefresh: Boolean = false) {
@@ -59,39 +104,39 @@ class BooksViewModel(
     }
 
     fun onQueryChange(query: String) {
-        updateState { it.copy(query = query) }
+        val newQuery = query.take(SearchBooksUseCase.MAX_QUERY_LENGTH)
+        if (newQuery == currentState.query) return
+        cancelImport()
+        updateState { it.copy(query = newQuery) }
+        if (newQuery.isBlank()) search(newQuery)
     }
 
     fun search(query: String) {
-        if (query.isBlank()) {
-            updateState {
-                it.copy(searchResults = emptyList(), searchTotal = 0, searchError = null, isSearching = false)
-            }
-            return
+        searchJob?.cancel()
+        updateState {
+            it.copy(
+                searchedQuery = query,
+                isSearching = query.isNotBlank(),
+                isLoadingMore = false,
+                searchError = null,
+                nextSearchCursor = null,
+                searchResults = if (query.isBlank()) emptyList() else it.searchResults
+            )
         }
-        viewModelScope.launch {
-            updateState { it.copy(isSearching = true, searchError = null) }
-
-            searchBooks(query)
-                .onSuccess { result ->
-                    Bark.i("Book search complete (${result.books.size} results, total: ${result.total})")
+        if (query.isBlank()) return
+        searchJob = viewModelScope.launch {
+            val result = searchBooks(query, SEARCH_PAGE_SIZE)
+            ensureActive()
+            result
+                .onSuccess { page ->
                     updateState {
-                        it.copy(
-                            isSearching = false,
-                            searchResults = result.books.distinctBy { book -> book.id },
-                            searchTotal = result.total
-                        )
+                        it.copy(isSearching = false, searchResults = page.results, nextSearchCursor = page.nextCursor)
                     }
                 }
                 .onFailure { error ->
                     Bark.e("Book search failed. Please retry.", error)
                     updateState {
-                        it.copy(
-                            isSearching = false,
-                            searchResults = emptyList(),
-                            searchTotal = 0,
-                            searchError = error.toDisplayError()
-                        )
+                        it.copy(isSearching = false, searchResults = emptyList(), searchError = error.toDisplayError())
                     }
                 }
         }
@@ -99,33 +144,25 @@ class BooksViewModel(
 
     fun loadMoreSearchResults() {
         val current = currentState
-        if (current.isSearching || current.isLoadingMore || !current.hasMoreSearchResults || current.query.isBlank()) {
-            return
-        }
-        viewModelScope.launch {
-            updateState { it.copy(isLoadingMore = true) }
-
-            searchBooks(current.query, offset = current.searchResults.size)
-                .onSuccess { result ->
-                    Bark.i("Loaded more book search results (+${result.books.size}, total: ${result.total})")
+        val cursor = current.nextSearchCursor
+        if (cursor == null || current.isSearching || current.isLoadingMore) return
+        updateState { it.copy(isLoadingMore = true) }
+        searchJob = viewModelScope.launch {
+            val listedKeys = current.searchResults.mapTo(mutableSetOf()) { it.key }
+            val result = searchBooks(current.searchedQuery, SEARCH_PAGE_SIZE, cursor, listedKeys)
+            ensureActive()
+            result
+                .onSuccess { page ->
                     updateState {
-                        // The backend's underlying Google Books pagination isn't guaranteed
-                        // non-overlapping between calls, so a "next page" can repeat a book
-                        // already on screen — de-dupe by id, since a repeated grid key crashes
-                        // Compose's LazyVerticalGrid outright.
-                        val existingIds = it.searchResults.mapTo(mutableSetOf()) { book -> book.id }
-                        val newBooks = result.books
-                            .filterNot { book -> book.id in existingIds }
-                            .distinctBy { book -> book.id }
                         it.copy(
                             isLoadingMore = false,
-                            searchResults = it.searchResults + newBooks,
-                            searchTotal = result.total
+                            searchResults = it.searchResults + page.results,
+                            nextSearchCursor = page.nextCursor
                         )
                     }
                 }
                 .onFailure { error ->
-                    Bark.e("Failed to load more book search results. Please retry.", error)
+                    Bark.e("Failed to load more book search results. Scrolling to the end again retries.", error)
                     updateState { it.copy(isLoadingMore = false) }
                 }
         }
@@ -140,7 +177,6 @@ class BooksViewModel(
                     Bark.i("Assigned book (ID: $bookId) to shelf: $newShelf")
                     updateState { current ->
                         val book = current.shelfEntries.find { it.book.id == bookId }?.book
-                            ?: current.searchResults.find { it.id == bookId }
                         val updatedEntries = if (book == null) {
                             current.shelfEntries
                         } else {
@@ -207,3 +243,9 @@ class BooksViewModel(
         }
     }
 }
+
+/** The results with the book under [key] in Kluvs, as [bookId]. */
+private fun List<BookSearchResult>.withImported(key: String, bookId: String): List<BookSearchResult> =
+    map { if (it.key == key) it.copy(bookId = bookId) else it }
+
+private const val SEARCH_PAGE_SIZE = 24

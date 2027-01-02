@@ -1,7 +1,6 @@
 package com.ivangarzab.kluvs.data.repositories
 
 import com.ivangarzab.kluvs.api.models.SessionCreateRequestDto
-import com.ivangarzab.kluvs.api.models.SessionBookPatchInputDto
 import com.ivangarzab.kluvs.api.models.SessionMemberFlagInputDto
 import com.ivangarzab.kluvs.api.models.SessionUpdateRequestDto
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
@@ -53,6 +52,29 @@ interface SessionRepository {
     ): Result<Session>
 
     /**
+     * Replaces a club's active session with a new one for another book, in a single call that
+     * either does all of it or changes nothing. The old session and its discussions are deleted,
+     * and the members who were reading it are marked as reading the new one.
+     *
+     * To retry, call it again with the same [newSessionId]: if the replacement already happened,
+     * the backend returns the new session instead of creating another.
+     *
+     * @param sessionId The ID of the active session to replace
+     * @param newSessionId The ID the new session will have
+     * @param clubId The ID of the club both sessions belong to
+     * @param book The new session's book (must already be registered — its [Book.id] is used)
+     * @param dueDate Optional due date for the new session
+     * @return Result containing the new Session if successful, or an error if the operation failed
+     */
+    suspend fun replaceSession(
+        sessionId: String,
+        newSessionId: String,
+        clubId: String,
+        book: Book,
+        dueDate: LocalDateTime?
+    ): Result<Session>
+
+    /**
      * Updates an existing session.
      *
      * Uses PATCH semantics - only fields that are non-null will be updated.
@@ -62,9 +84,6 @@ interface SessionRepository {
      * on success this re-fetches the session via [getSession] to return fresh data.
      *
      * @param sessionId The ID of the session to update
-     * @param book Optional book whose [Book.title]/[Book.author] should be patched on the
-     *             session's existing book (the backend only supports patching those two
-     *             fields here — it cannot re-point the session at a different book)
      * @param dueDate Optional new due date (null = don't update due date)
      * @param discussions Reserved for future use by the backend — currently only checked
      *                     for presence to determine the required role; no discussion
@@ -76,7 +95,6 @@ interface SessionRepository {
      */
     suspend fun updateSession(
         sessionId: String,
-        book: Book? = null,
         dueDate: LocalDateTime? = null,
         discussions: List<Discussion>? = null,
         discussionIdsToDelete: List<String>? = null
@@ -213,9 +231,44 @@ internal class SessionRepositoryImpl(
         return result
     }
 
+    override suspend fun replaceSession(
+        sessionId: String,
+        newSessionId: String,
+        clubId: String,
+        book: Book,
+        dueDate: LocalDateTime?
+    ): Result<Session> {
+        Bark.d("Replacing session (ID: $sessionId, New ID: $newSessionId): ${book.title}")
+        val bookId = book.id.toIntOrNull()
+            ?: return Result.failure(IllegalArgumentException("Invalid book ID: ${book.id}"))
+        val result = sessionRemoteDataSource.createSession(
+            SessionCreateRequestDto(
+                clubId = clubId,
+                id = newSessionId,
+                replacesSessionId = sessionId,
+                bookId = bookId,
+                dueDate = dueDate?.toString()
+            )
+        )
+
+        result.onSuccess { session ->
+            Bark.v("Swapping replaced session in cache (ID: $sessionId, New ID: ${session.id})")
+            try {
+                sessionLocalDataSource.deleteSession(sessionId)
+                sessionLocalDataSource.insertSession(session)
+                Bark.i("Session replaced and cached (ID: $sessionId, New ID: ${session.id})")
+            } catch (e: Exception) {
+                Bark.e("Session cache failed. Will fetch from remote if needed.", e)
+            }
+        }.onFailure { error ->
+            Bark.e("Session replacement failed. Retry with the same new session ID.", error)
+        }
+
+        return result
+    }
+
     override suspend fun updateSession(
         sessionId: String,
-        book: Book?,
         dueDate: LocalDateTime?,
         discussions: List<Discussion>?,
         discussionIdsToDelete: List<String>?
@@ -225,7 +278,6 @@ internal class SessionRepositoryImpl(
             SessionUpdateRequestDto(
                 id = sessionId,
                 dueDate = dueDate?.toString(),
-                book = book?.let { SessionBookPatchInputDto(title = it.title, author = it.author) },
                 discussions = discussions?.map { it.id },
                 discussionIdsToDelete = discussionIdsToDelete
             )

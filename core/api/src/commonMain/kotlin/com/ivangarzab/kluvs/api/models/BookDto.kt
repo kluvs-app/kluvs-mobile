@@ -26,12 +26,16 @@ import kotlinx.serialization.encoding.*
  * @param title 
  * @param author 
  * @param id Local DB id. Absent/null for Google Books search results that have not been registered yet.
+ * @param subtitle 
  * @param edition 
  * @param year 
  * @param isbn 
- * @param pageCount 
- * @param imageUrl Cover image URL (HTTPS)
- * @param externalGoogleId Google Books volume ID for deduplication
+ * @param pageCount Number of pages. When the book is linked to Hardcover, the pages of its default physical edition.
+ * @param imageUrl URL (HTTPS) of the hosted cover image
+ * @param externalGoogleId Deprecated: use `hardcover_book_id`, or `google_volume_id` on BookEdition. Google Books volume ID for deduplication
+ * @param hardcoverBookId Hardcover book ID. Null when the book is not linked to Hardcover.
+ * @param description Plain text, without HTML or Markdown
+ * @param defaultEditionId Kluvs ID of the book's default edition
  */
 @Serializable
 
@@ -44,19 +48,32 @@ data class BookDto (
     /* Local DB id. Absent/null for Google Books search results that have not been registered yet. */
     @SerialName(value = "id") val id: kotlin.Int? = null,
 
+    @SerialName(value = "subtitle") val subtitle: kotlin.String? = null,
+
     @SerialName(value = "edition") val edition: kotlin.String? = null,
 
     @SerialName(value = "year") val year: kotlin.Int? = null,
 
     @SerialName(value = "isbn") val isbn: kotlin.String? = null,
 
+    /* Number of pages. When the book is linked to Hardcover, the pages of its default physical edition. */
     @SerialName(value = "page_count") val pageCount: kotlin.Int? = null,
 
-    /* Cover image URL (HTTPS) */
+    /* URL (HTTPS) of the hosted cover image */
     @SerialName(value = "image_url") val imageUrl: kotlin.String? = null,
 
-    /* Google Books volume ID for deduplication */
-    @SerialName(value = "external_google_id") val externalGoogleId: kotlin.String? = null
+    /* Deprecated: use `hardcover_book_id`, or `google_volume_id` on BookEdition. Google Books volume ID for deduplication */
+    @Deprecated(message = "This property is deprecated.")
+    @SerialName(value = "external_google_id") val externalGoogleId: kotlin.String? = null,
+
+    /* Hardcover book ID. Null when the book is not linked to Hardcover. */
+    @SerialName(value = "hardcover_book_id") val hardcoverBookId: kotlin.Int? = null,
+
+    /* Plain text, without HTML or Markdown */
+    @SerialName(value = "description") val description: kotlin.String? = null,
+
+    /* Kluvs ID of the book's default edition */
+    @SerialName(value = "default_edition_id") val defaultEditionId: kotlin.Int? = null
 
 ) {
 

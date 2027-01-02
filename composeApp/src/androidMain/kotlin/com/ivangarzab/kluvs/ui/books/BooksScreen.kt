@@ -31,8 +31,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ import com.ivangarzab.kluvs.books.presentation.BooksState
 import com.ivangarzab.kluvs.books.presentation.BooksViewModel
 import com.ivangarzab.kluvs.designsystem.components.appbars.SearchTopAppBar
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.ShelfEntry
 import com.ivangarzab.kluvs.model.ShelfSource
 import com.ivangarzab.kluvs.model.ShelfStatus
@@ -58,6 +60,7 @@ import com.ivangarzab.kluvs.designsystem.components.buttons.SecondaryButton
 import com.ivangarzab.kluvs.designsystem.components.loading.LoadingSpinner
 import com.ivangarzab.kluvs.designsystem.components.loading.PullToRefreshContainer
 import com.ivangarzab.kluvs.ui.components.LoadingScreen
+import com.ivangarzab.kluvs.ui.components.OnScreenHidden
 import com.ivangarzab.kluvs.ui.components.ScreenEffectHost
 import com.ivangarzab.kluvs.ui.components.resolve
 import kotlinx.coroutines.delay
@@ -87,6 +90,8 @@ fun BooksScreen(
         viewModel.loadShelf()
     }
 
+    OnScreenHidden(viewModel::onScreenHidden)
+
     ScreenEffectHost(viewModel.screenEffects)
 
     Box(modifier = modifier) {
@@ -98,7 +103,8 @@ fun BooksScreen(
             onQueryChange = viewModel::onQueryChange,
             onSearch = viewModel::search,
             onLoadMoreSearchResults = viewModel::loadMoreSearchResults,
-            onBookClick = viewModel::onBookClicked
+            onBookClick = viewModel::onBookClicked,
+            onSearchResultClick = viewModel::onSearchResultClicked
         )
     }
 }
@@ -112,13 +118,15 @@ fun BooksScreenContent(
     onQueryChange: (String) -> Unit = {},
     onSearch: (String) -> Unit = {},
     onLoadMoreSearchResults: () -> Unit = {},
-    onBookClick: (Book) -> Unit = {}
+    onBookClick: (Book) -> Unit = {},
+    onSearchResultClick: (BookSearchResult) -> Unit = {}
 ) {
-    var view by remember { mutableStateOf(BooksView.Shelf) }
+    // Saved, so coming back from a book found by searching shows the results again
+    var view by rememberSaveable { mutableStateOf(BooksView.Shelf) }
 
-    // Debounce search, matching web's 400ms delay
+    // Debounce search, matching web's 400ms delay. Results already on screen aren't searched again.
     LaunchedEffect(state.query) {
-        if (view == BooksView.Search) {
+        if (view == BooksView.Search && state.query != state.searchedQuery) {
             delay(SEARCH_DEBOUNCE_MS)
             onSearch(state.query)
         }
@@ -160,7 +168,7 @@ fun BooksScreenContent(
                     state = state,
                     onRetry = { onSearch(state.query) },
                     onLoadMore = onLoadMoreSearchResults,
-                    onBookClick = onBookClick
+                    onResultClick = onSearchResultClick
                 )
             }
         }
@@ -268,7 +276,10 @@ private fun ShelfSection(
             items(entries, key = { it.book.id }) { entry ->
                 BookCard(
                     modifier = Modifier.width(120.dp),
-                    book = entry.book,
+                    title = entry.book.title,
+                    author = entry.book.author,
+                    year = entry.book.year,
+                    imageUrl = entry.book.imageUrl,
                     shelfSource = entry.source,
                     onClick = { onBookClick(entry.book) }
                 )
@@ -283,7 +294,7 @@ private fun SearchContent(
     state: BooksState,
     onRetry: () -> Unit,
     onLoadMore: () -> Unit = {},
-    onBookClick: (Book) -> Unit
+    onResultClick: (BookSearchResult) -> Unit
 ) {
     val searchError = state.searchError
 
@@ -296,7 +307,7 @@ private fun SearchContent(
                     illustration = IllustrationType.BOOK_SEARCH,
                 )
             }
-            state.isSearching && state.searchResults.isEmpty() -> LoadingScreen()
+            state.isSearchPending && state.searchResults.isEmpty() -> LoadingScreen()
             searchError != null -> ErrorScreen(
                 message = searchError.message.resolve(),
                 isNoConnection = searchError.isNoConnection,
@@ -310,13 +321,14 @@ private fun SearchContent(
                 )
             }
             else -> {
-                val gridState = rememberLazyGridState()
+                // A new search starts from the top
+                val gridState = key(state.searchedQuery) { rememberLazyGridState() }
 
-                LaunchedEffect(gridState, state.searchResults.size) {
+                LaunchedEffect(gridState, state.searchResults.size, state.nextSearchCursor) {
                     snapshotFlow {
-                        val layoutInfo = gridState.layoutInfo
-                        val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-                        lastVisibleIndex >= layoutInfo.totalItemsCount - 4
+                        val lastVisibleIndex = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+                        // Not the grid's item count: it includes the loading spinner
+                        lastVisibleIndex >= state.searchResults.size - 4
                     }.collect { isNearEnd ->
                         if (isNearEnd) onLoadMore()
                     }
@@ -329,11 +341,15 @@ private fun SearchContent(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    gridItems(state.searchResults, key = { it.id }) { book ->
+                    gridItems(state.searchResults, key = { it.key }) { result ->
                         BookCard(
                             modifier = Modifier.fillMaxWidth(),
-                            book = book,
-                            onClick = { onBookClick(book) }
+                            title = result.title,
+                            author = result.author,
+                            year = result.releaseYear,
+                            imageUrl = result.coverUrl,
+                            isImporting = state.importingBookKey == result.key,
+                            onClick = { onResultClick(result) }
                         )
                     }
                     if (state.isLoadingMore) {
@@ -414,7 +430,7 @@ private fun Preview_BooksSearch_StartTyping() = KluvsTheme {
         modifier = Modifier.background(color = KluvsTheme.colors.background),
         state = BooksState(isLoadingShelf = false),
         onRetry = {},
-        onBookClick = {},
+        onResultClick = {},
     )
 }
 
@@ -423,8 +439,8 @@ private fun Preview_BooksSearch_StartTyping() = KluvsTheme {
 private fun Preview_BooksSearch_NoMatches() = KluvsTheme {
     SearchContent(
         modifier = Modifier.background(color = KluvsTheme.colors.background),
-        state = BooksState(isLoadingShelf = false, query = "hobbbit"),
+        state = BooksState(isLoadingShelf = false, query = "hobbbit", searchedQuery = "hobbbit"),
         onRetry = {},
-        onBookClick = {},
+        onResultClick = {},
     )
 }

@@ -252,56 +252,55 @@ class SessionRepositoryTest {
     }
 
     // ========================================
+    // REPLACE SESSION
+    // ========================================
+
+    @Test
+    fun `replaceSession sends both session IDs and swaps the cached session`() = runTest {
+        val newSession = Session(id = "session-new", clubId = "club-456", book = testBook, dueDate = testDueDate)
+        everySuspend { remoteDataSource.createSession(any()) } returns Result.success(newSession)
+
+        val result = repository.replaceSession("session-old", "session-new", "club-456", testBook, testDueDate)
+
+        assertEquals(newSession, result.getOrNull())
+        verifySuspend {
+            remoteDataSource.createSession(
+                SessionCreateRequestDto(
+                    clubId = "club-456",
+                    id = "session-new",
+                    replacesSessionId = "session-old",
+                    bookId = 123,
+                    dueDate = testDueDate.toString()
+                )
+            )
+            localDataSource.deleteSession("session-old")
+            localDataSource.insertSession(newSession)
+        }
+    }
+
+    @Test
+    fun `replaceSession failure returns Result failure and keeps cache`() = runTest {
+        everySuspend { remoteDataSource.createSession(any()) } returns Result.failure(Exception("Network error"))
+
+        val result = repository.replaceSession("session-old", "session-new", "club-456", testBook, null)
+
+        assertTrue(result.isFailure)
+        verifySuspend(mode = dev.mokkery.verify.VerifyMode.not) { localDataSource.deleteSession(any()) }
+    }
+
+    @Test
+    fun `replaceSession with non-numeric book ID returns Result failure without calling remote`() = runTest {
+        val result = repository.replaceSession("session-old", "session-new", "club-456", testBook.copy(id = ""), null)
+
+        assertTrue(result.isFailure)
+        verifySuspend(mode = dev.mokkery.verify.VerifyMode.not) { remoteDataSource.createSession(any()) }
+    }
+
+    // ========================================
     // UPDATE SESSION
     // ========================================
     // Note: PUT /session never returns the updated session, so the repository
     // re-fetches via getSession() on success — tests mock both calls.
-
-    @Test
-    fun `updateSession with book updates the book`() = runTest {
-        val sessionId = "session-123"
-        val newBook = Book(
-            id = "book-456",
-            title = "Brave New World",
-            author = "Aldous Huxley",
-            isbn = "978-0060850524"
-        )
-        val expectedSession = Session(
-            id = sessionId,
-            clubId = "club-456",
-            book = newBook,
-            dueDate = testDueDate
-        )
-        everySuspend { remoteDataSource.updateSession(any()) } returns Result.success(Unit)
-        everySuspend { remoteDataSource.getSession(sessionId) } returns Result.success(expectedSession)
-
-        val result = repository.updateSession(sessionId, book = newBook)
-
-        assertTrue(result.isSuccess)
-        assertEquals(newBook, result.getOrNull()?.book)
-        verifySuspend { remoteDataSource.updateSession(any()) }
-        verifySuspend { remoteDataSource.getSession(sessionId) }
-    }
-
-    @Test
-    fun `updateSession with null book does not update book`() = runTest {
-        val sessionId = "session-123"
-        val expectedSession = Session(
-            id = sessionId,
-            clubId = "club-456",
-            book = testBook,
-            dueDate = LocalDateTime.parse("2025-01-15T23:59:59")
-        )
-        everySuspend { remoteDataSource.updateSession(any()) } returns Result.success(Unit)
-        everySuspend { remoteDataSource.getSession(sessionId) } returns Result.success(expectedSession)
-
-        val result = repository.updateSession(sessionId, book = null, dueDate = LocalDateTime.parse("2025-01-15T23:59:59"))
-
-        assertTrue(result.isSuccess)
-        assertEquals(testBook, result.getOrNull()?.book)
-        assertEquals(LocalDateTime.parse("2025-01-15T23:59:59"), result.getOrNull()?.dueDate)
-        verifySuspend { remoteDataSource.updateSession(any()) }
-    }
 
     @Test
     fun `updateSession with due date updates due date`() = runTest {
@@ -380,7 +379,7 @@ class SessionRepositoryTest {
         val exception = Exception("Failed to update session")
         everySuspend { remoteDataSource.updateSession(any()) } returns Result.failure(exception)
 
-        val result = repository.updateSession("session-123", book = testBook)
+        val result = repository.updateSession("session-123", dueDate = testDueDate)
 
         assertTrue(result.isFailure)
         assertEquals(exception, result.exceptionOrNull())

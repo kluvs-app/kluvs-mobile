@@ -33,6 +33,8 @@ class ProgressRemoteDataSourceTest {
         startedAt = "2026-07-01T10:30:00",
         updatedAt = "2026-07-02T11:00:00",
         currentPage = 50,
+        editionId = null,
+        edition = null,
         book = null
     )
 

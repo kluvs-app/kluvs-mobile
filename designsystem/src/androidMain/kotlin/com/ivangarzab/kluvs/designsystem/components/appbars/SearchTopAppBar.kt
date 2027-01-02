@@ -67,7 +67,8 @@ fun SearchTopAppBar(
 
     LaunchedEffect(isSearchActive) {
         if (isSearchActive) {
-            focusRequester.requestFocus()
+            // Coming back to results already on screen mustn't cover them with the keyboard
+            if (searchQuery.isEmpty()) focusRequester.requestFocus()
         } else {
             keyboardController?.hide()
         }

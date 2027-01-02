@@ -8,9 +8,8 @@ import com.ivangarzab.kluvs.model.Book
  */
 fun BookDto.toDomain(): Book {
     return Book(
-        // Google Books search results have no local DB id yet; fall back to the Google volume id
-        // so the row still has a stable key. `Book.isRegistered` reflects which case this is.
-        id = id?.toString() ?: externalGoogleId.orEmpty(),
+        // Nullable in the spec, but every book the app reads is in the library and has one
+        id = id?.toString().orEmpty(),
         title = title,
         author = author,
         edition = edition,

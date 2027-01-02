@@ -28,6 +28,7 @@ import kotlinx.serialization.encoding.*
  * @param sessionId Optional session this progress entry is linked to. Must belong to a club the caller is in.
  * @param currentPage Required if progress_type is 'page'
  * @param percentComplete Required if progress_type is 'percent', 0-100
+ * @param editionId Optional edition the member is reading. Must be a saved edition of the entry's book, otherwise 400. Page-based percent uses the edition's `pages`, falling back to the book's `page_count`; if both are missing it is null.
  */
 @Serializable
 
@@ -45,7 +46,10 @@ data class ProgressCreateRequestDto (
     @SerialName(value = "current_page") val currentPage: kotlin.Int? = null,
 
     /* Required if progress_type is 'percent', 0-100 */
-    @SerialName(value = "percent_complete") val percentComplete: kotlin.Float? = null
+    @SerialName(value = "percent_complete") val percentComplete: kotlin.Float? = null,
+
+    /* Optional edition the member is reading. Must be a saved edition of the entry's book, otherwise 400. Page-based percent uses the edition's `pages`, falling back to the book's `page_count`; if both are missing it is null. */
+    @SerialName(value = "edition_id") val editionId: kotlin.Int? = null
 
 ) {
 

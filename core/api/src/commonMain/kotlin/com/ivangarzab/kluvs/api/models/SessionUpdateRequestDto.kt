@@ -45,6 +45,7 @@ data class SessionUpdateRequestDto (
     /* Pass null to clear the due date. Both setting and clearing it require an owner or admin. */
     @SerialName(value = "due_date") val dueDate: kotlin.String? = null,
 
+    @Deprecated(message = "This property is deprecated.")
     @SerialName(value = "book") val book: SessionBookPatchInputDto? = null,
 
     /* Upsert participation flags for session members. Reading members have their book moved to the \"currently_reading\" shelf; opted-out members have their session-derived \"currently_reading\" shelf entry removed. Every listed member must belong to the club. A plain member may send it only for themselves, and only with no other field besides `id`; otherwise owner/admin is required. */

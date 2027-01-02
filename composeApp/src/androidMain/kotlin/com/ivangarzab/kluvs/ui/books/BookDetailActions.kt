@@ -17,21 +17,17 @@ import com.ivangarzab.kluvs.model.ShelfStatus
 /**
  * Shelf status selector + like toggle for the book detail screen, styled to match web's
  * `LikePill`/`ShelfPill`: fully rounded outline pills, copper border when active, neutral
- * otherwise. Hidden entirely for unregistered books (fresh from search, or a "more by this
- * author" entry), which can't be shelved/liked until registered — mirrors [BookCard]'s guard.
+ * otherwise.
  */
 @Composable
 fun BookDetailActions(
     modifier: Modifier = Modifier,
-    isRegistered: Boolean,
     shelfStatus: ShelfStatus?,
     isLiked: Boolean,
     isMutationInProgress: Boolean,
     onShelfChange: (ShelfStatus?) -> Unit,
     onToggleLike: () -> Unit
 ) {
-    if (!isRegistered) return
-
     Row(
         // The like pill's touch area is 6 wider than its circle on each side: keep the circle on the
         // margin and 10 from the dropdown

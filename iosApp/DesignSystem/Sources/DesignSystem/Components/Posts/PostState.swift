@@ -19,9 +19,6 @@ public struct PostAuthor: Equatable {
     }
 }
 
-/// `component.post.clamp-lines`: body lines shown before "Read more".
-let postClampLines = 6
-
 /// A post's sub line: handle · time · "edited", leaving out what's missing.
 func postSubLine(handle: String?, timeLabel: String?, isEdited: Bool) -> String {
     [handle.map { "@\($0)" }, timeLabel, isEdited ? .ds("ds_post_edited") : nil]

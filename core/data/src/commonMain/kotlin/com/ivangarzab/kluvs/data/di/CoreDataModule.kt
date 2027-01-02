@@ -7,12 +7,10 @@ import com.ivangarzab.kluvs.data.domain.GetMemberProfileUseCase
 import com.ivangarzab.kluvs.data.domain.GetSessionProgressUseCase
 import com.ivangarzab.kluvs.data.domain.ObserveThemePreferenceUseCase
 import com.ivangarzab.kluvs.data.domain.ParseInviteLinkUseCase
-import com.ivangarzab.kluvs.data.domain.RegisterBookUseCase
+import com.ivangarzab.kluvs.data.domain.ImportBookUseCase
 import com.ivangarzab.kluvs.data.domain.SaveProgressUseCase
 import com.ivangarzab.kluvs.data.domain.SearchBooksUseCase
 import com.ivangarzab.kluvs.data.local.cache.CachePolicy
-import com.ivangarzab.kluvs.data.local.source.BookEnrichmentLocalDataSource
-import com.ivangarzab.kluvs.data.local.source.BookEnrichmentLocalDataSourceImpl
 import com.ivangarzab.kluvs.data.local.source.BookLocalDataSource
 import com.ivangarzab.kluvs.data.local.source.BookLocalDataSourceImpl
 import com.ivangarzab.kluvs.data.local.source.ClubLocalDataSource
@@ -37,8 +35,6 @@ import com.ivangarzab.kluvs.data.remote.api.AvatarService
 import com.ivangarzab.kluvs.data.remote.api.AvatarServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.BoardPostService
 import com.ivangarzab.kluvs.data.remote.api.BoardPostServiceImpl
-import com.ivangarzab.kluvs.data.remote.api.BookEnrichmentService
-import com.ivangarzab.kluvs.data.remote.api.BookEnrichmentServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.BookService
 import com.ivangarzab.kluvs.data.remote.api.BookServiceImpl
 import com.ivangarzab.kluvs.data.remote.api.ClubService
@@ -69,8 +65,6 @@ import com.ivangarzab.kluvs.data.remote.source.AvatarRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.AvatarRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.BoardRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.BoardRemoteDataSourceImpl
-import com.ivangarzab.kluvs.data.remote.source.BookEnrichmentRemoteDataSource
-import com.ivangarzab.kluvs.data.remote.source.BookEnrichmentRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.BookRemoteDataSource
 import com.ivangarzab.kluvs.data.remote.source.BookRemoteDataSourceImpl
 import com.ivangarzab.kluvs.data.remote.source.ClubRemoteDataSource
@@ -99,8 +93,6 @@ import com.ivangarzab.kluvs.data.repositories.AvatarRepository
 import com.ivangarzab.kluvs.data.repositories.AvatarRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.BoardRepository
 import com.ivangarzab.kluvs.data.repositories.BoardRepositoryImpl
-import com.ivangarzab.kluvs.data.repositories.BookEnrichmentRepository
-import com.ivangarzab.kluvs.data.repositories.BookEnrichmentRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.BookRepository
 import com.ivangarzab.kluvs.data.repositories.BookRepositoryImpl
 import com.ivangarzab.kluvs.data.repositories.ClubRepository
@@ -155,7 +147,6 @@ val coreDataModule = module {
     single<MemberLocalDataSource> { MemberLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<SessionLocalDataSource> { SessionLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<BookLocalDataSource> { BookLocalDataSourceImpl(get<KluvsDatabase>()) }
-    single<BookEnrichmentLocalDataSource> { BookEnrichmentLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<ShelfLocalDataSource> { ShelfLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<LikeLocalDataSource> { LikeLocalDataSourceImpl(get<KluvsDatabase>()) }
     single<ProgressLocalDataSource> { ProgressLocalDataSourceImpl(get<KluvsDatabase>()) }
@@ -165,7 +156,6 @@ val coreDataModule = module {
 
     // Services
     single<BookService> { BookServiceImpl(get<SupabaseClient>()) }
-    single<BookEnrichmentService> { BookEnrichmentServiceImpl(get<SupabaseClient>()) }
     single<ClubService> { ClubServiceImpl(get<SupabaseClient>()) }
     single<MemberService> { MemberServiceImpl(get<SupabaseClient>()) }
     single<SessionService> { SessionServiceImpl(get<SupabaseClient>()) }
@@ -184,7 +174,6 @@ val coreDataModule = module {
     // Remote Data Sources
     single<AvatarRemoteDataSource> { AvatarRemoteDataSourceImpl(get<AvatarService>()) }
     single<BookRemoteDataSource> { BookRemoteDataSourceImpl(get<BookService>()) }
-    single<BookEnrichmentRemoteDataSource> { BookEnrichmentRemoteDataSourceImpl(get<BookEnrichmentService>()) }
     single<ClubRemoteDataSource> { ClubRemoteDataSourceImpl(get<ClubService>()) }
     single<MemberRemoteDataSource> { MemberRemoteDataSourceImpl(get<MemberService>()) }
     single<SessionRemoteDataSource> { SessionRemoteDataSourceImpl(get<SessionService>()) }
@@ -209,12 +198,7 @@ val coreDataModule = module {
     single<BookRepository> {
         BookRepositoryImpl(
             get<BookRemoteDataSource>(),
-            get<BookLocalDataSource>()
-        )
-    }
-    single<BookEnrichmentRepository> { BookEnrichmentRepositoryImpl(
-            get<BookEnrichmentRemoteDataSource>(),
-            get<BookEnrichmentLocalDataSource>(),
+            get<BookLocalDataSource>(),
             get<CachePolicy>()
         )
     }
@@ -287,7 +271,7 @@ val coreDataModule = module {
 
     // Use Cases shared across features
     factory<SearchBooksUseCase> { SearchBooksUseCase(get<BookRepository>()) }
-    factory<RegisterBookUseCase> { RegisterBookUseCase(get<BookRepository>()) }
+    factory<ImportBookUseCase> { ImportBookUseCase(get<BookRepository>()) }
     factory<ObserveThemePreferenceUseCase> { ObserveThemePreferenceUseCase(get<ThemeRepository>()) }
     factory<GetSessionProgressUseCase> { GetSessionProgressUseCase(get<ProgressRepository>()) }
     factory<SaveProgressUseCase> { SaveProgressUseCase(get<ProgressRepository>()) }

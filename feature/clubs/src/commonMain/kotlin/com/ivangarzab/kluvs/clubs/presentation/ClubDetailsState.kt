@@ -1,6 +1,7 @@
 package com.ivangarzab.kluvs.clubs.presentation
 
 import com.ivangarzab.kluvs.model.Book
+import com.ivangarzab.kluvs.model.BookSearchResult
 import com.ivangarzab.kluvs.model.Role
 import com.ivangarzab.kluvs.presentation.error.DisplayError
 import com.ivangarzab.kluvs.presentation.progress.OwnProgressInfo
@@ -22,15 +23,21 @@ data class ClubDetailsState(
     val currentMemberId: String? = null,
     val userRole: Role? = null,
     val isOperationInProgress: Boolean = false,
-    /** Book search state for the Create Session sheet's book-selection field. */
+    /** Book search state for the Create Session and Change Book sheets' book-selection field. */
     val bookSearchQuery: String = "",
-    val bookSearchResults: List<Book> = emptyList(),
+    val bookSearchResults: List<BookSearchResult> = emptyList(),
+    /** The last query searched for, which [bookSearchResults] belong to. */
+    val searchedBookQuery: String = "",
     val isSearchingBooks: Boolean = false,
     val bookSearchError: UiText? = null,
-    /** The book chosen (and registered, with a real server-assigned ID) for the session being created. */
+    /** The book chosen for the new session. It's in the Kluvs library. */
     val selectedBook: Book? = null,
-    val isRegisteringBook: Boolean = false
-)
+    /** Key of the search result being added to Kluvs, to select it afterwards. */
+    val importingBookKey: String? = null
+) {
+    /** Whether [bookSearchQuery] has no answer yet: it's being searched for, or about to be. */
+    val isBookSearchPending: Boolean get() = isSearchingBooks || bookSearchQuery != searchedBookQuery
+}
 
 /** The club detail screen's modals: a bottom sheet or a confirmation dialog. At most one is open at a time. */
 sealed class ClubDetailsModal
@@ -41,6 +48,7 @@ sealed class ClubDetailsSheet : ClubDetailsModal() {
     data object ShareClub : ClubDetailsSheet()
     data object CreateSession : ClubDetailsSheet()
     data object EditSession : ClubDetailsSheet()
+    data object ChangeBook : ClubDetailsSheet()
     data object UpdateProgress : ClubDetailsSheet()
     data object CreateDiscussion : ClubDetailsSheet()
     data class EditDiscussion(val discussionId: String) : ClubDetailsSheet()
